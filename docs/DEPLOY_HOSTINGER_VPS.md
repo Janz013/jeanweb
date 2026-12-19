@@ -148,7 +148,7 @@ su - tours
 
 Make sure you are `tours` (prompt ends with `$`), then:
 ```bash
-git clone https://github.com/YOUR-GITHUB-USERNAME/YOUR-REPO.git /var/www/tours
+git clone https://github.com/Janz013/jeanweb.git /var/www/tours
 cd /var/www/tours
 ```
 - If the repository is **private**, git asks for a username and password. Enter your GitHub username, and for the password a **personal access token**:

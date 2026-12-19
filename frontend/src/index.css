@@ -1,13 +1,14 @@
 @import 'tailwindcss';
 
 /*
- * Brand colour tokens (navy, sea, coral). Change them here to match an agency's logo:
- *   brand-700  #0e3d5c  navy      (wordmark)  → headings, primary buttons, navbar text
- *   accent-500 #fd735c  coral     (airplane)  → highlights, badges, price tags
- *   sea-400    #0acabd  turquoise (sea swoosh) → decorative accents, success states
+ * Theme colours. Change them here to match an agency's logo:
+ *   brand  navy      #0e3d5c                 → headings, navbar text, dark sections
+ *   sea    sky blue  #0ea5e9                 → highlights, icons, links, success states
+ *   accent lime      #4d7c0f (600)           → buttons, "Featured" badges, active menu item
+ * Errors, warnings, cancellations and delete actions use Tailwind's built-in red (`rose-*`), never accent.
  *
- * Contrast: white text on accent-500 is too light (~2.7:1). For coral buttons with
- * white text use accent-600 or darker. Navy (brand-700) passes on white at 11:1.
+ * Contrast on white: accent-600 4.99:1 and sea-600 4.86:1, so white text on accent-600+ buttons and
+ * sea-600+ text both pass. accent-500 and lighter are for backgrounds, rings and dark surfaces only.
  */
 @theme {
   --color-brand-50: #eef5f9;
@@ -22,27 +23,27 @@
   --color-brand-900: #082437;
   --color-brand-950: #051826;
 
-  --color-accent-50: #fff3f1;
-  --color-accent-100: #ffe3de;
-  --color-accent-200: #ffc8bf;
-  --color-accent-300: #ffa395;
-  --color-accent-400: #fd8a76;
-  --color-accent-500: #fd735c;
-  --color-accent-600: #e5533a;
-  --color-accent-700: #c0402a;
-  --color-accent-800: #9e3727;
-  --color-accent-900: #833226;
+  --color-accent-50: #f7fee7;
+  --color-accent-100: #ecfccb;
+  --color-accent-200: #d9f99d;
+  --color-accent-300: #bef264;
+  --color-accent-400: #a3e635;
+  --color-accent-500: #65a30d;
+  --color-accent-600: #4d7c0f;
+  --color-accent-700: #3f6212;
+  --color-accent-800: #365314;
+  --color-accent-900: #1a2e05;
 
-  --color-sea-50: #ebfcfa;
-  --color-sea-100: #cdf7f2;
-  --color-sea-200: #9ff0e7;
-  --color-sea-300: #63e3d7;
-  --color-sea-400: #0acabd;
-  --color-sea-500: #08b0a5;
-  --color-sea-600: #078e86;
-  --color-sea-700: #08716b;
-  --color-sea-800: #0b5a56;
-  --color-sea-900: #0d4a47;
+  --color-sea-50: #f0f9ff;
+  --color-sea-100: #e0f2fe;
+  --color-sea-200: #bae6fd;
+  --color-sea-300: #7dd3fc;
+  --color-sea-400: #38bdf8;
+  --color-sea-500: #0ea5e9;
+  --color-sea-600: #0277b6;
+  --color-sea-700: #0369a1;
+  --color-sea-800: #075985;
+  --color-sea-900: #0c4a6e;
 
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Montserrat', 'Inter', system-ui, sans-serif;

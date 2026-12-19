@@ -91,8 +91,8 @@ export default function AboutPage() {
             <section id="policies" className="scroll-mt-24 bg-white py-16">
               <Container className="max-w-3xl">
                 <SectionHeading eyebrow="Policies" title="Cancellation and refunds" />
-                <div className="rounded-2xl border border-accent-200 bg-accent-50 p-6">
-                  <p className="flex items-start gap-2 font-semibold text-accent-800">
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6">
+                  <p className="flex items-start gap-2 font-semibold text-rose-800">
                     <ShieldAlert className="mt-0.5 shrink-0" size={20} aria-hidden /> {policy.summary}
                   </p>
                   {policy.refundableCases?.length > 0 && (

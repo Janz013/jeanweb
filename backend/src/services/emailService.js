@@ -8,7 +8,7 @@ const prisma = require('../config/prisma');
 const { ymdOf } = require('../utils/dates');
 const { wiseOption, wisePayUrl } = require('../utils/wiseLink');
 
-const BRAND = { navy: '#0e3d5c', coral: '#e5533a', sea: '#0acabd' };
+const BRAND = { navy: '#0e3d5c', button: '#4d7c0f', sea: '#38bdf8' };
 const FALLBACK_COMPANY = { name: 'Your Travel Agency', email: null, phone: null };
 
 const esc = (v) =>
@@ -86,7 +86,7 @@ function layout(company, title, bodyHtml, preheader = '') {
         <strong style="color:#475569">${esc(company.name)}</strong><br>
         ${company.address ? `${esc(company.address)}<br>` : ''}
         ${contactLine ? `${contactLine}<br>` : ''}
-        <a href="${esc(site)}" style="color:#0f766e;text-decoration:none">${esc(site.replace(/^https?:\/\//, ''))}</a>${company.facebook ? ` &nbsp;·&nbsp; <a href="${esc(company.facebook)}" style="color:#0f766e;text-decoration:none">Facebook</a>` : ''}
+        <a href="${esc(site)}" style="color:#0369a1;text-decoration:none">${esc(site.replace(/^https?:\/\//, ''))}</a>${company.facebook ? ` &nbsp;·&nbsp; <a href="${esc(company.facebook)}" style="color:#0369a1;text-decoration:none">Facebook</a>` : ''}
         <br><br>You received this email because of a reservation or message made with this email address on our website. Questions? Just reply to this email.
       </td></tr>
     </table>
@@ -95,7 +95,7 @@ function layout(company, title, bodyHtml, preheader = '') {
 }
 
 const button = (url, label) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 8px"><tr><td style="border-radius:8px;background:${BRAND.coral}">
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 8px"><tr><td style="border-radius:8px;background:${BRAND.button}">
     <a href="${esc(url)}" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${esc(label)}</a>
   </td></tr></table>`;
 
@@ -107,7 +107,7 @@ const steps = (items) =>
   `<h2 style="margin:28px 0 10px;font-size:16px;color:${BRAND.navy}">What happens next</h2>
   <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%">${items
     .map(
-      (t, i) => `<tr><td valign="top" style="width:30px;padding:0 0 10px"><div style="width:22px;height:22px;border-radius:11px;background:#e6f7f5;color:#0f766e;font-size:12px;font-weight:700;text-align:center;line-height:22px">${i + 1}</div></td>
+      (t, i) => `<tr><td valign="top" style="width:30px;padding:0 0 10px"><div style="width:22px;height:22px;border-radius:11px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:700;text-align:center;line-height:22px">${i + 1}</div></td>
       <td style="padding:1px 0 10px;font-size:14px;line-height:1.5;color:#334155">${t}</td></tr>`
     )
     .join('')}</table>`;

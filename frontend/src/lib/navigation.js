@@ -16,3 +16,12 @@ export function userLinks() {
     { to: '/admin/profile', label: 'Profile & security', icon: UserCog },
   ]
 }
+
+/**
+ * Pages that open with a dark photo banner. On these the top bar starts see-through over the photo (white
+ * text, white logo) and turns solid white once the visitor scrolls; elsewhere it is always solid white.
+ */
+const PHOTO_TOP = new Set(['/', '/tours', '/destinations', '/gallery', '/about', '/contact', '/privacy', '/terms'])
+export function hasPhotoTop(pathname) {
+  return PHOTO_TOP.has(pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname)
+}

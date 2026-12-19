@@ -227,6 +227,14 @@ model TourPackage {
   meetingPoint           String?      @map("meeting_point") @db.VarChar(255)
   /// Customers may cancel a CONFIRMED booking until this many days before departure.
   cancellationCutoffDays Int          @default(7) @map("cancellation_cutoff_days")
+  /// Runs every day: the system creates the departures itself; staff switch single dates off/on.
+  dailyDepartures        Boolean      @default(true) @map("daily_departures")
+  /// Pick-up time ("HH:mm", Asia/Manila) used for the automatic daily departures.
+  dailyDepartureTime     String?      @map("daily_departure_time") @db.VarChar(5)
+  /// How many days ahead customers can book the daily departures.
+  bookAheadDays          Int          @default(90) @map("book_ahead_days")
+  /// Planned seats for each automatic departure (planning only: customers are never refused).
+  dailyCapacity          Int          @default(20) @map("daily_capacity")
   coverImageUrl          String?      @map("cover_image_url") @db.VarChar(500)
   coverPublicId          String?      @map("cover_public_id") @db.VarChar(255)
   isFeatured             Boolean      @default(false) @map("is_featured")
@@ -324,6 +332,8 @@ model TourSchedule {
   priceOverride Decimal?       @map("price_override") @db.Decimal(12, 2)
   status        ScheduleStatus @default(OPEN)
   notes         String?        @db.VarChar(500)
+  /// Created by the system for a daily tour (see dailyDepartureService), not added by hand.
+  auto          Boolean        @default(false)
   createdAt     DateTime       @default(now()) @map("created_at")
   updatedAt     DateTime       @updatedAt @map("updated_at")
 
@@ -333,6 +343,7 @@ model TourSchedule {
   @@index([tourPackageId])
   @@index([departureDate])
   @@index([status])
+  @@index([tourPackageId, departureDate])
   @@map("tour_schedules")
 }
 

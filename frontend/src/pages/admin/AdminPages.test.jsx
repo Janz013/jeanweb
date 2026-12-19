@@ -114,9 +114,16 @@ describe('SchedulesPage', () => {
     vi.clearAllMocks()
     mockGet(api, { '/admin/tours': { data: [{ id: 1, title: 'Underground River Tour' }] }, '/admin/schedules': { data: [sched], meta: { page: 1, totalPages: 1, total: 1 } } })
   })
-  const open = () => renderAt('/admin/schedules', <Route path="/admin/schedules" element={<SchedulesPage />} />, { auth: fakeAuth(adminUser) })
+  const open = (url = '/admin/schedules?view=list') => renderAt(url, <Route path="/admin/schedules" element={<SchedulesPage />} />, { auth: fakeAuth(adminUser) })
 
-  it('lists upcoming departures by default', async () => {
+  it('opens on the availability calendar; the departure list is a tab', async () => {
+    open('/admin/schedules')
+    expect(await screen.findByRole('tab', { name: /Calendar/, selected: true })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Next month' })).toBeInTheDocument()
+    expect(api.get).not.toHaveBeenCalledWith('/admin/schedules', expect.anything())
+  })
+
+  it('lists upcoming departures (only staff-added ones or those with reservations)', async () => {
     open()
     expect(await screen.findByText('3 reserved')).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('/admin/schedules', { params: { limit: 31, upcoming: true } })
@@ -173,10 +180,38 @@ describe('TourEditorPage', () => {
     await user.click(screen.getByRole('button', { name: /Add day/ }))
     await user.type(screen.getByLabelText('Title', { selector: '#it-0-title' }), 'Island hopping')
     await user.click(screen.getByRole('button', { name: 'Create tour' }))
-    await waitFor(() => expect(location()).toBe('/admin/tours/9'))
+    await waitFor(() => expect(location()).toBe('/admin/tours'))
     const body = api.post.mock.calls[0][1]
     expect(body).toMatchObject({ title: 'Honda Bay Island Hopping', destinationId: 1, categoryId: 1, price: '1800', inclusions: ['Lunch', 'Boat', 'Guide'], exclusions: [], status: 'INACTIVE' })
     expect(body.itinerary).toEqual([{ dayNumber: 1, title: 'Island hopping', description: null, meals: null, accommodation: null }])
+  })
+
+  it('uploads photos picked before the tour existed, then closes the form', async () => {
+    const user = userEvent.setup()
+    URL.createObjectURL = vi.fn(() => 'blob:preview')
+    URL.revokeObjectURL = vi.fn()
+    api.post.mockImplementation(async (url) => ({ data: { success: true, data: url === '/admin/tours' ? { id: 9 } : { coverImageUrl: 'x' } } }))
+    renderAt('/admin/tours/new', <Route path="/admin/tours/new" element={<TourEditorPage />} />, { auth: fakeAuth(adminUser) })
+    await user.type(await screen.findByLabelText('Title', { selector: '#t-title' }), 'Honda Bay')
+    await user.selectOptions(screen.getByLabelText('Destination', { selector: 'select' }), '1')
+    await user.selectOptions(screen.getByLabelText('Category', { selector: 'select' }), '1')
+    await user.type(screen.getByLabelText('Price per person (₱)'), '1800')
+    await user.upload(screen.getByLabelText('Choose a cover photo', { selector: 'input' }), new File(['img'], 'cover.png', { type: 'image/png' }))
+    await user.upload(screen.getByLabelText('Choose photos to add', { selector: 'input' }), [new File(['a'], 'a.png', { type: 'image/png' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })])
+    expect(screen.getByText('More photos (2)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Create tour' }))
+    await waitFor(() => expect(location()).toBe('/admin/tours'))
+    expect(api.post.mock.calls.map((c) => c[0])).toEqual(['/admin/tours', '/admin/tours/9/cover', '/admin/tours/9/images'])
+    expect(api.post.mock.calls[2][1].getAll('images')).toHaveLength(2)
+  })
+
+  it('saving changes closes the editor', async () => {
+    const user = userEvent.setup()
+    api.patch.mockResolvedValue({ data: { success: true, data: { id: 1 } } })
+    renderAt('/admin/tours/1', <Route path="/admin/tours/:id" element={<TourEditorPage />} />, { auth: fakeAuth(adminUser) })
+    await user.type(await screen.findByLabelText('Title', { selector: '#t-title' }), '!')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(location()).toBe('/admin/tours'))
   })
 
   it('a booked tour cannot be deleted, only archived', async () => {

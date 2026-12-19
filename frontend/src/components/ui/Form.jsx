@@ -10,7 +10,7 @@ export function Field({ label, htmlFor, error, optional, hint, children }) {
       </label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} className="mt-1 text-sm text-accent-700" role="alert">
+        <p id={`${htmlFor}-error`} className="mt-1 text-sm text-rose-700" role="alert">
           {error}
         </p>
       ) : (
@@ -45,7 +45,7 @@ export function PasswordInput({ id, invalid, ...props }) {
 
 export function FormAlert({ children, tone = 'error' }) {
   if (!children) return null
-  const cls = tone === 'success' ? 'bg-sea-50 text-sea-900 ring-sea-200' : 'bg-accent-50 text-accent-800 ring-accent-200'
+  const cls = tone === 'success' ? 'bg-sea-50 text-sea-900 ring-sea-200' : 'bg-rose-50 text-rose-800 ring-rose-200'
   return (
     <p className={`rounded-lg p-3 text-sm ring-1 ${cls}`} role={tone === 'success' ? 'status' : 'alert'}>
       {children}

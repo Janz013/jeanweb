@@ -1,18 +1,21 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useFieldArray, useForm } from 'react-hook-form'
-import { ExternalLink, Plus, Trash2 } from 'lucide-react'
+import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { CalendarCheck, CalendarDays, ChevronDown, ChevronUp, CircleHelp, Clock, Eye, ExternalLink, FileText, ListChecks, MapPin, Package, Plus, Route, Trash2, Wallet } from 'lucide-react'
 import api from '../../lib/api'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import { useToast } from '../../context/toast'
-import { AdminHeader, Btn, Panel } from '../../components/admin/ui'
+import { Btn } from '../../components/admin/ui'
+import { CharCount, EditorChecklist, EditorHero, EmptyHint, FeatureToggle, Section, StatusPicker } from '../../components/admin/editor'
 import ImageManager from '../../components/admin/ImageManager'
 import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
 import { ErrorState, Loading } from '../../components/ui/States'
 import AdminNotFound from './AdminNotFound'
-import { lines } from '../../lib/format'
+import { duration, lines, peso } from '../../lib/format'
+import Photo from '../../components/ui/Photo'
+import { stagedCount, uploadStagedPhotos } from '../../lib/photoUpload'
 import { applyServerErrors } from '../../lib/formErrors'
 import Select from '../../components/ui/Select'
 
@@ -37,17 +40,112 @@ const toForm = (t) => ({
   itinerary: (t?.itinerary ?? []).map((d) => ({ title: d.title, description: d.description ?? '', meals: d.meals ?? '', accommodation: d.accommodation ?? '' })),
   isFeatured: t?.isFeatured ?? false,
   status: t?.status ?? 'INACTIVE',
+  dailyDepartures: t?.dailyDepartures ?? true,
+  dailyDepartureTime: t?.dailyDepartureTime ?? '',
+  bookAheadDays: t?.bookAheadDays ?? 90,
+  dailyCapacity: t?.dailyCapacity ?? 20,
 })
 
-const FIELDS = ['title', 'destinationId', 'categoryId', 'price', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status']
+const FIELDS = ['title', 'destinationId', 'categoryId', 'price', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime', 'bookAheadDays', 'dailyCapacity']
+const PRICE_RE = /^\d{1,10}(\.\d{1,2})?$/
+const STATUS_OPTIONS = [
+  { value: 'ACTIVE', label: 'Active', text: 'Shown on the website and bookable' },
+  { value: 'INACTIVE', label: 'Inactive', text: 'Hidden from the website' },
+  { value: 'ARCHIVED', label: 'Archived', text: 'Retired, history kept' },
+]
+const darkBtn = 'inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20'
 const num = (label, min, max) => ({ required: `Enter ${label}`, min: { value: min, message: `At least ${min}` }, max: { value: max, message: `At most ${max}` } })
+
+/** How the tour will look as a card on the website, updated while typing. */
+function TourPreview({ v, destinations, cover, stagedCover, variant }) {
+  const dest = destinations.find((d) => String(d.id) === String(v.destinationId))
+  const days = Number(v.durationDays) || 1
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+      <p className="flex items-center gap-1.5 border-b border-slate-100 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <Eye size={14} aria-hidden /> Card preview
+      </p>
+      <div className="p-4">
+        <div className="overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200">
+          <div className="relative aspect-[16/10] bg-slate-100">
+            {stagedCover ? <img src={stagedCover.url} alt="" className="h-full w-full object-cover" /> : <Photo src={cover} alt="" width={480} variant={variant} className="h-full w-full" />}
+            {v.isFeatured && <span className="absolute left-3 top-3 rounded-full bg-accent-600 px-2.5 py-0.5 text-xs font-semibold text-white">Featured</span>}
+          </div>
+          <div className="p-4">
+            <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-sea-700">
+              <MapPin size={12} aria-hidden /> {dest?.name ?? 'Destination'}
+            </p>
+            <p className={`mt-1 line-clamp-2 font-display text-lg font-bold ${v.title?.trim() ? 'text-brand-700' : 'text-slate-300'}`}>{v.title?.trim() || 'Tour title'}</p>
+            {v.shortDescription?.trim() && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{v.shortDescription}</p>}
+            <p className="mt-2 flex items-center gap-1 text-xs text-slate-500">
+              <Clock size={12} aria-hidden /> {duration(days, Number(v.durationNights) || 0)}
+            </p>
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <span className="block text-xs text-slate-500">From</span>
+              <span className="font-display text-xl font-bold text-brand-700">{PRICE_RE.test(String(v.price ?? '')) ? peso(v.price) : '₱ —'}</span>
+              <span className="text-xs text-slate-500"> / person</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Settings for the automatic daily departures; shown only when the tour runs every day. */
+function DailyFields({ control, register, e }) {
+  const on = useWatch({ control, name: 'dailyDepartures' })
+  if (!on)
+    return (
+      <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">
+        Only the dates you add are bookable. Add them under <Link to="/admin/schedules?view=list" className="font-semibold text-sea-700 hover:underline">Schedules → Departure list</Link>.
+      </p>
+    )
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <Field label="Pick-up time" htmlFor="t-dtime" optional error={e.dailyDepartureTime?.message}>
+        <input id="t-dtime" type="time" className={inputCls(e.dailyDepartureTime)} {...register('dailyDepartureTime', { pattern: { value: /^([01]\d|2[0-3]):[0-5]\d$/, message: 'Use a time like 07:00' } })} />
+      </Field>
+      <Field label="Bookable up to (days ahead)" htmlFor="t-ahead" error={e.bookAheadDays?.message} hint="How far ahead guests can pick a date.">
+        <input id="t-ahead" type="number" className={inputCls(e.bookAheadDays)} {...register('bookAheadDays', num('a number', 7, 366))} />
+      </Field>
+      <Field label="Planned seats per day" htmlFor="t-seats" error={e.dailyCapacity?.message} hint="For planning only: guests are never turned away.">
+        <input id="t-seats" type="number" className={inputCls(e.dailyCapacity)} {...register('dailyCapacity', num('a number', 1, 1000))} />
+      </Field>
+    </div>
+  )
+}
+
+/** Preview + checklist. They watch the form on their own, so typing does not re-render the whole page. */
+function TourSide({ control, destinations, current, staged }) {
+  const v = useWatch({ control })
+  const editing = Boolean(current)
+  const checklist = [
+    { label: 'Title', done: Boolean(v.title?.trim()), href: '#basics' },
+    { label: 'Destination and category', done: Boolean(v.destinationId && v.categoryId), href: '#basics' },
+    { label: 'Cover photo', done: editing ? Boolean(current.coverImageUrl) : Boolean(staged.cover), href: '#photos' },
+    { label: 'Price per person', done: PRICE_RE.test(String(v.price ?? '')), href: '#pricing' },
+    { label: 'Short description', done: Boolean(v.shortDescription?.trim()), href: '#basics', optional: true },
+    { label: "What's included", done: Boolean(v.inclusions?.trim()), href: '#included', optional: true },
+    { label: 'Itinerary', done: (v.itinerary?.length ?? 0) > 0, href: '#itinerary', optional: true },
+    { label: 'Set to Active', done: v.status === 'ACTIVE', href: '#visibility' },
+  ]
+  return (
+    <>
+      <TourPreview v={v} destinations={destinations} cover={current?.coverImageUrl} stagedCover={staged.cover} variant={current?.id ?? 0} />
+      <EditorChecklist items={checklist} />
+    </>
+  )
+}
 
 function TourForm({ tour, destinations, categories }) {
   const editing = Boolean(tour)
   const navigate = useNavigate()
   const { notify } = useToast()
   const [current, setCurrent] = useState(tour)
-  const { register, control, handleSubmit, setError, reset, formState } = useForm({ defaultValues: toForm(tour) })
+  const formId = useId()
+  const [staged, setStaged] = useState({ cover: null, images: [] })
+  const { register, control, handleSubmit, setError, formState } = useForm({ defaultValues: toForm(tour) })
   const { fields, append, remove, move } = useFieldArray({ control, name: 'itinerary' })
   const faq = useFieldArray({ control, name: 'faqs' })
   const e = formState.errors
@@ -74,21 +172,31 @@ function TourForm({ tour, destinations, categories }) {
       itinerary: v.itinerary.map((d, i) => ({ dayNumber: i + 1, title: d.title.trim(), description: d.description.trim() || null, meals: d.meals.trim() || null, accommodation: d.accommodation.trim() || null })),
       isFeatured: v.isFeatured,
       status: v.status,
+      dailyDepartures: v.dailyDepartures,
+      dailyDepartureTime: v.dailyDepartureTime || null,
+      bookAheadDays: Number(v.bookAheadDays),
+      dailyCapacity: Number(v.dailyCapacity),
     }
+    let saved
     try {
       const res = editing ? await api.patch(`/admin/tours/${tour.id}`, body) : await api.post('/admin/tours', body)
-      const saved = res.data.data
-      if (editing) {
-        setCurrent(saved)
-        reset(toForm(saved))
-        notify('Tour saved')
-      } else {
-        notify('Tour created. Now add photos and departure dates.')
-        navigate(`/admin/tours/${saved.id}`, { replace: true })
-      }
+      saved = res.data.data
     } catch (err) {
-      applyServerErrors(err, setError, FIELDS)
+      return applyServerErrors(err, setError, FIELDS)
     }
+    // Saving closes the form and goes back to the list.
+    if (editing) {
+      notify('Tour saved')
+      return navigate('/admin/tours')
+    }
+    const photos = stagedCount(staged)
+    const failed = photos ? await uploadStagedPhotos('tour', saved.id, staged) : 0
+    if (failed) {
+      notify(`Tour created, but ${failed} photo(s) did not upload. Try adding them again here.`, 'error')
+      return navigate(`/admin/tours/${saved.id}`, { replace: true })
+    }
+    notify(photos ? `Tour created with ${photos} photo(s). Add departure dates under Schedules.` : 'Tour created. Add departure dates under Schedules.')
+    navigate('/admin/tours', { replace: true })
   }
 
   const onDelete = async () => {
@@ -102,244 +210,313 @@ function TourForm({ tour, destinations, categories }) {
     }
   }
 
+  const addDay = () => append({ title: '', description: '', meals: '', accommodation: '' })
+  const addFaq = () => faq.append({ question: '', answer: '' })
+
   return (
     <>
-      <AdminHeader
+      <EditorHero
+        icon={Package}
+        eyebrow={editing ? 'Edit tour package' : 'Catalogue · New'}
         back={{ to: '/admin/tours', label: 'All tours' }}
         title={editing ? current.title : 'New tour package'}
-        subtitle={editing ? `${current.scheduleCount} departure(s) · ${current.bookingCount} reservation(s)` : 'Saved as Inactive until you set it to Active.'}
+        subtitle={editing ? `${current.scheduleCount} departure(s) · ${current.bookingCount} reservation(s)` : 'Fill in the details and photos. It stays hidden until you set it to Active.'}
         actions={
           editing && (
             <>
               {current.status === 'ACTIVE' && (
-                <a href={`/tours/${current.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-slate-50">
+                <a href={`/tours/${current.slug}`} target="_blank" rel="noreferrer" className={darkBtn}>
                   View on website <ExternalLink size={14} aria-hidden />
                 </a>
               )}
-              <Link to={`/admin/schedules?tourPackageId=${current.id}`} className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-slate-50">
-                Departures
+              <Link to={`/admin/schedules?tourPackageId=${current.id}`} className={darkBtn}>
+                <CalendarDays size={15} aria-hidden /> Departures
               </Link>
             </>
           )
         }
       />
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
-        <FormAlert>{e.root?.message}</FormAlert>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+        <div className="min-w-0 space-y-6">
+          <FormAlert>{e.root?.message}</FormAlert>
 
-        <Panel title="Basics">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <Field label="Title" htmlFor="t-title" error={e.title?.message}>
-                <input id="t-title" className={inputCls(e.title)} {...register('title', { required: 'Enter a title', maxLength: { value: 200, message: 'Use 200 characters or fewer' } })} />
+          <Section id="basics" icon={FileText} title="Basics" description="The name and where it goes. Shown everywhere the tour appears.">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <Field label="Title" htmlFor="t-title" error={e.title?.message}>
+                  <input id="t-title" placeholder="e.g. Underground River Day Tour" className={inputCls(e.title)} {...register('title', { required: 'Enter a title', maxLength: { value: 200, message: 'Use 200 characters or fewer' } })} />
+                </Field>
+              </div>
+              <Field label="Destination" htmlFor="t-dest" error={e.destinationId?.message}>
+                <Select id="t-dest" className={inputCls(e.destinationId)} {...register('destinationId', { required: 'Choose a destination' })}>
+                  <option value="">Choose…</option>
+                  {destinations.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </Select>
               </Field>
-            </div>
-            <Field label="Destination" htmlFor="t-dest" error={e.destinationId?.message}>
-              <Select id="t-dest" className={inputCls(e.destinationId)} {...register('destinationId', { required: 'Choose a destination' })}>
-                <option value="">Choose…</option>
-                {destinations.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Category" htmlFor="t-cat" error={e.categoryId?.message}>
-              <Select id="t-cat" className={inputCls(e.categoryId)} {...register('categoryId', { required: 'Choose a category' })}>
-                <option value="">Choose…</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <div className="md:col-span-2">
-              <Field label="Short description" htmlFor="t-short" optional error={e.shortDescription?.message} hint="One or two sentences shown on tour cards.">
-                <textarea id="t-short" rows={2} className={inputCls(e.shortDescription)} {...register('shortDescription', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
+              <Field label="Category" htmlFor="t-cat" error={e.categoryId?.message}>
+                <Select id="t-cat" className={inputCls(e.categoryId)} {...register('categoryId', { required: 'Choose a category' })}>
+                  <option value="">Choose…</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
               </Field>
+              <div className="md:col-span-2">
+                <Field label="Short description" htmlFor="t-short" optional error={e.shortDescription?.message} hint={<>One or two sentences shown on tour cards. <CharCount control={control} name="shortDescription" max={500} /></>}>
+                  <textarea id="t-short" rows={2} placeholder="e.g. Paddle into the Puerto Princesa Underground River, a UNESCO World Heritage Site." className={inputCls(e.shortDescription)} {...register('shortDescription', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
+                </Field>
+              </div>
+              <div className="md:col-span-2">
+                <Field label="Full description" htmlFor="t-desc" optional error={e.description?.message}>
+                  <textarea id="t-desc" rows={6} placeholder="Describe the day: what guests will see and do." className={inputCls(e.description)} {...register('description', { maxLength: { value: 20000, message: 'Too long' } })} />
+                </Field>
+              </div>
             </div>
-            <div className="md:col-span-2">
-              <Field label="Full description" htmlFor="t-desc" optional error={e.description?.message}>
-                <textarea id="t-desc" rows={6} className={inputCls(e.description)} {...register('description', { maxLength: { value: 20000, message: 'Too long' } })} />
-              </Field>
-            </div>
-          </div>
-        </Panel>
+          </Section>
 
-        <Panel title="Price, length and group size">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Price per person (₱)" htmlFor="t-price" error={e.price?.message}>
-              <input id="t-price" inputMode="decimal" className={inputCls(e.price)} {...register('price', { required: 'Enter the price', pattern: { value: /^\d{1,10}(\.\d{1,2})?$/, message: 'Enter an amount like 2500 or 2500.50' } })} />
-            </Field>
-            <Field label="Days" htmlFor="t-days" error={e.durationDays?.message}>
-              <input id="t-days" type="number" className={inputCls(e.durationDays)} {...register('durationDays', num('the number of days', 1, 60))} />
-            </Field>
-            <Field label="Nights" htmlFor="t-nights" error={e.durationNights?.message}>
-              <input id="t-nights" type="number" className={inputCls(e.durationNights)} {...register('durationNights', num('the number of nights', 0, 60))} />
-            </Field>
-            <Field label="Minimum travelers per reservation" htmlFor="t-min" error={e.minTravelers?.message}>
-              <input id="t-min" type="number" className={inputCls(e.minTravelers)} {...register('minTravelers', { ...num('a number', 1, 50), validate: (v, all) => Number(v) <= Number(all.maxTravelersPerBooking) || 'Cannot be more than the maximum' })} />
-            </Field>
-            <Field label="Maximum travelers per reservation" htmlFor="t-max" error={e.maxTravelersPerBooking?.message}>
-              <input id="t-max" type="number" className={inputCls(e.maxTravelersPerBooking)} {...register('maxTravelersPerBooking', num('a number', 1, 50))} />
-            </Field>
-            <Field label="Online cancellation cutoff (days)" htmlFor="t-cut" error={e.cancellationCutoffDays?.message} hint="Confirmed reservations can be cancelled online until this many days before departure.">
-              <input id="t-cut" type="number" className={inputCls(e.cancellationCutoffDays)} {...register('cancellationCutoffDays', num('a number', 0, 90))} />
-            </Field>
-            <div className="sm:col-span-2 lg:col-span-3">
-              <Field label="Meeting point / pick-up" htmlFor="t-meet" optional error={e.meetingPoint?.message}>
-                <input id="t-meet" className={inputCls(e.meetingPoint)} {...register('meetingPoint', { maxLength: { value: 255, message: 'Use 255 characters or fewer' } })} />
-              </Field>
-            </div>
-          </div>
-        </Panel>
-
-        <Panel title="What's included">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Inclusions" htmlFor="t-inc" optional hint="One per line.">
-              <textarea id="t-inc" rows={8} className={inputCls(false)} {...register('inclusions')} />
-            </Field>
-            <Field label="Exclusions" htmlFor="t-exc" optional hint="One per line.">
-              <textarea id="t-exc" rows={8} className={inputCls(false)} {...register('exclusions')} />
-            </Field>
-            <div className="md:col-span-2">
-              <Field label="Travel requirements" htmlFor="t-req" optional hint="One per line. Shown on the tour page and in the reservation form." error={e.travelRequirements?.message}>
-                <textarea id="t-req" rows={4} className={inputCls(e.travelRequirements)} {...register('travelRequirements', { maxLength: { value: 5000, message: 'Too long' } })} />
-              </Field>
-            </div>
-            <div className="md:col-span-2">
-              <Field label="What to bring" htmlFor="t-bring" optional hint="One per line, e.g. Valid ID, Sunscreen, Swimwear. Shown on the tour page." error={e.whatToBring?.message}>
-                <textarea id="t-bring" rows={4} className={inputCls(e.whatToBring)} {...register('whatToBring', { maxLength: { value: 3000, message: 'Too long' } })} />
-              </Field>
-            </div>
-          </div>
-        </Panel>
-
-        <Panel
-          title="Itinerary"
-          actions={
-            <Btn variant="outline" size="sm" onClick={() => append({ title: '', description: '', meals: '', accommodation: '' })}>
-              <Plus size={14} aria-hidden /> Add day
-            </Btn>
-          }
-        >
-          {fields.length === 0 && <p className="text-sm text-slate-500">No itinerary yet.</p>}
-          <ol className="space-y-4">
-            {fields.map((f, i) => (
-              <li key={f.id} className="rounded-xl border border-slate-200 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="font-semibold text-brand-700">Day {i + 1}</p>
-                  <div className="flex gap-1">
-                    <Btn variant="ghost" size="sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move day ${i + 1} up`}>
-                      ↑
-                    </Btn>
-                    <Btn variant="ghost" size="sm" onClick={() => move(i, i + 1)} disabled={i === fields.length - 1} aria-label={`Move day ${i + 1} down`}>
-                      ↓
-                    </Btn>
-                    <Btn variant="ghost" size="sm" onClick={() => remove(i)} aria-label={`Remove day ${i + 1}`}>
-                      <Trash2 size={14} aria-hidden />
-                    </Btn>
-                  </div>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="md:col-span-2">
-                    <Field label="Title" htmlFor={`it-${i}-title`} error={e.itinerary?.[i]?.title?.message}>
-                      <input id={`it-${i}-title`} className={inputCls(e.itinerary?.[i]?.title)} {...register(`itinerary.${i}.title`, { required: 'Each day needs a title', maxLength: { value: 200, message: 'Use 200 characters or fewer' } })} />
-                    </Field>
-                  </div>
-                  <div className="md:col-span-2">
-                    <Field label="What happens" htmlFor={`it-${i}-desc`} optional>
-                      <textarea id={`it-${i}-desc`} rows={3} className={inputCls(false)} {...register(`itinerary.${i}.description`)} />
-                    </Field>
-                  </div>
-                  <Field label="Meals" htmlFor={`it-${i}-meals`} optional>
-                    <input id={`it-${i}-meals`} className={inputCls(false)} {...register(`itinerary.${i}.meals`, { maxLength: 100 })} />
-                  </Field>
-                  <Field label="Accommodation" htmlFor={`it-${i}-acc`} optional>
-                    <input id={`it-${i}-acc`} className={inputCls(false)} {...register(`itinerary.${i}.accommodation`, { maxLength: 200 })} />
-                  </Field>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Panel>
-
-        <Panel
-          title="Frequently asked questions"
-          actions={
-            <Btn variant="outline" size="sm" onClick={() => faq.append({ question: '', answer: '' })} disabled={faq.fields.length >= 30}>
-              <Plus size={14} aria-hidden /> Add question
-            </Btn>
-          }
-        >
-          {faq.fields.length === 0 && <p className="text-sm text-slate-500">No questions yet. Common ones: Is lunch included? Is it suitable for kids? What if it rains?</p>}
-          <ol className="space-y-4">
-            {faq.fields.map((f, i) => (
-              <li key={f.id} className="rounded-xl border border-slate-200 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="font-semibold text-brand-700">Question {i + 1}</p>
-                  <Btn variant="ghost" size="sm" onClick={() => faq.remove(i)} aria-label={`Remove question ${i + 1}`}>
-                    <Trash2 size={14} aria-hidden />
-                  </Btn>
-                </div>
-                <div className="space-y-3">
-                  <Field label="Question" htmlFor={`faq-${i}-q`} error={e.faqs?.[i]?.question?.message}>
-                    <input id={`faq-${i}-q`} className={inputCls(e.faqs?.[i]?.question)} {...register(`faqs.${i}.question`, { required: 'Enter the question', maxLength: { value: 300, message: 'Use 300 characters or fewer' } })} />
-                  </Field>
-                  <Field label="Answer" htmlFor={`faq-${i}-a`} error={e.faqs?.[i]?.answer?.message}>
-                    <textarea id={`faq-${i}-a`} rows={2} className={inputCls(e.faqs?.[i]?.answer)} {...register(`faqs.${i}.answer`, { required: 'Enter the answer', maxLength: { value: 3000, message: 'Use 3000 characters or fewer' } })} />
-                  </Field>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Panel>
-
-        <Panel title="Visibility">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Status" htmlFor="t-status">
-              <Select id="t-status" className={inputCls(false)} {...register('status')}>
-                <option value="ACTIVE">Active: shown on the website and bookable</option>
-                <option value="INACTIVE">Inactive: hidden from the website</option>
-                <option value="ARCHIVED">Archived: retired, history kept</option>
-              </Select>
-            </Field>
-            <label className="flex items-center gap-2 self-end pb-2.5 text-sm text-slate-700">
-              <input type="checkbox" className="h-4 w-4 accent-sea-600" {...register('isFeatured')} /> Feature on the home page
-            </label>
-          </div>
-        </Panel>
-
-        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-5">
-          {editing && current.bookingCount === 0 ? (
-            <Btn variant="danger" onClick={onDelete}>
-              <Trash2 size={16} aria-hidden /> Delete tour
-            </Btn>
+          {editing ? (
+            <ImageManager
+              type="tour"
+              parentId={current.id}
+              coverImageUrl={current.coverImageUrl}
+              images={current.images ?? []}
+              onCoverChanged={(coverImageUrl) => setCurrent((c) => ({ ...c, coverImageUrl }))}
+              onImagesChanged={(images) => setCurrent((c) => ({ ...c, images }))}
+            />
           ) : (
-            <span className="text-xs text-slate-500">{editing ? 'Tours with reservations can be archived but not deleted.' : ''}</span>
+            <ImageManager type="tour" staged={staged} onStagedChange={setStaged} />
           )}
-          <div className="flex items-center gap-3">
-            {formState.isDirty && <span className="text-xs text-amber-700">Unsaved changes</span>}
-            <Btn type="submit" disabled={formState.isSubmitting || (editing && !formState.isDirty)}>
-              {formState.isSubmitting ? 'Saving…' : editing ? 'Save changes' : 'Create tour'}
-            </Btn>
-          </div>
-        </div>
-      </form>
 
-      {editing && (
-        <div className="mt-6">
-          <ImageManager
-            type="tour"
-            parentId={current.id}
-            coverImageUrl={current.coverImageUrl}
-            images={current.images ?? []}
-            onCoverChanged={(coverImageUrl) => setCurrent((c) => ({ ...c, coverImageUrl }))}
-            onImagesChanged={(images) => setCurrent((c) => ({ ...c, images }))}
-          />
+          <Section id="pricing" icon={Wallet} tone="accent" title="Price, length and group size" description="What guests pay, how long it takes and how many can book at once.">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Field label="Price per person (₱)" htmlFor="t-price" error={e.price?.message}>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-400" aria-hidden>
+                    ₱
+                  </span>
+                  <input id="t-price" inputMode="decimal" placeholder="2500" className={`${inputCls(e.price)} pl-7`} {...register('price', { required: 'Enter the price', pattern: { value: PRICE_RE, message: 'Enter an amount like 2500 or 2500.50' } })} />
+                </div>
+              </Field>
+              <Field label="Days" htmlFor="t-days" error={e.durationDays?.message}>
+                <input id="t-days" type="number" className={inputCls(e.durationDays)} {...register('durationDays', num('the number of days', 1, 60))} />
+              </Field>
+              <Field label="Nights" htmlFor="t-nights" error={e.durationNights?.message}>
+                <input id="t-nights" type="number" className={inputCls(e.durationNights)} {...register('durationNights', num('the number of nights', 0, 60))} />
+              </Field>
+              <Field label="Minimum travelers per reservation" htmlFor="t-min" error={e.minTravelers?.message}>
+                <input id="t-min" type="number" className={inputCls(e.minTravelers)} {...register('minTravelers', { ...num('a number', 1, 50), validate: (val, all) => Number(val) <= Number(all.maxTravelersPerBooking) || 'Cannot be more than the maximum' })} />
+              </Field>
+              <Field label="Maximum travelers per reservation" htmlFor="t-max" error={e.maxTravelersPerBooking?.message}>
+                <input id="t-max" type="number" className={inputCls(e.maxTravelersPerBooking)} {...register('maxTravelersPerBooking', num('a number', 1, 50))} />
+              </Field>
+              <Field label="Online cancellation cutoff (days)" htmlFor="t-cut" error={e.cancellationCutoffDays?.message} hint="Confirmed reservations can be cancelled online until this many days before departure.">
+                <input id="t-cut" type="number" className={inputCls(e.cancellationCutoffDays)} {...register('cancellationCutoffDays', num('a number', 0, 90))} />
+              </Field>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <Field label="Meeting point / pick-up" htmlFor="t-meet" optional error={e.meetingPoint?.message}>
+                  <input id="t-meet" placeholder="e.g. Hotel pick-up within Puerto Princesa city" className={inputCls(e.meetingPoint)} {...register('meetingPoint', { maxLength: { value: 255, message: 'Use 255 characters or fewer' } })} />
+                </Field>
+              </div>
+            </div>
+          </Section>
+
+          <Section id="departures" icon={CalendarDays} tone="sea" title="Departure days" description="Which days guests can book this tour.">
+            <div className="space-y-4">
+              <FeatureToggle
+                register={register}
+                name="dailyDepartures"
+                label="Runs every day"
+                icon={CalendarCheck}
+                iconCls="text-accent-600"
+                text="Every day is open for booking automatically. To close a day (weather, holiday), use Schedules → Calendar."
+              />
+              <DailyFields control={control} register={register} e={e} />
+            </div>
+          </Section>
+
+          <Section id="included" icon={ListChecks} tone="sea" title="What's included" description="Lists shown on the tour page. Write one item per line.">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Inclusions" htmlFor="t-inc" optional hint="One per line.">
+                <textarea id="t-inc" rows={7} placeholder={'Hotel pick-up and drop-off\nEnvironmental and entrance fees\nLunch'} className={inputCls(false)} {...register('inclusions')} />
+              </Field>
+              <Field label="Exclusions" htmlFor="t-exc" optional hint="One per line.">
+                <textarea id="t-exc" rows={7} placeholder={'Personal expenses\nTips for the guide'} className={inputCls(false)} {...register('exclusions')} />
+              </Field>
+              <Field label="Travel requirements" htmlFor="t-req" optional hint="One per line. Shown on the tour page and in the reservation form." error={e.travelRequirements?.message}>
+                <textarea id="t-req" rows={4} placeholder="Valid ID for every traveler" className={inputCls(e.travelRequirements)} {...register('travelRequirements', { maxLength: { value: 5000, message: 'Too long' } })} />
+              </Field>
+              <Field label="What to bring" htmlFor="t-bring" optional hint="One per line, e.g. Valid ID, Sunscreen, Swimwear. Shown on the tour page." error={e.whatToBring?.message}>
+                <textarea id="t-bring" rows={4} placeholder={'Sunscreen\nSwimwear\nWaterproof bag'} className={inputCls(e.whatToBring)} {...register('whatToBring', { maxLength: { value: 3000, message: 'Too long' } })} />
+              </Field>
+            </div>
+          </Section>
+
+          <Section
+            id="itinerary"
+            icon={Route}
+            tone="amber"
+            title="Itinerary"
+            description="The plan, day by day."
+            actions={
+              fields.length > 0 && (
+                <Btn variant="outline" size="sm" onClick={addDay}>
+                  <Plus size={14} aria-hidden /> Add day
+                </Btn>
+              )
+            }
+          >
+            {fields.length === 0 ? (
+              <EmptyHint
+                icon={Route}
+                title="No itinerary yet"
+                text="Add a day to describe what happens, the meals and where guests stay."
+                action={
+                  <Btn variant="outline" size="sm" onClick={addDay}>
+                    <Plus size={14} aria-hidden /> Add day
+                  </Btn>
+                }
+              />
+            ) : (
+              <ol className="space-y-4">
+                {fields.map((f, i) => (
+                  <li key={f.id} className="rounded-xl border border-slate-200 bg-slate-50/40 p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="flex items-center gap-2.5 font-semibold text-slate-800">
+                        <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">{i + 1}</span>
+                        Day {i + 1}
+                      </p>
+                      <div className="flex gap-1">
+                        <Btn variant="ghost" size="sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move day ${i + 1} up`}>
+                          <ChevronUp size={15} aria-hidden />
+                        </Btn>
+                        <Btn variant="ghost" size="sm" onClick={() => move(i, i + 1)} disabled={i === fields.length - 1} aria-label={`Move day ${i + 1} down`}>
+                          <ChevronDown size={15} aria-hidden />
+                        </Btn>
+                        <Btn variant="ghost" size="sm" className="hover:!bg-rose-50 hover:!text-rose-700" onClick={() => remove(i)} aria-label={`Remove day ${i + 1}`}>
+                          <Trash2 size={14} aria-hidden />
+                        </Btn>
+                      </div>
+                    </div>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <div className="md:col-span-2">
+                        <Field label="Title" htmlFor={`it-${i}-title`} error={e.itinerary?.[i]?.title?.message}>
+                          <input id={`it-${i}-title`} placeholder="e.g. Underground River and Sabang beach" className={inputCls(e.itinerary?.[i]?.title)} {...register(`itinerary.${i}.title`, { required: 'Each day needs a title', maxLength: { value: 200, message: 'Use 200 characters or fewer' } })} />
+                        </Field>
+                      </div>
+                      <div className="md:col-span-2">
+                        <Field label="What happens" htmlFor={`it-${i}-desc`} optional>
+                          <textarea id={`it-${i}-desc`} rows={3} className={inputCls(false)} {...register(`itinerary.${i}.description`)} />
+                        </Field>
+                      </div>
+                      <Field label="Meals" htmlFor={`it-${i}-meals`} optional>
+                        <input id={`it-${i}-meals`} placeholder="e.g. Lunch" className={inputCls(false)} {...register(`itinerary.${i}.meals`, { maxLength: 100 })} />
+                      </Field>
+                      <Field label="Accommodation" htmlFor={`it-${i}-acc`} optional>
+                        <input id={`it-${i}-acc`} className={inputCls(false)} {...register(`itinerary.${i}.accommodation`, { maxLength: 200 })} />
+                      </Field>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Section>
+
+          <Section
+            id="faqs"
+            icon={CircleHelp}
+            tone="slate"
+            title="Frequently asked questions"
+            description="Answers to what guests usually ask."
+            actions={
+              faq.fields.length > 0 && (
+                <Btn variant="outline" size="sm" onClick={addFaq} disabled={faq.fields.length >= 30}>
+                  <Plus size={14} aria-hidden /> Add question
+                </Btn>
+              )
+            }
+          >
+            {faq.fields.length === 0 ? (
+              <EmptyHint
+                icon={CircleHelp}
+                title="No questions yet"
+                text="Common ones: Is lunch included? Is it suitable for kids? What if it rains?"
+                action={
+                  <Btn variant="outline" size="sm" onClick={addFaq}>
+                    <Plus size={14} aria-hidden /> Add question
+                  </Btn>
+                }
+              />
+            ) : (
+              <ol className="space-y-4">
+                {faq.fields.map((f, i) => (
+                  <li key={f.id} className="rounded-xl border border-slate-200 bg-slate-50/40 p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="flex items-center gap-2.5 font-semibold text-slate-800">
+                        <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">{i + 1}</span>
+                        Question {i + 1}
+                      </p>
+                      <Btn variant="ghost" size="sm" className="hover:!bg-rose-50 hover:!text-rose-700" onClick={() => faq.remove(i)} aria-label={`Remove question ${i + 1}`}>
+                        <Trash2 size={14} aria-hidden />
+                      </Btn>
+                    </div>
+                    <div className="space-y-3">
+                      <Field label="Question" htmlFor={`faq-${i}-q`} error={e.faqs?.[i]?.question?.message}>
+                        <input id={`faq-${i}-q`} className={inputCls(e.faqs?.[i]?.question)} {...register(`faqs.${i}.question`, { required: 'Enter the question', maxLength: { value: 300, message: 'Use 300 characters or fewer' } })} />
+                      </Field>
+                      <Field label="Answer" htmlFor={`faq-${i}-a`} error={e.faqs?.[i]?.answer?.message}>
+                        <textarea id={`faq-${i}-a`} rows={2} className={inputCls(e.faqs?.[i]?.answer)} {...register(`faqs.${i}.answer`, { required: 'Enter the answer', maxLength: { value: 3000, message: 'Use 3000 characters or fewer' } })} />
+                      </Field>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Section>
+
+          <Section id="visibility" icon={Eye} tone="accent" title="Visibility" description="Whether guests can see and book this tour.">
+            <div className="space-y-4">
+              <StatusPicker name="status" register={register} options={STATUS_OPTIONS} />
+              <FeatureToggle register={register} text="Show it in the Tour packages section of the home page." />
+            </div>
+          </Section>
+
+          {/* The save bar is the form itself: the fields above belong to it through react-hook-form,
+              and the photo captions (which save on their own) can never submit it by pressing Enter. */}
+          <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
+            {editing && current.bookingCount === 0 ? (
+              <Btn variant="danger" onClick={onDelete}>
+                <Trash2 size={16} aria-hidden /> Delete tour
+              </Btn>
+            ) : (
+              <span className="text-xs text-slate-500">{editing ? 'Tours with reservations can be archived but not deleted.' : ''}</span>
+            )}
+            <div className="flex items-center gap-3">
+              {formState.isDirty && (
+                <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden /> Unsaved changes
+                </span>
+              )}
+              <Link to="/admin/tours" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                Cancel
+              </Link>
+              <Btn type="submit" disabled={formState.isSubmitting || (editing && !formState.isDirty)}>
+                {formState.isSubmitting ? (editing ? 'Saving…' : 'Creating…') : editing ? 'Save changes' : 'Create tour'}
+              </Btn>
+            </div>
+          </form>
         </div>
-      )}
+
+        <aside className="hidden space-y-4 xl:sticky xl:top-20 xl:block" aria-label="Preview and checklist">
+          <TourSide control={control} destinations={destinations} current={current} staged={staged} />
+        </aside>
+      </div>
     </>
   )
 }

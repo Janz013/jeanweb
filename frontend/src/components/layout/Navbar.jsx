@@ -11,9 +11,25 @@ import { brandLogo, brandMark, brandName, brandShort } from '../../lib/brand'
 
 const linkCls = ({ isActive }) =>
   `rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-600' : 'text-brand-700 hover:text-sea-600'}`
+/** The same links in white, for the see-through bar over a photo. */
+const clearLinkCls = ({ isActive }) =>
+  `rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-300' : 'text-white/90 hover:text-sea-200'}`
 
-export default function Navbar() {
+/** True once the page has scrolled away from the very top. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 8)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  return scrolled
+}
+
+export default function Navbar({ photoTop = false }) {
   const [open, setOpen] = useState(false)
+  const scrolled = useScrolled()
   const { pathname } = useLocation()
   const { user, logout } = useAuth()
   const { settings } = useSettings()
@@ -38,8 +54,17 @@ export default function Navbar() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  // See-through over the photo at the top of the page; solid white once scrolled or with the menu open.
+  const clear = photoTop && !scrolled && !open
+  const deskLink = clear ? clearLinkCls : linkCls
+  const plain = clear ? 'text-white/90 hover:text-sea-200' : 'text-brand-700 hover:text-sea-600'
+
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95 backdrop-blur">
+    <header
+      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 ${
+        clear ? 'border-transparent bg-gradient-to-b from-brand-950/55 to-transparent bg-origin-border' : 'border-slate-200/70 bg-white/95 shadow-sm backdrop-blur'
+      }`}
+    >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         Skip to content
       </a>
@@ -50,14 +75,14 @@ export default function Navbar() {
           ) : (
             <>
               <img src={brandMark(settings)} alt="" className="h-9 w-9 rounded-lg lg:h-10 lg:w-10" />
-              <span className="truncate font-display text-base font-bold text-brand-800 lg:text-lg">{brandShort(settings)}</span>
+              <span className={`truncate font-display text-base font-bold transition-colors lg:text-lg ${clear ? 'text-white' : 'text-brand-800'}`}>{brandShort(settings)}</span>
             </>
           )}
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
           {NAV_LINKS.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.end} className={linkCls}>
+            <NavLink key={l.to} to={l.to} end={l.end} className={deskLink}>
               {l.label}
             </NavLink>
           ))}
@@ -65,16 +90,16 @@ export default function Navbar() {
 
         <div className="hidden items-center gap-2 lg:flex">
           {tripCount > 0 && (
-            <Link to="/trip" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 hover:text-sea-600" aria-label={`My trip, ${tripCount} tour${tripCount === 1 ? '' : 's'}`}>
+            <Link to="/trip" className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold ${plain}`} aria-label={`My trip, ${tripCount} tour${tripCount === 1 ? '' : 's'}`}>
               <ListChecks size={18} aria-hidden /> My trip
               <span className="rounded-full bg-sea-500 px-1.5 text-xs font-bold text-white">{tripCount}</span>
             </Link>
           )}
-          <Link to="/bookings/track" className="px-3 py-2 text-sm font-semibold text-brand-700 hover:text-sea-600">
+          <Link to="/bookings/track" className={`px-3 py-2 text-sm font-semibold ${plain}`}>
             Track booking
           </Link>
           {/* Travelers never log in; this menu only appears for staff browsing the site. */}
-          {user && <UserMenu />}
+          {user && <UserMenu clear={clear} />}
           <Link to="/tours" className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700">
             Book a tour
           </Link>
@@ -82,7 +107,7 @@ export default function Navbar() {
 
         <button
           type="button"
-          className="rounded-lg p-2 text-brand-700 hover:bg-brand-50 lg:hidden"
+          className={`rounded-lg p-2 lg:hidden ${clear ? 'text-white hover:bg-white/10' : 'text-brand-700 hover:bg-brand-50'}`}
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'Close menu' : 'Open menu'}
@@ -120,7 +145,7 @@ export default function Navbar() {
                     </span>
                   </NavLink>
                 ))}
-                <button type="button" onClick={onLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-accent-700">
+                <button type="button" onClick={onLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-rose-700">
                   <LogOut size={16} aria-hidden /> Log out
                 </button>
               </div>

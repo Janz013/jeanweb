@@ -138,7 +138,7 @@ export default function StaffPage() {
                 </td>
                 <td className="px-4 py-3 text-slate-600">{m.lastLoginAt ? new Date(m.lastLoginAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : 'Never'}</td>
                 <td className="px-4 py-3 text-right">
-                  <Btn variant="ghost" size="sm" onClick={() => setModal({ member: m })} aria-label={`Edit ${m.fullName}`}>
+                  <Btn variant="ghost" size="sm" onClick={() => setModal({ member: m })} data-row-action aria-label={`Edit ${m.fullName}`}>
                     <Pencil size={14} aria-hidden />
                   </Btn>
                 </td>

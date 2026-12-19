@@ -31,6 +31,10 @@ const tourFields = (required) => {
     body('minTravelers').optional().isInt({ min: 1, max: 50 }).toInt(),
     body('maxTravelersPerBooking').optional().isInt({ min: 1, max: 50 }).toInt(),
     body('cancellationCutoffDays').optional().isInt({ min: 0, max: 90 }).toInt(),
+    c.bool('dailyDepartures').optional(),
+    body('dailyDepartureTime').optional({ values: 'null' }).custom((v) => v === '' || TIME.test(v)).withMessage('Time must be HH:mm (24-hour)').customSanitizer((v) => v || null),
+    body('bookAheadDays').optional().isInt({ min: 7, max: 366 }).withMessage('Choose 7 to 366 days').toInt(),
+    body('dailyCapacity').optional().isInt({ min: 1, max: 1000 }).withMessage('Seats must be 1–1000').toInt(),
     c.optionalText('shortDescription', 500),
     c.optionalText('description', 20000),
     c.optionalText('travelRequirements', 5000),
@@ -74,7 +78,7 @@ module.exports = {
   imageDelete: [param('type').isIn(['destination', 'tour']), c.idParam()],
   galleryList: [optInt('destinationId'), optInt('tourPackageId'), query('showInGallery').optional().isBoolean().toBoolean()],
 
-  scheduleList: [...c.pageQuery, optInt('tourPackageId'), query('status').optional().isIn(['OPEN', 'CLOSED', 'CANCELLED', 'COMPLETED']), c.dateYmd('from', 'From', query).optional(), c.dateYmd('to', 'To', query).optional(), query('upcoming').optional().isBoolean().toBoolean()],
+  scheduleList: [...c.pageQuery, optInt('tourPackageId'), query('status').optional().isIn(['OPEN', 'CLOSED', 'CANCELLED', 'COMPLETED']), c.dateYmd('from', 'From', query).optional(), c.dateYmd('to', 'To', query).optional(), query('upcoming').optional().isBoolean().toBoolean(), query('all').optional().isBoolean().toBoolean()],
   scheduleCreate: [
     body('tourPackageId').isInt({ min: 1 }).withMessage('Choose a tour').toInt(),
     c.dateYmd('departureDate', 'Departure date'),
@@ -106,6 +110,13 @@ module.exports = {
     c.optionalText('notes', 500),
   ],
   scheduleCancel: [c.idParam(), c.optionalText('reason', 500)],
+  scheduleCalendar: [optInt('tourPackageId'), query('month').matches(/^\d{4}-(0[1-9]|1[0-2])$/).withMessage('Use YYYY-MM')],
+  scheduleAvailability: [
+    body('tourPackageId').optional({ values: 'null' }).isInt({ min: 1 }).toInt(),
+    body('dates').isArray({ min: 1, max: 62 }).withMessage('Choose 1 to 62 dates'),
+    c.dateYmd('dates.*', 'Date'),
+    c.bool('available'),
+  ],
 
   bookingList: [
     ...c.pageQuery,

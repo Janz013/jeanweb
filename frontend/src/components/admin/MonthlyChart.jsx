@@ -79,7 +79,7 @@ export default function MonthlyChart({ data, valueKey, format = (v) => v, label,
               const path = h > 0 ? `M${x0},${H - pad.b} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + barW - r} Q${x0 + barW},${top} ${x0 + barW},${top + r} V${H - pad.b} Z` : null
               return (
                 <g key={d.month}>
-                  {path && <path d={path} fill={active === i ? '#08716b' : '#078e86'} />}
+                  {path && <path d={path} fill={active === i ? '#0369a1' : '#0277b6'} />}
                   {i === peak && v > 0 && (
                     <text x={cx} y={top - 6} textAnchor="middle" className="fill-slate-700 text-[11px] font-semibold tabular-nums">
                       {format(v)}

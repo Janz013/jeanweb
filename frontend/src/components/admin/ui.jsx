@@ -37,10 +37,10 @@ const TONES = {
   slate: 'bg-slate-100 text-slate-700 ring-slate-200',
   sea: 'bg-sea-50 text-sea-800 ring-sea-200',
   amber: 'bg-amber-50 text-amber-800 ring-amber-200',
-  red: 'bg-accent-50 text-accent-800 ring-accent-200',
+  red: 'bg-rose-50 text-rose-800 ring-rose-200',
   brand: 'bg-brand-50 text-brand-800 ring-brand-200',
 }
-const DOTS = { slate: 'bg-slate-400', sea: 'bg-sea-500', amber: 'bg-amber-500', red: 'bg-accent-500', brand: 'bg-brand-500' }
+const DOTS = { slate: 'bg-slate-400', sea: 'bg-sea-500', amber: 'bg-amber-500', red: 'bg-rose-500', brand: 'bg-brand-500' }
 export function Badge({ tone = 'slate', children }) {
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[tone]}`}>
@@ -54,12 +54,12 @@ export function Badge({ tone = 'slate', children }) {
 const SOLID = {
   amber: 'from-amber-400 to-orange-500 shadow-orange-500/30',
   sea: 'from-sea-400 to-sea-600 shadow-sea-600/30',
-  red: 'from-accent-400 to-accent-600 shadow-accent-600/30',
+  red: 'from-rose-400 to-rose-600 shadow-rose-600/30',
   brand: 'from-brand-500 to-brand-700 shadow-brand-700/30',
   slate: 'from-slate-400 to-slate-600 shadow-slate-600/30',
 }
-const GLOW = { amber: 'bg-amber-400/15', sea: 'bg-sea-400/15', red: 'bg-accent-400/15', brand: 'bg-brand-400/15', slate: 'bg-slate-400/15' }
-const BAR = { amber: 'from-amber-400 to-orange-500', sea: 'from-sea-400 to-sea-600', red: 'from-accent-400 to-accent-600', brand: 'from-brand-500 to-brand-700', slate: 'from-slate-300 to-slate-500' }
+const GLOW = { amber: 'bg-amber-400/15', sea: 'bg-sea-400/15', red: 'bg-rose-400/15', brand: 'bg-brand-400/15', slate: 'bg-slate-400/15' }
+const BAR = { amber: 'from-amber-400 to-orange-500', sea: 'from-sea-400 to-sea-600', red: 'from-rose-400 to-rose-600', brand: 'from-brand-500 to-brand-700', slate: 'from-slate-300 to-slate-500' }
 
 export function Stat({ label, value, hint, icon: Icon, tone = 'brand', to }) {
   const body = (
@@ -135,7 +135,7 @@ export function Btn({ variant = 'primary', size = 'md', className = '', type = '
     accent: 'bg-accent-600 text-white shadow-sm hover:bg-accent-700',
     sea: 'bg-sea-600 text-white shadow-sm hover:bg-sea-700',
     outline: 'border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50',
-    danger: 'border border-accent-200 bg-white text-accent-700 shadow-sm hover:bg-accent-50',
+    danger: 'border border-rose-200 bg-white text-rose-700 shadow-sm hover:bg-rose-50',
     ghost: 'text-brand-700 hover:bg-slate-100',
   }[variant]
   const s = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm' }[size]
@@ -151,17 +151,34 @@ export function BtnLink({ to, variant = 'primary', className = '', children }) {
   )
 }
 
+/** The row's main action: an element marked data-row-action, else the row's first link. */
+const rowTarget = (tr) => tr.querySelector('[data-row-action]') ?? tr.querySelector('a[href]')
+
+/** Clicking anywhere on a row opens it, not just the (sometimes tiny) name link. */
+function openRow(e) {
+  if (e.button !== 0 || e.target.closest('a, button, input, select, textarea, label, summary, [role="button"], [role="menu"]')) return
+  if (window.getSelection?.()?.toString()) return // the user is selecting text
+  const tr = e.target.closest('tbody > tr')
+  const target = tr && rowTarget(tr)
+  if (!target) return
+  if ((e.ctrlKey || e.metaKey) && target.href) return window.open(target.href, '_blank', 'noopener')
+  target.click()
+}
+
 /** Table wrapper that scrolls sideways on small screens. */
 export function Table({ head, children, empty, caption }) {
   const ref = useRef(null)
   const labels = head.map((h) => (typeof h === 'string' ? h : typeof h?.label === 'string' ? h.label : ''))
   // On phones each row becomes a card; every cell shows its column name (see .rtable in index.css).
   useLayoutEffect(() => {
-    ref.current?.querySelectorAll('tbody > tr').forEach((tr) => [...tr.children].forEach((td, i) => td.setAttribute('data-label', labels[i] ?? '')))
+    ref.current?.querySelectorAll('tbody > tr').forEach((tr) => {
+      ;[...tr.children].forEach((td, i) => td.setAttribute('data-label', labels[i] ?? ''))
+      tr.classList.toggle('cursor-pointer', Boolean(rowTarget(tr)))
+    })
   })
   return (
     <div className="overflow-x-auto">
-      <table ref={ref} className="rtable w-full text-left text-sm sm:min-w-[640px]">
+      <table ref={ref} onClick={openRow} className="rtable w-full text-left text-sm sm:min-w-[640px]">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead className="border-y border-slate-200/80 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500">
           <tr>

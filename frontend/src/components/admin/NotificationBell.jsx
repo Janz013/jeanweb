@@ -97,7 +97,7 @@ export default function NotificationBell() {
       <button type="button" onClick={toggle} aria-expanded={open} aria-haspopup="true" aria-label={label} className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-brand-700">
         <Bell size={20} aria-hidden />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-600 px-1 text-[10px] font-bold text-white" aria-hidden>
+          <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white" aria-hidden>
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -130,7 +130,7 @@ export default function NotificationBell() {
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
                             {n.title}
-                            {!n.readAt && <span className="h-2 w-2 rounded-full bg-accent-600" aria-label="unread" />}
+                            {!n.readAt && <span className="h-2 w-2 rounded-full bg-rose-600" aria-label="unread" />}
                           </span>
                           <span className="block truncate text-xs text-slate-600">{n.message}</span>
                           <span className="block text-[11px] text-slate-400">{ago(n.createdAt)}</span>

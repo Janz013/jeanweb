@@ -18,6 +18,10 @@ const server = app.listen(env.PORT, () => {
     require('./src/services/reminderService').start();
     console.log('[reminders] checking every 30 minutes for trip and payment reminders.');
   }
+  // Tours offered every day: keep their departures filled in for the coming weeks.
+  if (env.NODE_ENV !== 'test' && process.env.DAILY_DEPARTURES_ENABLED !== 'false') {
+    require('./src/services/dailyDepartureService').start();
+  }
   // Data Privacy Act: erase personal details of reservations older than the retention period (daily).
   if (env.NODE_ENV !== 'test' && process.env.RETENTION_ENABLED !== 'false') {
     require('./src/services/privacyService').start();

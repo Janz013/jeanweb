@@ -107,12 +107,12 @@ function Received({ filters, setFilters }) {
                 <td className="px-4 py-3 font-mono text-xs">{p.transactionReference || '—'}</td>
                 <td className="px-4 py-3 text-xs">
                   {p.recordedBy?.name ?? '—'}
-                  {p.isVoided && p.voidReason && <span className="block text-accent-700">Voided: {p.voidReason}</span>}
+                  {p.isVoided && p.voidReason && <span className="block text-rose-700">Voided: {p.voidReason}</span>}
                 </td>
                 {isAdmin && (
                   <td className="px-4 py-3 text-right">
                     {!p.isVoided && (
-                      <button type="button" onClick={() => setVoiding(p)} className="inline-flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline" aria-label={`Void ${p.type === 'REFUND' ? 'refund' : 'payment'} for ${p.booking?.referenceNo}`}>
+                      <button type="button" onClick={() => setVoiding(p)} className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline" aria-label={`Void ${p.type === 'REFUND' ? 'refund' : 'payment'} for ${p.booking?.referenceNo}`}>
                         <Ban size={12} aria-hidden /> Void
                       </button>
                     )}
@@ -179,7 +179,7 @@ function Outstanding({ filters, setFilters }) {
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">{peso(b.totalAmount)}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{peso(b.amountPaid)}</td>
-                <td className="px-4 py-3 text-right font-semibold tabular-nums text-accent-700">{peso(b.balance)}</td>
+                <td className="px-4 py-3 text-right font-semibold tabular-nums text-rose-700">{peso(b.balance)}</td>
               </tr>
             ))}
           </Table>

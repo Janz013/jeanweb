@@ -77,7 +77,7 @@ export default function OverviewPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/admin/reservations?status=PENDING" className="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-accent-900/30 transition hover:bg-accent-600">
+            <Link to="/admin/reservations?status=PENDING" className="inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-accent-900/30 transition hover:bg-accent-700">
               Review reservations <ArrowRight size={16} aria-hidden />
             </Link>
             <Link to="/admin/schedules" className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20">
@@ -170,7 +170,7 @@ export default function OverviewPage() {
                     </span>
                     <span className="text-right text-xs tabular-nums text-slate-600">
                       <span className="block font-semibold text-brand-700">{s.reservedSlots} booked</span>
-                      {s.overCapacityBy > 0 ? <span className="font-semibold text-accent-700">{s.overCapacityBy} over</span> : `${s.availableSlots} left`}
+                      {s.overCapacityBy > 0 ? <span className="font-semibold text-rose-700">{s.overCapacityBy} over</span> : `${s.availableSlots} left`}
                     </span>
                   </Link>
                 </li>

@@ -32,9 +32,9 @@ export function PageSkeleton({ label = 'Loading…' }) {
 
 export function ErrorState({ error, onRetry, className = '' }) {
   return (
-    <div role="alert" className={`mx-auto max-w-md rounded-xl border border-accent-200 bg-accent-50 p-6 text-center ${className}`}>
-      <AlertTriangle className="mx-auto mb-2 text-accent-700" aria-hidden />
-      <p className="font-medium text-accent-800">{error?.message || 'Something went wrong.'}</p>
+    <div role="alert" className={`mx-auto max-w-md rounded-xl border border-rose-200 bg-rose-50 p-6 text-center ${className}`}>
+      <AlertTriangle className="mx-auto mb-2 text-rose-700" aria-hidden />
+      <p className="font-medium text-rose-800">{error?.message || 'Something went wrong.'}</p>
       {onRetry && (
         <button type="button" onClick={onRetry} className="mt-3 text-sm font-semibold text-brand-700 underline">
           Try again

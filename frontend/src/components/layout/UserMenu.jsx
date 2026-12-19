@@ -16,8 +16,8 @@ export function Avatar({ user, className = '' }) {
   )
 }
 
-/** Desktop account dropdown. */
-export default function UserMenu() {
+/** Desktop account dropdown. `clear`: drawn on the see-through top bar over a photo, so in white. */
+export default function UserMenu({ clear = false }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -55,7 +55,9 @@ export default function UserMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold text-brand-700 ring-1 ring-slate-200 hover:bg-brand-50"
+        className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold transition ${
+          clear ? 'text-white ring-1 ring-white/40 hover:bg-white/10' : 'text-brand-700 ring-1 ring-slate-200 hover:bg-brand-50'
+        }`}
       >
         <Avatar user={user} />
         <span className="max-w-32 truncate">{user.firstName}</span>
@@ -72,7 +74,7 @@ export default function UserMenu() {
               <l.icon size={16} aria-hidden /> {l.label}
             </Link>
           ))}
-          <button type="button" role="menuitem" onClick={onLogout} className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-2 text-left text-sm text-accent-700 hover:bg-accent-50">
+          <button type="button" role="menuitem" onClick={onLogout} className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">
             <LogOut size={16} aria-hidden /> Log out
           </button>
         </div>

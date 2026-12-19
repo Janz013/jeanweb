@@ -17,6 +17,9 @@ async function list(q) {
   const where = {
     ...(q.tourPackageId && { tourPackageId: q.tourPackageId }),
     ...(q.status && { status: q.status }),
+    // Daily tours have a departure for every day: unless asked for all, show only the ones staff added
+    // themselves or that have reservations.
+    ...(!q.all && { OR: [{ auto: false }, { bookings: { some: {} } }] }),
     ...((q.from || q.to || q.upcoming) && {
       departureDate: {
         ...(q.upcoming && { gte: today() }),

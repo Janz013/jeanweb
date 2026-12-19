@@ -11,7 +11,7 @@ import usePageTitle from '../../hooks/usePageTitle'
 import api from '../../lib/api'
 
 const inputCls = (invalid) =>
-  `w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:ring-2 ${invalid ? 'border-accent-500 focus:ring-accent-100' : 'border-slate-200 focus:border-sea-400 focus:ring-sea-100'}`
+  `w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:ring-2 ${invalid ? 'border-rose-500 focus:ring-rose-100' : 'border-slate-200 focus:border-sea-400 focus:ring-sea-100'}`
 
 function Field({ label, error, children, optional, htmlFor }) {
   return (
@@ -21,7 +21,7 @@ function Field({ label, error, children, optional, htmlFor }) {
       </label>
       {children}
       {error && (
-        <p className="mt-1 text-sm text-accent-700" role="alert">
+        <p className="mt-1 text-sm text-rose-700" role="alert">
           {error}
         </p>
       )}
@@ -98,7 +98,7 @@ export function ContactForm() {
         </label>
       </div>
       {errors.root && (
-        <p className="rounded-lg bg-accent-50 p-3 text-sm text-accent-800" role="alert">
+        <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800" role="alert">
           {errors.root.message}
         </p>
       )}

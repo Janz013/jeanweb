@@ -166,7 +166,7 @@ export default function DateInput({ className = '', disabled, ref, onChange, onB
           })}
         </div>
         <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2">
-          <button type="button" onClick={() => choose('')} className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-accent-700" hidden={native.required}>
+          <button type="button" onClick={() => choose('')} className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-rose-700" hidden={native.required}>
             Clear
           </button>
           <button type="button" disabled={!allowed(today)} onClick={() => choose(today)} className="ml-auto rounded-lg px-2 py-1 text-xs font-semibold text-sea-700 hover:bg-sea-50 disabled:opacity-30">

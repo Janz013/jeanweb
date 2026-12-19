@@ -57,7 +57,7 @@ function schedule(s, { includeInternal = false } = {}) {
     priceOverride: money(s.priceOverride),
     status: s.status,
     notes: s.notes,
-    ...(includeInternal && { createdAt: s.createdAt, updatedAt: s.updatedAt }),
+    ...(includeInternal && { auto: Boolean(s.auto), createdAt: s.createdAt, updatedAt: s.updatedAt }),
     ...(s.tourPackage && { tourPackage: { id: s.tourPackage.id, title: s.tourPackage.title, slug: s.tourPackage.slug } }),
     ...(s._count && { bookingCount: s._count.bookings }),
   };
@@ -138,7 +138,15 @@ function tourDetail(t, { includeInternal = false } = {}) {
       meals: d.meals,
       accommodation: d.accommodation,
     })),
-    ...(includeInternal && { coverPublicId: t.coverPublicId, createdAt: t.createdAt, updatedAt: t.updatedAt }),
+    ...(includeInternal && {
+      coverPublicId: t.coverPublicId,
+      dailyDepartures: t.dailyDepartures,
+      dailyDepartureTime: t.dailyDepartureTime,
+      bookAheadDays: t.bookAheadDays,
+      dailyCapacity: t.dailyCapacity,
+      createdAt: t.createdAt,
+      updatedAt: t.updatedAt,
+    }),
   };
 }
 

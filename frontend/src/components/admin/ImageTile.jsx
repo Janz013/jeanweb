@@ -39,7 +39,7 @@ export default function ImageTile({ type, image, label, onChanged, onDeleted }) 
     <figure className={`overflow-hidden rounded-xl bg-white ring-1 ring-slate-200 ${busy ? 'opacity-50' : ''}`}>
       <div className="relative aspect-[4/3] bg-slate-100">
         <Photo src={image.url} alt={image.altText || ''} width={400} className="h-full w-full" />
-        <button type="button" onClick={remove} disabled={busy} className="absolute right-2 top-2 rounded-lg bg-white/90 p-1.5 text-accent-700 shadow hover:bg-white" aria-label="Delete photo">
+        <button type="button" onClick={remove} disabled={busy} className="absolute right-2 top-2 rounded-lg bg-white/90 p-1.5 text-rose-700 shadow hover:bg-white" aria-label="Delete photo">
           <Trash2 size={16} aria-hidden />
         </button>
       </div>

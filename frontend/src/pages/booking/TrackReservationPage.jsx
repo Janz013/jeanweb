@@ -104,14 +104,14 @@ function CancelPanel({ booking, token, onChanged }) {
       ) : canRequest && !open ? (
         <>
           <p className="text-sm text-slate-600">{info.reason} You can still send a cancellation request and our team will decide.</p>
-          <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-lg border border-accent-300 px-4 py-2 text-sm font-semibold text-accent-700 hover:bg-accent-50">
+          <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">
             Request cancellation
           </button>
         </>
       ) : !open ? (
         <>
           <p className="text-sm text-slate-600">You can cancel this reservation online. Payments already made are refunded only in the cases in our policy.</p>
-          <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-lg border border-accent-300 px-4 py-2 text-sm font-semibold text-accent-700 hover:bg-accent-50">
+          <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-lg border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">
             Cancel reservation
           </button>
         </>
@@ -123,7 +123,7 @@ function CancelPanel({ booking, token, onChanged }) {
             <textarea id="cancel-reason" rows={2} className={inputCls(formState.errors.reason)} {...register('reason', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
           </Field>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={formState.isSubmitting} className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-60">
+            <button type="submit" disabled={formState.isSubmitting} className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
               {formState.isSubmitting ? 'Sending…' : canRequest ? 'Send cancellation request' : 'Yes, cancel my reservation'}
             </button>
             <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
@@ -177,7 +177,7 @@ function ReviewPanel({ booking, token, onChanged }) {
             ))}
           </div>
           {formState.errors.rating && (
-            <p className="mt-1 text-sm text-accent-700" role="alert">
+            <p className="mt-1 text-sm text-rose-700" role="alert">
               {formState.errors.rating.message}
             </p>
           )}

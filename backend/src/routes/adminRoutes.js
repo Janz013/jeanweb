@@ -18,6 +18,7 @@ const s = require('../utils/serializers');
 
 const catalogue = require('../services/adminCatalogueService');
 const schedules = require('../services/scheduleService');
+const daily = require('../services/dailyDepartureService');
 const bookings = require('../services/bookingService');
 const adminBookings = require('../services/adminBookingService');
 const payments = require('../services/paymentService');
@@ -95,6 +96,9 @@ r.delete('/images/:type/:id', validate(v.imageDelete), async (req, res) => {
 });
 
 // ── Schedules ──
+// Daily tours: month calendar and switching dates on/off (before /schedules/:id).
+r.get('/schedules/calendar', validate(v.scheduleCalendar), async (req, res) => ok(res, await daily.month(req.data)));
+r.post('/schedules/availability', validate(v.scheduleAvailability), async (req, res) => ok(res, await daily.setAvailability(req.data, req)));
 r.get('/schedules', validate(v.scheduleList), async (req, res) => {
   const { items, meta } = await schedules.list(req.data);
   ok(res, items, { meta });

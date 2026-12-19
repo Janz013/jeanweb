@@ -20,7 +20,7 @@ export default function ToastProvider({ children }) {
       {children}
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4 sm:items-end" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className={`pointer-events-auto flex max-w-sm items-start gap-2 rounded-xl px-4 py-3 text-sm shadow-lg ring-1 ${t.tone === 'error' ? 'bg-accent-50 text-accent-900 ring-accent-200' : 'bg-brand-800 text-white ring-brand-900'}`}>
+          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className={`pointer-events-auto flex max-w-sm items-start gap-2 rounded-xl px-4 py-3 text-sm shadow-lg ring-1 ${t.tone === 'error' ? 'bg-rose-50 text-rose-900 ring-rose-200' : 'bg-brand-800 text-white ring-brand-900'}`}>
             {t.tone === 'error' ? <AlertTriangle size={18} className="shrink-0" aria-hidden /> : <CheckCircle2 size={18} className="shrink-0 text-sea-300" aria-hidden />}
             <span className="flex-1">{t.message}</span>
             <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss" className="opacity-70 hover:opacity-100">

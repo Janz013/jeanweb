@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Navbar from './Navbar'
-import { renderAt, Route } from '../../test/renderWithRouter'
+import { fakeAuth, renderAt, Route } from '../../test/renderWithRouter'
+import { adminUser } from '../../test/fixtures'
 
 describe('Navbar', () => {
   it('opens and closes the mobile menu, and closes it after navigating', async () => {
@@ -68,5 +69,36 @@ describe('Navbar branding', () => {
     unmount()
     renderAt('/', <Route path="*" element={<Navbar />} />, { settings: { company, branding: { logoUrl: 'https://res.cloudinary.com/demo/logo.png' } } })
     expect(screen.getByRole('img', { name: 'Sunrise Palawan Travel and Tours' })).toHaveAttribute('src', 'https://res.cloudinary.com/demo/logo.png')
+  })
+})
+
+describe('Navbar over a photo banner', () => {
+  it('is see-through with white lettering at the top, and solid white once scrolled', async () => {
+    const { container } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />, { settings: {} })
+    const header = container.querySelector('header')
+    const name = () => screen.getByRole('link', { name: 'Your Travel Agency home' }).querySelector('span')
+    expect(header.className).toContain('to-transparent')
+    expect(name().className).toContain('text-white')
+
+    window.scrollY = 200
+    await act(async () => window.dispatchEvent(new Event('scroll')))
+    expect(header.className).toContain('bg-white/95')
+    expect(name().className).toContain('text-brand-800')
+    window.scrollY = 0
+  })
+
+  it('stays solid white on pages without a photo banner', () => {
+    const { container } = renderAt('/bookings/track', <Route path="*" element={<Navbar />} />)
+    expect(container.querySelector('header').className).toContain('bg-white/95')
+  })
+})
+
+describe('Staff account button on the see-through bar', () => {
+  it('is white over the photo and navy on the white bar', () => {
+    const { unmount } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />, { auth: fakeAuth(adminUser) })
+    expect(screen.getByRole('button', { name: /Site/ }).className).toContain('text-white')
+    unmount()
+    renderAt('/bookings/track', <Route path="*" element={<Navbar />} />, { auth: fakeAuth(adminUser) })
+    expect(screen.getByRole('button', { name: /Site/ }).className).toContain('text-brand-700')
   })
 })

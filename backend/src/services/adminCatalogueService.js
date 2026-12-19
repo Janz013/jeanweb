@@ -115,6 +115,7 @@ const TOUR_FIELDS = [
   'title', 'shortDescription', 'description', 'travelRequirements', 'price', 'durationDays', 'durationNights',
   'minTravelers', 'maxTravelersPerBooking', 'meetingPoint', 'cancellationCutoffDays', 'isFeatured', 'status',
   'destinationId', 'categoryId', 'whatToBring', 'faqs',
+  'dailyDepartures', 'dailyDepartureTime', 'bookAheadDays', 'dailyCapacity',
 ];
 
 /** Prisma needs DbNull (not null) to empty a JSON column. */
@@ -197,6 +198,15 @@ function assertTravelerRange(minT, maxT) {
   }
 }
 
+/** Keep a daily tour's automatic departures in step with its settings. The tour itself is already saved. */
+async function syncDaily(id) {
+  try {
+    await require('./dailyDepartureService').afterTourSaved(id);
+  } catch (err) {
+    console.error('[daily-departures] could not update departures for tour', id, err.message);
+  }
+}
+
 async function createTour(data, req) {
   await assertRefs(data);
   assertTravelerRange(data.minTravelers, data.maxTravelersPerBooking);
@@ -207,6 +217,7 @@ async function createTour(data, req) {
     return created;
   });
   await activity.log(req, 'TOUR_CREATED', 'TourPackage', t.id, { title: t.title, price: data.price });
+  await syncDaily(t.id);
   return getTour(t.id);
 }
 
@@ -224,6 +235,7 @@ async function updateTour(id, data, req) {
   const changes = { ...patch, ...(data.inclusions && { inclusions: data.inclusions.length }), ...(data.exclusions && { exclusions: data.exclusions.length }), ...(data.itinerary && { itineraryDays: data.itinerary.length }) };
   if (patch.price && current.price.toFixed(2) !== patch.price) changes.previousPrice = current.price.toFixed(2);
   await activity.log(req, data.status && data.status !== current.status ? `TOUR_${data.status}` : 'TOUR_UPDATED', 'TourPackage', id, changes);
+  await syncDaily(id);
   return getTour(id);
 }
 

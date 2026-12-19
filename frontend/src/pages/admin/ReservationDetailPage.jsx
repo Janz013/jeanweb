@@ -299,7 +299,7 @@ export default function ReservationDetailPage() {
                         {formatDate(p.paymentDate)} · {PAYMENT_METHOD[p.method] ?? p.method}
                         {p.type === 'REFUND' && ' (refund)'}
                       </span>
-                      <span className={`font-medium tabular-nums ${p.type === 'REFUND' && !p.isVoided ? 'text-accent-700' : ''}`}>
+                      <span className={`font-medium tabular-nums ${p.type === 'REFUND' && !p.isVoided ? 'text-rose-700' : ''}`}>
                         {p.type === 'REFUND' ? '−' : ''}
                         {peso(p.amount)}
                       </span>
@@ -310,7 +310,7 @@ export default function ReservationDetailPage() {
                     </p>
                     {p.notes && <p className="text-xs text-slate-500">{p.notes}</p>}
                     {p.isVoided ? (
-                      <p className="text-xs text-accent-700">
+                      <p className="text-xs text-rose-700">
                         Voided{p.voidedBy ? ` by ${p.voidedBy.name}` : ''}: {p.voidReason}
                       </p>
                     ) : (
@@ -319,7 +319,7 @@ export default function ReservationDetailPage() {
                           <Pencil size={12} aria-hidden /> Edit
                         </button>
                         {isAdmin && (
-                          <button type="button" onClick={() => setPayDialog({ mode: 'void', payment: p })} className="inline-flex items-center gap-1 text-accent-700 hover:underline" aria-label={`Void ${p.type === 'REFUND' ? 'refund' : 'payment'} of ${peso(p.amount)}`}>
+                          <button type="button" onClick={() => setPayDialog({ mode: 'void', payment: p })} className="inline-flex items-center gap-1 text-rose-700 hover:underline" aria-label={`Void ${p.type === 'REFUND' ? 'refund' : 'payment'} of ${peso(p.amount)}`}>
                             <Ban size={12} aria-hidden /> Void
                           </button>
                         )}

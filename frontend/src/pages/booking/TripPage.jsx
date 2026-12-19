@@ -48,7 +48,7 @@ function TripItem({ item, live, problem, error, meetingPoint }) {
   const set = (n) => updateTripItem(item.scheduleId, { numTravelers: Math.min(max, Math.max(item.minTravelers, n)) })
   const message = error || problem
   return (
-    <li className={`flex flex-col gap-4 rounded-2xl bg-white p-4 ring-1 sm:flex-row ${message ? 'ring-accent-300' : 'ring-slate-200'}`}>
+    <li className={`flex flex-col gap-4 rounded-2xl bg-white p-4 ring-1 sm:flex-row ${message ? 'ring-rose-300' : 'ring-slate-200'}`}>
       <div className="h-28 w-full shrink-0 overflow-hidden rounded-xl sm:h-24 sm:w-36">
         <Photo src={item.coverImageUrl} alt="" width={300} variant={item.tourId} className="h-full w-full" />
       </div>
@@ -61,7 +61,7 @@ function TripItem({ item, live, problem, error, meetingPoint }) {
           {item.departureTime && ` · ${formatTime(item.departureTime)}`}
         </p>
         {message && (
-          <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-accent-700" role="alert">
+          <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-700" role="alert">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden /> {message}
           </p>
         )}
@@ -98,7 +98,7 @@ function TripItem({ item, live, problem, error, meetingPoint }) {
             <span className="text-sm text-slate-500">
               {peso(price)} × {item.numTravelers} = <strong className="text-brand-700">{peso(Number(price) * item.numTravelers)}</strong>
             </span>
-            <button type="button" onClick={() => removeFromTrip(item.scheduleId)} className="rounded-lg p-1.5 text-slate-400 hover:bg-accent-50 hover:text-accent-700" aria-label={`Remove ${item.title} from your trip`}>
+            <button type="button" onClick={() => removeFromTrip(item.scheduleId)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label={`Remove ${item.title} from your trip`}>
               <Trash2 size={18} aria-hidden />
             </button>
           </div>
@@ -247,7 +247,7 @@ export default function TripPage() {
               <ConsentText lead="I have checked my trip and" />
             </label>
             {errors.agree && (
-              <p className="mt-1 text-sm text-accent-700" role="alert">
+              <p className="mt-1 text-sm text-rose-700" role="alert">
                 {errors.agree.message}
               </p>
             )}

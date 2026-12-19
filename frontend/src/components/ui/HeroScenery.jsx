@@ -64,16 +64,16 @@ export default function HeroScenery({ className = '' }) {
         <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#082437" />
           <stop offset="0.5" stopColor="#1a4e73" />
-          <stop offset="1" stopColor="#7fd9d2" />
+          <stop offset="1" stopColor="#7dd3fc" />
         </linearGradient>
         <radialGradient id="hs-sun">
-          <stop offset="0" stopColor="#ffa395" />
-          <stop offset="0.6" stopColor="#fd8a76" />
-          <stop offset="1" stopColor="#fd735c" />
+          <stop offset="0" stopColor="#fde68a" />
+          <stop offset="0.6" stopColor="#fcd34d" />
+          <stop offset="1" stopColor="#fbbf24" />
         </radialGradient>
         <radialGradient id="hs-glow">
-          <stop offset="0" stopColor="#fd8a76" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#fd8a76" stopOpacity="0" />
+          <stop offset="0" stopColor="#fcd34d" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#fcd34d" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -96,26 +96,26 @@ export default function HeroScenery({ className = '' }) {
       ))}
 
       {/* Sea */}
-      <rect y={SEA} width={W} height={90 - SEA} fill="#08b0a5" />
+      <rect y={SEA} width={W} height={90 - SEA} fill="#0ea5e9" />
       {/* Sun's reflection: soft streaks that shimmer */}
       {[[122, 0.8, 9], [121, 2.4, 7], [123, 4.2, 5], [122, 6.4, 3.5]].map(([x, dy, rx], i) => (
-        <ellipse key={dy} className="sc-shimmer" style={{ animationDelay: `${i * 0.6}s` }} cx={x} cy={SEA + dy} rx={rx} ry="0.45" fill="#ffa395" opacity={0.7 - i * 0.12} />
+        <ellipse key={dy} className="sc-shimmer" style={{ animationDelay: `${i * 0.6}s` }} cx={x} cy={SEA + dy} rx={rx} ry="0.45" fill="#fde68a" opacity={0.7 - i * 0.12} />
       ))}
-      <path className="sc-wave sc-wave-1" d={wave(SEA + 1, 0.8, 20)} fill="#0acabd" opacity="0.7" />
+      <path className="sc-wave sc-wave-1" d={wave(SEA + 1, 0.8, 20)} fill="#38bdf8" opacity="0.7" />
 
       {/* Bangka (outrigger boat) bobbing between the wave bands */}
       <g className="sc-boat">
         <g transform="translate(96 66.5)">
           <path d="M-7 0 Q0 2.6 7 0 L5.5 1.6 Q0 3.2 -5.5 1.6 Z" fill="#f8fafc" />
-          <path d="M-5.5 1.6 Q0 3.2 5.5 1.6" stroke="#fd735c" strokeWidth="0.5" fill="none" />
-          <path d="M-1.5 0.4 L-1.5 -6 L3.5 0.2 Z" fill="#fd8a76" opacity="0.95" />
+          <path d="M-5.5 1.6 Q0 3.2 5.5 1.6" stroke="#fbbf24" strokeWidth="0.5" fill="none" />
+          <path d="M-1.5 0.4 L-1.5 -6 L3.5 0.2 Z" fill="#fcd34d" opacity="0.95" />
           <path d="M-9 2.6 L9 2.6 M-6 0.8 L-7.5 2.6 M6 0.8 L7.5 2.6" stroke="#0b3049" strokeWidth="0.35" />
         </g>
       </g>
 
-      <path className="sc-wave sc-wave-2" d={wave(SEA + 6, 1.1, 32)} fill="#08b0a5" opacity="0.85" />
-      <path className="sc-wave sc-wave-3" d={wave(SEA + 12, 1.3, 40)} fill="#078e86" opacity="0.9" />
-      <path className="sc-wave sc-wave-4" d={wave(SEA + 18, 1.5, 53.333)} fill="#08716b" />
+      <path className="sc-wave sc-wave-2" d={wave(SEA + 6, 1.1, 32)} fill="#0ea5e9" opacity="0.85" />
+      <path className="sc-wave sc-wave-3" d={wave(SEA + 12, 1.3, 40)} fill="#0277b6" opacity="0.9" />
+      <path className="sc-wave sc-wave-4" d={wave(SEA + 18, 1.5, 53.333)} fill="#0369a1" />
 
       {/* Sparkles on the water */}
       {[[30, 70], [58, 74], [110, 72], [140, 77], [80, 80]].map(([x, y], i) => (

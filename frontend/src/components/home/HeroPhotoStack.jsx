@@ -17,20 +17,20 @@ export default function HeroPhotoStack({ photos = [], className = '' }) {
   })
 
   return (
-    <div className={`group relative h-[20rem] w-[30rem] [--spread:3.6rem] hover:[--spread:4.3rem] ${className}`} aria-hidden>
+    <div className={`group relative h-[22rem] w-[32rem] [--spread:3.9rem] hover:[--spread:4.6rem] ${className}`} aria-hidden>
       {slots.map((src, i) => {
         const off = i - 2
         const depth = Math.abs(off)
         return (
           <div
             key={i}
-            className="absolute left-1/2 top-1/2 h-64 w-44 overflow-hidden rounded-2xl bg-brand-800 shadow-2xl ring-4 ring-white/90 transition-transform duration-500 ease-out motion-reduce:transition-none"
+            className="absolute left-1/2 top-1/2 h-[17.5rem] w-48 overflow-hidden rounded-2xl bg-brand-800 shadow-2xl ring-4 ring-white/90 transition-transform duration-500 ease-out motion-reduce:transition-none"
             style={{
               zIndex: 10 - depth,
               transform: `translate(-50%, -50%) translateX(calc(${off} * var(--spread))) translateY(${depth * 0.6}rem) rotate(${off * 7}deg) scale(${1 - depth * 0.09})`,
             }}
           >
-            <Photo src={src} alt="" width={400} variant={i} className="h-full w-full" />
+            <Photo src={src} alt="" width={480} variant={i} className="h-full w-full" />
             {depth > 0 && <div className="absolute inset-0 bg-brand-950/15" />}
           </div>
         )

@@ -184,7 +184,7 @@ export default function ReservationsPage() {
                 <td className="whitespace-nowrap px-4 py-3">{formatDate(b.travelDate)}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{peso(b.totalAmount)}</td>
-                <td className={`px-4 py-3 text-right tabular-nums ${Number(b.balance) > 0 ? 'font-semibold text-accent-700' : 'text-slate-500'}`}>{peso(b.balance)}</td>
+                <td className={`px-4 py-3 text-right tabular-nums ${Number(b.balance) > 0 ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>{peso(b.balance)}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={b.status} />
                 </td>

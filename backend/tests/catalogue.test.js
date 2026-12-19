@@ -73,6 +73,30 @@ describe('Public catalogue', () => {
     expect((await request(app).get('/api/destinations/nowhere')).status).toBe(404);
   });
 
+  test('destination cards carry up to 5 extra photos, in order, for the slideshow', async () => {
+    const d = await prisma.destination.findFirst({ where: { slug: 'puerto-princesa' } });
+    const made = await Promise.all(
+      Array.from({ length: 6 }, (_, i) =>
+        prisma.destinationImage.create({ data: { destinationId: d.id, url: `https://res.cloudinary.com/demo/image/upload/cycle-${i}.jpg`, publicId: `test/cycle-${i}`, sortOrder: 100 + i } }),
+      ),
+    );
+    try {
+      const card = (await request(app).get('/api/destinations')).body.data.find((x) => x.slug === 'puerto-princesa');
+      expect(card.images.length).toBeLessThanOrEqual(5);
+      const ours = card.images.map((im) => im.url).filter((u) => u.includes('/cycle-'));
+      expect(ours).toEqual([...ours].sort());
+      // Photos of its own tours come along too (covers first), and only from visible tours.
+      const tour = await prisma.tourPackage.findFirst({ where: { slug: 'underground-river-tour' } });
+      expect(Array.isArray(card.tourPhotos)).toBe(true);
+      if (tour.coverImageUrl) expect(card.tourPhotos).toContain(tour.coverImageUrl);
+      expect(card.tourPhotos.length).toBeLessThanOrEqual(6);
+      const home = (await request(app).get('/api/home')).body.data.featuredDestinations;
+      for (const x of home) expect(Array.isArray(x.images)).toBe(true);
+    } finally {
+      await prisma.destinationImage.deleteMany({ where: { id: { in: made.map((m) => m.id) } } });
+    }
+  });
+
   test('categories, gallery and homepage aggregate', async () => {
     expect((await request(app).get('/api/categories')).body.data.map((c) => c.slug)).toContain('puerto-princesa-tours');
     const g = await request(app).get('/api/gallery');

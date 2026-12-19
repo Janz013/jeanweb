@@ -236,7 +236,7 @@ export function TransferPanel({ booking, onChanged }) {
             <button type="button" onClick={start} className="text-sea-700 hover:underline">
               Change
             </button>
-            <button type="button" onClick={() => send({ transferredTo: null }, 'Transfer removed')} className="text-accent-700 hover:underline">
+            <button type="button" onClick={() => send({ transferredTo: null }, 'Transfer removed')} className="text-rose-700 hover:underline">
               Undo transfer
             </button>
           </div>

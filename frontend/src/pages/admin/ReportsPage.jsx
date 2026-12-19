@@ -159,7 +159,7 @@ export default function ReportsPage() {
             </div>
 
             {badRange ? (
-              <p className="p-8 text-center text-sm text-accent-700" role="alert">
+              <p className="p-8 text-center text-sm text-rose-700" role="alert">
                 The “from” date must be on or before the “to” date.
               </p>
             ) : loading ? (

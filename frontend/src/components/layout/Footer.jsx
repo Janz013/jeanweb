@@ -20,8 +20,9 @@ export default function Footer() {
   return (
     <footer className="mt-auto bg-brand-900 text-brand-100">
       <div className="h-1 bg-gradient-to-r from-brand-700 via-sea-400 to-accent-500" />
-      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="lg:col-span-1">
+      {/* Phones: the two link lists sit side by side, so the footer is half as long */}
+      <Container className="grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-4">
+        <div className="col-span-2 lg:col-span-1">
           <img src={brandMark(settings)} alt="" className="mb-4 h-16 w-16 rounded-xl bg-white object-contain p-1" />
           <p className="font-display text-lg font-bold text-white">{brandName(settings)}</p>
           {company.tagline && <p className="mt-1 text-sm">{company.tagline}</p>}
@@ -30,10 +31,10 @@ export default function Footer() {
 
         <div>
           <p className="mb-3 font-display font-semibold text-white">Explore</p>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-1 text-sm">
             {NAV_LINKS.map((l) => (
               <li key={l.to}>
-                <Link to={l.to} className="hover:text-sea-300">
+                <Link to={l.to} className="inline-block py-1 hover:text-sea-300">
                   {l.label}
                 </Link>
               </li>
@@ -43,16 +44,16 @@ export default function Footer() {
 
         <div>
           <p className="mb-3 font-display font-semibold text-white">Bookings</p>
-          <ul className="space-y-2 text-sm">
-            <li><Link to="/tours" className="hover:text-sea-300">Reserve a tour</Link></li>
-            <li><Link to="/bookings/track" className="hover:text-sea-300">Track my reservation</Link></li>
-            <li><Link to="/about#policies" className="hover:text-sea-300">Cancellation policy</Link></li>
-            <li><Link to="/terms" className="hover:text-sea-300">Terms of Booking</Link></li>
-            <li><Link to="/privacy" className="hover:text-sea-300">Privacy Policy</Link></li>
+          <ul className="space-y-1 text-sm">
+            <li><Link to="/tours" className="inline-block py-1 hover:text-sea-300">Reserve a tour</Link></li>
+            <li><Link to="/bookings/track" className="inline-block py-1 hover:text-sea-300">Track my reservation</Link></li>
+            <li><Link to="/about#policies" className="inline-block py-1 hover:text-sea-300">Cancellation policy</Link></li>
+            <li><Link to="/terms" className="inline-block py-1 hover:text-sea-300">Terms of Booking</Link></li>
+            <li><Link to="/privacy" className="inline-block py-1 hover:text-sea-300">Privacy Policy</Link></li>
           </ul>
         </div>
 
-        <div>
+        <div className="col-span-2 lg:col-span-1">
           <p className="mb-3 font-display font-semibold text-white">Contact</p>
           <ul className="space-y-3 text-sm">
             {company.address && (
@@ -93,10 +94,10 @@ export default function Footer() {
             © {new Date().getFullYear()} {businessName}. All rights reserved.
             {registration && <span className="block sm:inline sm:before:mx-2 sm:before:content-['·']">{registration}</span>}
           </span>
-          <span className="flex gap-4">
-            <Link to="/terms" className="hover:text-sea-300">Terms</Link>
-            <Link to="/privacy" className="hover:text-sea-300">Privacy</Link>
-          <Link to={user ? '/admin' : '/admin/login'} className="hover:text-sea-300">
+          <span className="flex gap-1 sm:gap-4">
+            <Link to="/terms" className="-my-2 px-2 py-2 hover:text-sea-300 sm:mx-0 sm:px-0">Terms</Link>
+            <Link to="/privacy" className="-my-2 px-2 py-2 hover:text-sea-300 sm:mx-0 sm:px-0">Privacy</Link>
+          <Link to={user ? '/admin' : '/admin/login'} className="-my-2 px-2 py-2 hover:text-sea-300 sm:px-0">
             {user ? 'Admin dashboard' : 'Staff login'}
           </Link>
           </span>

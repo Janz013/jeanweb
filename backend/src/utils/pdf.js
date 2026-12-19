@@ -18,7 +18,7 @@ function header(doc, companyName, title, subtitle) {
   doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(16).text(companyName);
   doc.moveDown(0.2).font('Helvetica-Bold').fontSize(13).text(title);
   if (subtitle) doc.font('Helvetica').fontSize(9).fillColor(MUTED).text(subtitle);
-  doc.moveDown(0.6).strokeColor('#0acabd').lineWidth(2).moveTo(doc.page.margins.left, doc.y).lineTo(doc.page.width - doc.page.margins.right, doc.y).stroke();
+  doc.moveDown(0.6).strokeColor('#38bdf8').lineWidth(2).moveTo(doc.page.margins.left, doc.y).lineTo(doc.page.width - doc.page.margins.right, doc.y).stroke();
   doc.moveDown(0.8).fillColor('#000000');
 }
 

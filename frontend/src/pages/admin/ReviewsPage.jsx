@@ -249,7 +249,7 @@ export default function ReviewsPage() {
                         <Pencil size={14} aria-hidden />
                       </Btn>
                       <Btn variant="ghost" size="sm" onClick={() => remove(r)} aria-label="Delete testimonial">
-                        <Trash2 size={14} className="text-accent-700" aria-hidden />
+                        <Trash2 size={14} className="text-rose-700" aria-hidden />
                       </Btn>
                     </>
                   )}

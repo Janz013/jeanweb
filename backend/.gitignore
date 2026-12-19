@@ -1,0 +1,11 @@
+node_modules
+.env
+.env.*
+!.env.example
+*.log
+coverage
+# Images saved locally in development (no Cloudinary keys yet)
+uploads/
+
+# Database backups (contain customer data: never commit)
+backups/

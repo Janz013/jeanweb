@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
+import Container from '../../components/ui/Container'
+import PageHeader from '../../components/ui/PageHeader'
+import Pagination from '../../components/ui/Pagination'
+import { CardSkeletons, EmptyState, ErrorState } from '../../components/ui/States'
+import TourCard from '../../components/catalogue/TourCard'
+import useApi from '../../hooks/useApi'
+import usePageTitle from '../../hooks/usePageTitle'
+import { addDaysYmd, todayYmd } from '../../lib/dates'
+import { FILTER_KEYS, SORTS, toApiParams } from '../../lib/tourFilters'
+import Select from '../../components/ui/Select'
+import DateInput from '../../components/ui/DateInput'
+
+const inputCls = 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-sea-400 focus:ring-2 focus:ring-sea-100'
+
+
+function Filters({ sp, update, destinations, categories, onClose }) {
+  const minDate = addDaysYmd(todayYmd(), 1)
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between lg:hidden">
+        <p className="font-display font-semibold text-brand-700">Filters</p>
+        <button type="button" onClick={onClose} aria-label="Close filters" className="p-1 text-slate-500">
+          <X size={20} aria-hidden />
+        </button>
+      </div>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-slate-700">Destination</span>
+        <Select className={inputCls} value={sp.get('destination') ?? ''} onChange={(e) => update({ destination: e.target.value })}>
+          <option value="">All destinations</option>
+          {destinations?.map((d) => (
+            <option key={d.slug} value={d.slug}>
+              {d.name}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-slate-700">Tour type</span>
+        <Select className={inputCls} value={sp.get('category') ?? ''} onChange={(e) => update({ category: e.target.value })}>
+          <option value="">All types</option>
+          {categories?.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-slate-700">Travel date</span>
+        <DateInput min={minDate} className={inputCls} value={sp.get('date') ?? ''} onChange={(e) => update({ date: e.target.value })} />
+      </label>
+      <fieldset>
+        <legend className="mb-1 block text-sm font-medium text-slate-700">Price per person (₱)</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <input type="number" min="0" step="100" inputMode="numeric" placeholder="Min" aria-label="Minimum price" className={inputCls} defaultValue={sp.get('minPrice') ?? ''} key={`min-${sp.get('minPrice')}`} onBlur={(e) => update({ minPrice: e.target.value })} />
+          <input type="number" min="0" step="100" inputMode="numeric" placeholder="Max" aria-label="Maximum price" className={inputCls} defaultValue={sp.get('maxPrice') ?? ''} key={`max-${sp.get('maxPrice')}`} onBlur={(e) => update({ maxPrice: e.target.value })} />
+        </div>
+      </fieldset>
+      <label className="flex items-center gap-2 text-sm text-slate-700">
+        <input type="checkbox" className="h-4 w-4 rounded accent-sea-600" checked={sp.get('available') === 'true'} onChange={(e) => update({ available: e.target.checked ? 'true' : '' })} />
+        Only tours with upcoming dates
+      </label>
+    </div>
+  )
+}
+
+export default function ToursPage() {
+  usePageTitle('Tour packages')
+  const [sp, setSp] = useSearchParams()
+  const [showFilters, setShowFilters] = useState(false)
+  const [q, setQ] = useState(sp.get('q') ?? '')
+
+  const params = useMemo(() => toApiParams(sp), [sp])
+  const { data: tours, meta, loading, error, reload } = useApi('/tours', params)
+  const { data: destinations } = useApi('/destinations', { limit: 100 })
+  const { data: categories } = useApi('/categories')
+
+  /** Merge changes into the URL; any filter change resets to page 1. */
+  const update = (changes, { resetPage = true } = {}) => {
+    const next = new URLSearchParams(sp)
+    for (const [k, v] of Object.entries(changes)) {
+      if (v === '' || v == null) next.delete(k)
+      else next.set(k, String(v))
+    }
+    if (resetPage) next.delete('page')
+    setSp(next)
+  }
+
+  // Debounce the search box into the URL.
+  useEffect(() => {
+    const current = sp.get('q') ?? ''
+    if (q.trim() === current) return
+    const t = setTimeout(() => update({ q: q.trim() }), 400)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q])
+
+  const activeCount = FILTER_KEYS.filter((k) => k !== 'sort' && k !== 'q' && sp.get(k)).length
+  const clearAll = () => {
+    setQ('')
+    setSp(new URLSearchParams())
+  }
+
+  return (
+    <>
+      <PageHeader eyebrow="Tour packages" title="Find your Palawan adventure" subtitle="Day tours with guides, transfers and fees included. Reserve online and pay us directly." />
+
+      <Container className="py-10">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <label className="relative flex-1">
+            <span className="sr-only">Search tours</span>
+            <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tours, e.g. Underground River" className={`${inputCls} py-2.5 pl-10`} />
+          </label>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setShowFilters(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 lg:hidden"
+            >
+              <SlidersHorizontal size={16} aria-hidden /> Filters{activeCount > 0 && ` (${activeCount})`}
+            </button>
+            <label className="flex items-center gap-2">
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap sm:text-sm sm:text-slate-600">Sort by</span>
+              <Select className={`${inputCls} py-2.5`} value={params.sort ?? 'featured'} onChange={(e) => update({ sort: e.target.value === 'featured' ? '' : e.target.value })}>
+                {SORTS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          </div>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+          <aside
+            className={`${showFilters ? 'fixed inset-0 z-50 overflow-y-auto bg-white p-6' : 'hidden'} lg:static lg:block lg:self-start lg:rounded-2xl lg:bg-white lg:p-5 lg:ring-1 lg:ring-slate-200`}
+            aria-label="Filters"
+          >
+            <Filters sp={sp} update={update} destinations={destinations} categories={categories} onClose={() => setShowFilters(false)} />
+            {(activeCount > 0 || q) && (
+              <button type="button" onClick={clearAll} className="mt-5 text-sm font-semibold text-accent-700 hover:underline">
+                Clear all filters
+              </button>
+            )}
+            <button type="button" onClick={() => setShowFilters(false)} className="mt-6 w-full rounded-lg bg-brand-700 py-2.5 font-semibold text-white lg:hidden">
+              Show results
+            </button>
+          </aside>
+
+          <div>
+            {!loading && !error && meta && (
+              <p className="mb-4 text-sm text-slate-600" aria-live="polite">
+                {meta.total} {meta.total === 1 ? 'tour' : 'tours'} found
+              </p>
+            )}
+            {error ? (
+              <ErrorState error={error} onRetry={reload} />
+            ) : loading ? (
+              <CardSkeletons count={3} />
+            ) : tours?.length ? (
+              <>
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {tours.map((t, i) => (
+                    <TourCard key={t.id} tour={t} index={i} />
+                  ))}
+                </div>
+                <Pagination page={meta.page} totalPages={meta.totalPages} onChange={(p) => update({ page: p > 1 ? p : '' }, { resetPage: false })} />
+              </>
+            ) : (
+              <EmptyState title="No tours match your search">
+                <p>Try another date or remove some filters.</p>
+                <button type="button" onClick={clearAll} className="mt-3 font-semibold text-brand-700 underline">
+                  Clear all filters
+                </button>
+              </EmptyState>
+            )}
+          </div>
+        </div>
+      </Container>
+    </>
+  )
+}

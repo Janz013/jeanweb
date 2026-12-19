@@ -1,0 +1,619 @@
+// Travel and tours agency: website with online reservations (no online payments).
+// Prisma schema v2: 20 tables. See docs/ARCHITECTURE.md §5.
+// Provider "mysql": MySQL 8+. Money: Decimal(12,2). Timestamps: UTC.
+// Schedule times: "HH:mm" local (Asia/Manila).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── Enums ───────────────────────────────
+
+enum RoleName {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum RecordStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+/// "Full" is not a status: it is derived from reserved_slots >= max_capacity.
+enum ScheduleStatus {
+  OPEN
+  CLOSED
+  CANCELLED
+  COMPLETED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+/// Derived from manual_payments; never set directly by a request.
+enum PaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  REFUNDED
+}
+
+enum PaymentType {
+  PAYMENT
+  REFUND
+}
+
+/// How the agency received money outside the website.
+enum PaymentMethod {
+  CASH
+  GCASH
+  MAYA
+  BANK_TRANSFER
+  WISE
+  OTHER
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum NotificationType {
+  BOOKING
+  PAYMENT
+  INQUIRY
+  SYSTEM
+}
+
+enum GuestType {
+  ADULT
+  CHILD
+  INFANT
+}
+
+// ─────────────────────────── Users & access ───────────────────────────
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        RoleName @unique
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id                  Int        @id @default(autoincrement())
+  roleId              Int        @map("role_id")
+  firstName           String     @map("first_name") @db.VarChar(100)
+  lastName            String     @map("last_name") @db.VarChar(100)
+  email               String     @unique @db.VarChar(191)
+  phone               String?    @db.VarChar(30)
+  passwordHash        String     @map("password_hash") @db.VarChar(255)
+  avatarUrl           String?    @map("avatar_url") @db.VarChar(500)
+  avatarPublicId      String?    @map("avatar_public_id") @db.VarChar(255)
+  status              UserStatus @default(ACTIVE)
+  tokenVersion        Int        @default(0) @map("token_version")
+  resetTokenHash      String?    @map("reset_token_hash") @db.Char(64)
+  resetTokenExpiresAt DateTime?  @map("reset_token_expires_at")
+  emailVerifiedAt     DateTime?  @map("email_verified_at")
+  lastLoginAt         DateTime?  @map("last_login_at")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
+
+  role               Role                   @relation(fields: [roleId], references: [id])
+  bookings           Booking[]              @relation("CustomerBookings")
+  statusChanges      BookingStatusHistory[]
+  paymentsRecorded   ManualPayment[]        @relation("PaymentRecorder")
+  paymentsUpdated    ManualPayment[]        @relation("PaymentUpdater")
+  paymentsVoided     ManualPayment[]        @relation("PaymentVoider")
+  reviews            Review[]
+  notifications      Notification[]
+  inquiriesAssigned  Inquiry[]              @relation("InquiryAssignee")
+  inquiriesSubmitted Inquiry[]              @relation("InquirySubmitter")
+  activityLogs       ActivityLog[]
+  settingsEdited     WebsiteSetting[]
+
+  @@index([roleId])
+  @@index([status])
+  @@index([resetTokenHash])
+  @@map("users")
+}
+
+// ──────────────────────────────── Catalogue ────────────────────────────────
+
+model Destination {
+  id               Int          @id @default(autoincrement())
+  name             String       @db.VarChar(150)
+  slug             String       @unique @db.VarChar(180)
+  country          String       @default("Philippines") @db.VarChar(100)
+  region           String?      @db.VarChar(100)
+  city             String?      @db.VarChar(100)
+  shortDescription String?      @map("short_description") @db.VarChar(500)
+  description      String?      @db.Text
+  coverImageUrl    String?      @map("cover_image_url") @db.VarChar(500)
+  coverPublicId    String?      @map("cover_public_id") @db.VarChar(255)
+  isFeatured       Boolean      @default(false) @map("is_featured")
+  status           RecordStatus @default(ACTIVE)
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  images   DestinationImage[]
+  packages TourPackage[]
+
+  @@index([status])
+  @@index([isFeatured])
+  @@map("destinations")
+}
+
+/// Also feeds the public Gallery page when show_in_gallery = true.
+model DestinationImage {
+  id            Int      @id @default(autoincrement())
+  destinationId Int      @map("destination_id")
+  url           String   @db.VarChar(500)
+  publicId      String   @map("public_id") @db.VarChar(255)
+  altText       String?  @map("alt_text") @db.VarChar(255)
+  caption       String?  @db.VarChar(255)
+  showInGallery Boolean  @default(true) @map("show_in_gallery")
+  sortOrder     Int      @default(0) @map("sort_order")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@index([destinationId])
+  @@index([showInGallery])
+  @@map("destination_images")
+}
+
+model TourCategory {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique @db.VarChar(100)
+  slug        String       @unique @db.VarChar(120)
+  description String?      @db.VarChar(500)
+  status      RecordStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  packages TourPackage[]
+
+  @@index([status])
+  @@map("tour_categories")
+}
+
+model TourPackage {
+  id                     Int          @id @default(autoincrement())
+  destinationId          Int          @map("destination_id")
+  categoryId             Int          @map("category_id")
+  title                  String       @db.VarChar(200)
+  slug                   String       @unique @db.VarChar(220)
+  shortDescription       String?      @map("short_description") @db.VarChar(500)
+  description            String?      @db.Text
+  travelRequirements     String?      @map("travel_requirements") @db.Text
+  /// One item per line, shown as "What to bring".
+  whatToBring            String?      @map("what_to_bring") @db.Text
+  /// Frequently asked questions: [{ question, answer }].
+  faqs                   Json?
+  price                  Decimal      @db.Decimal(12, 2)
+  durationDays           Int          @map("duration_days")
+  durationNights         Int          @default(0) @map("duration_nights")
+  minTravelers           Int          @default(1) @map("min_travelers")
+  maxTravelersPerBooking Int          @default(20) @map("max_travelers_per_booking")
+  meetingPoint           String?      @map("meeting_point") @db.VarChar(255)
+  /// Customers may cancel a CONFIRMED booking until this many days before departure.
+  cancellationCutoffDays Int          @default(7) @map("cancellation_cutoff_days")
+  coverImageUrl          String?      @map("cover_image_url") @db.VarChar(500)
+  coverPublicId          String?      @map("cover_public_id") @db.VarChar(255)
+  isFeatured             Boolean      @default(false) @map("is_featured")
+  status                 RecordStatus @default(ACTIVE)
+  createdAt              DateTime     @default(now()) @map("created_at")
+  updatedAt              DateTime     @updatedAt @map("updated_at")
+
+  destination Destination     @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  category    TourCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images      TourImage[]
+  inclusions  TourInclusion[]
+  exclusions  TourExclusion[]
+  itineraries TourItinerary[]
+  schedules   TourSchedule[]
+  bookings    Booking[]
+  reviews     Review[]
+
+  @@index([destinationId])
+  @@index([categoryId])
+  @@index([status])
+  @@index([price])
+  @@index([durationDays])
+  @@index([isFeatured])
+  @@map("tour_packages")
+}
+
+/// Also feeds the public Gallery page when show_in_gallery = true.
+model TourImage {
+  id            Int      @id @default(autoincrement())
+  tourPackageId Int      @map("tour_package_id")
+  url           String   @db.VarChar(500)
+  publicId      String   @map("public_id") @db.VarChar(255)
+  altText       String?  @map("alt_text") @db.VarChar(255)
+  caption       String?  @db.VarChar(255)
+  showInGallery Boolean  @default(true) @map("show_in_gallery")
+  sortOrder     Int      @default(0) @map("sort_order")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  tourPackage TourPackage @relation(fields: [tourPackageId], references: [id], onDelete: Cascade)
+
+  @@index([tourPackageId])
+  @@index([showInGallery])
+  @@map("tour_images")
+}
+
+model TourInclusion {
+  id            Int    @id @default(autoincrement())
+  tourPackageId Int    @map("tour_package_id")
+  item          String @db.VarChar(255)
+  sortOrder     Int    @default(0) @map("sort_order")
+
+  tourPackage TourPackage @relation(fields: [tourPackageId], references: [id], onDelete: Cascade)
+
+  @@index([tourPackageId])
+  @@map("tour_inclusions")
+}
+
+model TourExclusion {
+  id            Int    @id @default(autoincrement())
+  tourPackageId Int    @map("tour_package_id")
+  item          String @db.VarChar(255)
+  sortOrder     Int    @default(0) @map("sort_order")
+
+  tourPackage TourPackage @relation(fields: [tourPackageId], references: [id], onDelete: Cascade)
+
+  @@index([tourPackageId])
+  @@map("tour_exclusions")
+}
+
+model TourItinerary {
+  id            Int     @id @default(autoincrement())
+  tourPackageId Int     @map("tour_package_id")
+  dayNumber     Int     @map("day_number")
+  title         String  @db.VarChar(200)
+  description   String? @db.Text
+  meals         String? @db.VarChar(100)
+  accommodation String? @db.VarChar(200)
+
+  tourPackage TourPackage @relation(fields: [tourPackageId], references: [id], onDelete: Cascade)
+
+  @@unique([tourPackageId, dayNumber])
+  @@map("tour_itineraries")
+}
+
+/// Available slots = max_capacity - reserved_slots (derived, never stored).
+/// reserved_slots is only changed by guarded UPDATEs inside transactions.
+model TourSchedule {
+  id            Int            @id @default(autoincrement())
+  tourPackageId Int            @map("tour_package_id")
+  departureDate DateTime       @map("departure_date") @db.Date
+  returnDate    DateTime?      @map("return_date") @db.Date
+  departureTime String?        @map("departure_time") @db.VarChar(5) // "HH:mm", Asia/Manila
+  maxCapacity   Int            @map("max_capacity")
+  reservedSlots Int            @default(0) @map("reserved_slots")
+  priceOverride Decimal?       @map("price_override") @db.Decimal(12, 2)
+  status        ScheduleStatus @default(OPEN)
+  notes         String?        @db.VarChar(500)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  tourPackage TourPackage @relation(fields: [tourPackageId], references: [id], onDelete: Restrict)
+  bookings    Booking[]
+
+  @@index([tourPackageId])
+  @@index([departureDate])
+  @@index([status])
+  @@map("tour_schedules")
+}
+
+// ──────────────────────────────── Bookings ────────────────────────────────
+
+/// customer_id is NULL for guest bookings; contact_* is always filled (snapshot for both).
+model Booking {
+  id                    Int           @id @default(autoincrement())
+  referenceNo           String        @unique @map("reference_no") @db.VarChar(30)
+  customerId            Int?          @map("customer_id")
+  tourPackageId         Int           @map("tour_package_id")
+  scheduleId            Int           @map("schedule_id")
+  travelDate            DateTime      @map("travel_date") @db.Date
+  numTravelers          Int           @map("num_travelers")
+  unitPrice             Decimal       @map("unit_price") @db.Decimal(12, 2)
+  totalAmount           Decimal       @map("total_amount") @db.Decimal(12, 2)
+  /// Cached net of non-voided manual payments (PAYMENT - REFUND). Recomputed in the same transaction.
+  amountPaid            Decimal       @default(0) @map("amount_paid") @db.Decimal(12, 2)
+  status                BookingStatus @default(PENDING)
+  paymentStatus         PaymentStatus @default(UNPAID) @map("payment_status")
+  contactName           String        @map("contact_name") @db.VarChar(200)
+  contactEmail          String        @map("contact_email") @db.VarChar(191)
+  contactPhone          String        @map("contact_phone") @db.VarChar(30)
+  specialRequests       String?       @map("special_requests") @db.Text
+  /// Where the customer wants to be picked up or met (hotel, address). They can change it later.
+  meetingPlace          String?       @map("meeting_place") @db.VarChar(255)
+  /// Internal staff notes: never returned to customers or guests.
+  adminNotes            String?       @map("admin_notes") @db.Text
+  /// SHA-256 of the guest tracking token (guest bookings only). The raw token is only ever emailed.
+  guestAccessTokenHash  String?       @map("guest_access_token_hash") @db.Char(64)
+  /// Client-generated key per booking attempt: prevents duplicate submissions.
+  idempotencyKey        String?       @unique @map("idempotency_key") @db.VarChar(64)
+  /// Set when the reservation was sent together with others in one trip (several tours, one checkout).
+  tripId                Int?          @map("trip_id")
+  /// Pick-up time for this reservation ("HH:MM", Manila time), set by staff. Falls back to the departure time.
+  pickupTime            String?       @map("pickup_time") @db.VarChar(5)
+  /// "I've paid": the customer's own note of a payment made outside the website, for staff to check and record.
+  paymentClaimReference String?       @map("payment_claim_reference") @db.VarChar(120)
+  paymentClaimAmount    Decimal?      @map("payment_claim_amount") @db.Decimal(12, 2)
+  paymentClaimNote      String?       @map("payment_claim_note") @db.VarChar(500)
+  paymentClaimedAt      DateTime?     @map("payment_claimed_at")
+  /// Customer asked to cancel after the online-cancellation cutoff; staff decide.
+  cancelRequestedAt     DateTime?     @map("cancel_requested_at")
+  cancelRequestReason   String?       @map("cancel_request_reason") @db.VarChar(500)
+  /// Travelers passed to a partner agency (e.g. when a departure is over capacity).
+  transferredTo         String?       @map("transferred_to") @db.VarChar(150)
+  transferredTravelers  Int?          @map("transferred_travelers")
+  transferNote          String?       @map("transfer_note") @db.VarChar(500)
+  transferredAt         DateTime?     @map("transferred_at")
+  /// Automatic reminder emails (sent once each).
+  tripReminderSentAt    DateTime?     @map("trip_reminder_sent_at")
+  paymentReminderSentAt DateTime?     @map("payment_reminder_sent_at")
+  /// When the customer ticked "I agree to the Terms of Booking and the Privacy Policy".
+  termsAcceptedAt       DateTime?     @map("terms_accepted_at")
+  /// Set when the customer's personal details were erased (on request, or after the retention period).
+  personalDataErasedAt  DateTime?     @map("personal_data_erased_at")
+  cancellationReason    String?       @map("cancellation_reason") @db.VarChar(500)
+  cancelledAt           DateTime?     @map("cancelled_at")
+  confirmedAt           DateTime?     @map("confirmed_at")
+  completedAt           DateTime?     @map("completed_at")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  customer      User?                  @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
+  trip          Trip?                  @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  tourPackage   TourPackage            @relation(fields: [tourPackageId], references: [id], onDelete: Restrict)
+  schedule      TourSchedule           @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  guests        BookingGuest[]
+  statusHistory BookingStatusHistory[]
+  payments      ManualPayment[]
+  review        Review?
+
+  @@index([customerId])
+  @@index([tripId])
+  @@index([tourPackageId])
+  @@index([scheduleId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([travelDate])
+  @@index([createdAt])
+  @@index([contactEmail])
+  @@index([paymentClaimedAt])
+  @@index([cancelRequestedAt])
+  @@map("bookings")
+}
+
+/// Several reservations sent together (one checkout). Each booking is still confirmed and paid on
+/// its own; the trip gives the customer one reference and one private link for all of them.
+model Trip {
+  id                   Int       @id @default(autoincrement())
+  referenceNo          String    @unique @map("reference_no") @db.VarChar(30)
+  contactName          String    @map("contact_name") @db.VarChar(200)
+  contactEmail         String    @map("contact_email") @db.VarChar(191)
+  contactPhone         String    @map("contact_phone") @db.VarChar(30)
+  /// SHA-256 of the private trip link token (also set on each booking so their own pages open with it).
+  guestAccessTokenHash String    @map("guest_access_token_hash") @db.Char(64)
+  idempotencyKey       String    @unique @map("idempotency_key") @db.VarChar(64)
+  termsAcceptedAt      DateTime? @map("terms_accepted_at")
+  personalDataErasedAt DateTime? @map("personal_data_erased_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  bookings Booking[]
+
+  @@index([contactEmail])
+  @@map("trips")
+}
+
+model BookingGuest {
+  id          Int       @id @default(autoincrement())
+  bookingId   Int       @map("booking_id")
+  fullName    String    @map("full_name") @db.VarChar(200)
+  guestType   GuestType @default(ADULT) @map("guest_type")
+  birthDate   DateTime? @map("birth_date") @db.Date
+  gender      String?   @db.VarChar(20)
+  nationality String?   @db.VarChar(100)
+  isLead      Boolean   @default(false) @map("is_lead")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("booking_guests")
+}
+
+/// changed_by_id is NULL when the change was made by a guest or by the system.
+model BookingStatusHistory {
+  id          Int            @id @default(autoincrement())
+  bookingId   Int            @map("booking_id")
+  fromStatus  BookingStatus? @map("from_status")
+  toStatus    BookingStatus  @map("to_status")
+  changedById Int?           @map("changed_by_id")
+  remarks     String?        @db.VarChar(500)
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  changedBy User?   @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@index([changedById])
+  @@map("booking_status_history")
+}
+
+// ───────────────────────────── Manual payments ─────────────────────────────
+
+/// Money received (or refunded) OUTSIDE the website, recorded by staff.
+/// Never deleted: a wrong entry is voided (voided_at/by/reason) and excluded from totals.
+model ManualPayment {
+  id                   Int           @id @default(autoincrement())
+  bookingId            Int           @map("booking_id")
+  type                 PaymentType   @default(PAYMENT)
+  amount               Decimal       @db.Decimal(12, 2) // always positive; type gives the direction
+  method               PaymentMethod
+  paymentDate          DateTime      @map("payment_date") @db.Date
+  transactionReference String?       @map("transaction_reference") @db.VarChar(100)
+  notes                String?       @db.VarChar(500)
+  recordedById         Int           @map("recorded_by_id")
+  updatedById          Int?          @map("updated_by_id")
+  voidedAt             DateTime?     @map("voided_at")
+  voidedById           Int?          @map("voided_by_id")
+  voidReason           String?       @map("void_reason") @db.VarChar(500)
+  createdAt            DateTime      @default(now()) @map("created_at") // date recorded
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  booking    Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  recordedBy User    @relation("PaymentRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  updatedBy  User?   @relation("PaymentUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  voidedBy   User?   @relation("PaymentVoider", fields: [voidedById], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@index([paymentDate])
+  @@index([method])
+  @@index([type])
+  @@index([voidedAt])
+  @@index([recordedById])
+  @@index([updatedById])
+  @@index([voidedById])
+  @@map("manual_payments")
+}
+
+// ──────────────────────────── Engagement & CMS ────────────────────────────
+
+/// From a completed booking (booking_id set), or a testimonial entered by an admin (booking_id NULL).
+/// Featured + approved reviews appear as homepage testimonials.
+model Review {
+  id            Int          @id @default(autoincrement())
+  bookingId     Int?         @unique @map("booking_id")
+  tourPackageId Int?         @map("tour_package_id")
+  customerId    Int?         @map("customer_id")
+  reviewerName  String       @map("reviewer_name") @db.VarChar(150)
+  rating        Int          @db.TinyInt // 1–5, enforced in validator
+  title         String?      @db.VarChar(200)
+  comment       String?      @db.Text
+  status        ReviewStatus @default(PENDING)
+  isFeatured    Boolean      @default(false) @map("is_featured")
+  adminReply    String?      @map("admin_reply") @db.Text
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  booking     Booking?     @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  tourPackage TourPackage? @relation(fields: [tourPackageId], references: [id], onDelete: Restrict)
+  customer    User?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([tourPackageId, status])
+  @@index([customerId])
+  @@index([status, isFeatured])
+  @@index([createdAt])
+  @@map("reviews")
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int              @map("user_id")
+  type      NotificationType @default(SYSTEM)
+  title     String           @db.VarChar(200)
+  message   String           @db.VarChar(1000)
+  link      String?          @db.VarChar(500)
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model Inquiry {
+  id                   Int           @id @default(autoincrement())
+  userId               Int?          @map("user_id") // set when a logged-in customer submits
+  name                 String        @db.VarChar(200)
+  email                String        @db.VarChar(191)
+  phone                String?       @db.VarChar(30)
+  subject              String        @db.VarChar(200)
+  message              String        @db.Text
+  status               InquiryStatus @default(NEW)
+  assignedToId         Int?          @map("assigned_to_id")
+  response             String?       @db.Text
+  respondedAt          DateTime?     @map("responded_at")
+  archivedAt           DateTime?     @map("archived_at")
+  personalDataErasedAt DateTime?     @map("personal_data_erased_at")
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  user       User? @relation("InquirySubmitter", fields: [userId], references: [id], onDelete: SetNull)
+  assignedTo User? @relation("InquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([archivedAt])
+  @@index([assignedToId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("inquiries")
+}
+
+model ActivityLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?     @map("user_id")
+  action     String   @db.VarChar(100) // e.g. BOOKING_CONFIRMED, PAYMENT_RECORDED, PAYMENT_VOIDED
+  entityType String?  @map("entity_type") @db.VarChar(50)
+  entityId   Int?     @map("entity_id")
+  details    Json?
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+model WebsiteSetting {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique @db.VarChar(100) // e.g. "company", "about", "payment_instructions"
+  value       Json
+  updatedById Int?     @map("updated_by_id")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([updatedById])
+  @@map("website_settings")
+}

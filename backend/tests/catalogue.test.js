@@ -1,0 +1,94 @@
+const { request, app, prisma, seededPackage, newSchedule } = require('./helpers');
+
+afterAll(() => prisma.$disconnect());
+
+describe('Public catalogue', () => {
+  test('lists the seeded tour with price, destination, category and next departure', async () => {
+    const res = await request(app).get('/api/tours');
+    expect(res.status).toBe(200);
+    const tour = res.body.data.find((t) => t.slug === 'underground-river-tour');
+    expect(tour).toMatchObject({ title: 'Underground River Tour', price: '2500.00', durationDays: 1 });
+    expect(tour.destination.slug).toBe('puerto-princesa');
+    expect(tour.category.slug).toBe('puerto-princesa-tours');
+    expect(tour.nextDeparture).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(res.body.meta).toMatchObject({ page: 1, total: expect.any(Number) });
+  });
+
+  test('filters: search, destination, category, price and duration', async () => {
+    const hit = (q) => request(app).get('/api/tours').query(q).then((r) => r.body.data.map((t) => t.slug));
+    expect(await hit({ q: 'underground' })).toContain('underground-river-tour');
+    expect(await hit({ q: 'zzz-no-match' })).toEqual([]);
+    expect(await hit({ destination: 'puerto-princesa' })).toContain('underground-river-tour');
+    expect(await hit({ category: 'puerto-princesa-tours' })).toContain('underground-river-tour');
+    expect(await hit({ minPrice: 2000, maxPrice: 3000 })).toContain('underground-river-tour');
+    expect(await hit({ maxPrice: 1000 })).not.toContain('underground-river-tour');
+    expect(await hit({ minDays: 2 })).not.toContain('underground-river-tour');
+    expect(await hit({ available: true })).toContain('underground-river-tour');
+  });
+
+  test('invalid filter values are rejected with 422', async () => {
+    const res = await request(app).get('/api/tours').query({ minPrice: 'cheap', sort: 'random' });
+    expect(res.status).toBe(422);
+  });
+
+  test('tour detail has gallery, inclusions, itinerary, requirements, schedules without seat counts', async () => {
+    const res = await request(app).get('/api/tours/underground-river-tour');
+    expect(res.status).toBe(200);
+    const t = res.body.data;
+    expect(t.inclusions).toHaveLength(10);
+    expect(t.inclusions).toContain('Buffet Lunch');
+    expect(t.itinerary[0].dayNumber).toBe(1);
+    expect(t.travelRequirements).toMatch(/valid ID/);
+    expect(t.schedules.length).toBeGreaterThan(0);
+    expect(t.schedules[0]).toMatchObject({ departureDate: expect.any(String), price: '2500.00' });
+    expect(t.schedules[0]).not.toHaveProperty('availableSlots');
+    expect(JSON.stringify(t)).not.toMatch(/coverPublicId/);
+  });
+
+  test('schedule price override is shown on the calendar', async () => {
+    const sch = await newSchedule({ daysAhead: 40, price: '2999.00' });
+    const res = await request(app).get('/api/tours/underground-river-tour/schedules');
+    const row = res.body.data.find((x) => x.id === sch.id);
+    expect(row.price).toBe('2999.00');
+  });
+
+  test('archived tours are hidden from the public site (list and detail)', async () => {
+    const pkg = await seededPackage();
+    await prisma.tourPackage.update({ where: { id: pkg.id }, data: { status: 'ARCHIVED' } });
+    try {
+      expect((await request(app).get('/api/tours/underground-river-tour')).status).toBe(404);
+      const list = await request(app).get('/api/tours');
+      expect(list.body.data.map((t) => t.slug)).not.toContain('underground-river-tour');
+    } finally {
+      await prisma.tourPackage.update({ where: { id: pkg.id }, data: { status: 'ACTIVE' } });
+    }
+  });
+
+  test('destinations list and detail (with its tours)', async () => {
+    const list = await request(app).get('/api/destinations');
+    expect(list.body.data.find((d) => d.slug === 'puerto-princesa')).toMatchObject({ name: 'Puerto Princesa', packageCount: expect.any(Number) });
+    const detail = await request(app).get('/api/destinations/puerto-princesa');
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.packages.map((p) => p.slug)).toContain('underground-river-tour');
+    expect((await request(app).get('/api/destinations/nowhere')).status).toBe(404);
+  });
+
+  test('categories, gallery and homepage aggregate', async () => {
+    expect((await request(app).get('/api/categories')).body.data.map((c) => c.slug)).toContain('puerto-princesa-tours');
+    const g = await request(app).get('/api/gallery');
+    expect(g.status).toBe(200);
+    expect(g.body.data).toHaveProperty('items');
+    expect(g.body.data).toHaveProperty('groups');
+    const home = await request(app).get('/api/home');
+    expect(home.body.data).toHaveProperty('featuredTours');
+    expect(home.body.data.settings.company.name).toMatch(/Your Travel Agency/);
+  });
+
+  test('public settings expose only whitelisted keys', async () => {
+    await prisma.websiteSetting.upsert({ where: { key: 'internal_secret' }, update: {}, create: { key: 'internal_secret', value: { x: 1 } } });
+    const res = await request(app).get('/api/settings/public');
+    expect(res.body.data).toHaveProperty('payment_instructions');
+    expect(res.body.data).not.toHaveProperty('internal_secret');
+    await prisma.websiteSetting.delete({ where: { key: 'internal_secret' } });
+  });
+});

@@ -1,0 +1,107 @@
+import { Link } from 'react-router-dom'
+import { Clock, Mail, MapPin, Phone } from 'lucide-react'
+import Container from '../ui/Container'
+import FacebookIcon from '../ui/FacebookIcon'
+import { useSettings } from '../../context/settings'
+import { useAuth } from '../../context/auth'
+import { NAV_LINKS } from '../../lib/navigation'
+import { brandMark, brandName } from '../../lib/brand'
+
+export default function Footer() {
+  const { settings } = useSettings()
+  const { user } = useAuth()
+  const company = settings?.company ?? {}
+  const facebook = settings?.social?.facebook
+  const legal = settings?.legal ?? {}
+  const businessName = legal.businessName || brandName(settings)
+  // Who runs this website (Internet Transactions Act): registered name, registration and accreditation numbers.
+  const registration = [legal.registrationNo, legal.dotAccreditationNo && `DOT accreditation ${legal.dotAccreditationNo}`].filter(Boolean).join(' · ')
+
+  return (
+    <footer className="mt-auto bg-brand-900 text-brand-100">
+      <div className="h-1 bg-gradient-to-r from-brand-700 via-sea-400 to-accent-500" />
+      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="lg:col-span-1">
+          <img src={brandMark(settings)} alt="" className="mb-4 h-16 w-16 rounded-xl bg-white object-contain p-1" />
+          <p className="font-display text-lg font-bold text-white">{brandName(settings)}</p>
+          {company.tagline && <p className="mt-1 text-sm">{company.tagline}</p>}
+          <p className="mt-3 text-sm text-brand-200">Reserve online, pay us directly. No payment is taken on this website.</p>
+        </div>
+
+        <div>
+          <p className="mb-3 font-display font-semibold text-white">Explore</p>
+          <ul className="space-y-2 text-sm">
+            {NAV_LINKS.map((l) => (
+              <li key={l.to}>
+                <Link to={l.to} className="hover:text-sea-300">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="mb-3 font-display font-semibold text-white">Bookings</p>
+          <ul className="space-y-2 text-sm">
+            <li><Link to="/tours" className="hover:text-sea-300">Reserve a tour</Link></li>
+            <li><Link to="/bookings/track" className="hover:text-sea-300">Track my reservation</Link></li>
+            <li><Link to="/about#policies" className="hover:text-sea-300">Cancellation policy</Link></li>
+            <li><Link to="/terms" className="hover:text-sea-300">Terms of Booking</Link></li>
+            <li><Link to="/privacy" className="hover:text-sea-300">Privacy Policy</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <p className="mb-3 font-display font-semibold text-white">Contact</p>
+          <ul className="space-y-3 text-sm">
+            {company.address && (
+              <li className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-sea-300" aria-hidden /> {company.address}</li>
+            )}
+            {company.email && (
+              <li className="flex gap-2">
+                <Mail size={16} className="mt-0.5 shrink-0 text-sea-300" aria-hidden />
+                <a href={`mailto:${company.email}`} className="hover:text-sea-300">
+                  {/* Allow the long address to wrap at the @ instead of mid-word. */}
+                  {company.email.split('@')[0]}
+                  <wbr />@{company.email.split('@')[1]}
+                </a>
+              </li>
+            )}
+            {company.phone && (
+              <li className="flex gap-2">
+                <Phone size={16} className="mt-0.5 shrink-0 text-sea-300" aria-hidden />
+                <a href={`tel:${company.phone.replace(/\s+/g, '')}`} className="hover:text-sea-300">{company.phone}</a>
+              </li>
+            )}
+            {company.businessHours && (
+              <li className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-sea-300" aria-hidden /> {company.businessHours}</li>
+            )}
+            {facebook && (
+              <li>
+                <a href={facebook} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-sea-300">
+                  <FacebookIcon size={16} /> Facebook page
+                </a>
+              </li>
+            )}
+          </ul>
+        </div>
+      </Container>
+      <div className="border-t border-white/10">
+        <Container className="flex flex-wrap items-center justify-between gap-2 py-5 text-xs text-brand-300">
+          <span>
+            © {new Date().getFullYear()} {businessName}. All rights reserved.
+            {registration && <span className="block sm:inline sm:before:mx-2 sm:before:content-['·']">{registration}</span>}
+          </span>
+          <span className="flex gap-4">
+            <Link to="/terms" className="hover:text-sea-300">Terms</Link>
+            <Link to="/privacy" className="hover:text-sea-300">Privacy</Link>
+          <Link to={user ? '/admin' : '/admin/login'} className="hover:text-sea-300">
+            {user ? 'Admin dashboard' : 'Staff login'}
+          </Link>
+          </span>
+        </Container>
+      </div>
+    </footer>
+  )
+}

@@ -1,0 +1,73 @@
+/**
+ * Automatic reminder emails, each sent at most once per reservation:
+ * - trip reminder: the day before the tour (pick-up time and meeting place),
+ * - payment reminder: up to PAYMENT_REMINDER_DAYS before the tour, while a balance is unpaid.
+ * Every send is claimed first with a conditional update, so two servers never send the same email.
+ */
+const prisma = require('../config/prisma');
+const { today, addDays } = require('../utils/dates');
+const emailService = require('./emailService');
+
+const PAYMENT_REMINDER_DAYS = 3;
+const INCLUDE = { tourPackage: true, schedule: true };
+
+async function claim(id, field) {
+  const { count } = await prisma.booking.updateMany({ where: { id, [field]: null }, data: { [field]: new Date() } });
+  return count === 1;
+}
+
+async function sendTripReminders(now = today()) {
+  const tomorrow = addDays(now, 1);
+  const due = await prisma.booking.findMany({ where: { status: 'CONFIRMED', travelDate: tomorrow, tripReminderSentAt: null }, include: INCLUDE });
+  let sent = 0;
+  for (const b of due) {
+    if (!(await claim(b.id, 'tripReminderSentAt'))) continue;
+    await emailService.tripReminder(b);
+    sent += 1;
+  }
+  return sent;
+}
+
+async function sendPaymentReminders(now = today()) {
+  const due = await prisma.booking.findMany({
+    where: {
+      status: 'CONFIRMED',
+      paymentStatus: { in: ['UNPAID', 'PARTIALLY_PAID'] },
+      travelDate: { gt: now, lte: addDays(now, PAYMENT_REMINDER_DAYS) },
+      paymentReminderSentAt: null,
+      // Someone already told us they paid: let staff check it first.
+      paymentClaimedAt: null,
+    },
+    include: INCLUDE,
+  });
+  let sent = 0;
+  for (const b of due) {
+    if (!(Number(b.totalAmount) - Number(b.amountPaid) > 0)) continue;
+    if (!(await claim(b.id, 'paymentReminderSentAt'))) continue;
+    await emailService.paymentReminder(b);
+    sent += 1;
+  }
+  return sent;
+}
+
+async function runOnce() {
+  const trip = await sendTripReminders();
+  const payment = await sendPaymentReminders();
+  if (trip || payment) console.log(`[reminders] sent ${trip} trip and ${payment} payment reminder(s)`);
+  return { trip, payment };
+}
+
+/** Runs shortly after start-up, then every 30 minutes. Returns a stop function. */
+function start({ everyMs = 30 * 60 * 1000, firstAfterMs = 60 * 1000 } = {}) {
+  const run = () => runOnce().catch((err) => console.error('[reminders] failed:', err.message));
+  const first = setTimeout(run, firstAfterMs);
+  const timer = setInterval(run, everyMs);
+  first.unref?.();
+  timer.unref?.();
+  return () => {
+    clearTimeout(first);
+    clearInterval(timer);
+  };
+}
+
+module.exports = { sendTripReminders, sendPaymentReminders, runOnce, start, PAYMENT_REMINDER_DAYS };

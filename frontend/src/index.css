@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+
+/*
+ * Brand colour tokens (navy, sea, coral). Change them here to match an agency's logo:
+ *   brand-700  #0e3d5c  navy      (wordmark)  → headings, primary buttons, navbar text
+ *   accent-500 #fd735c  coral     (airplane)  → highlights, badges, price tags
+ *   sea-400    #0acabd  turquoise (sea swoosh) → decorative accents, success states
+ *
+ * Contrast: white text on accent-500 is too light (~2.7:1). For coral buttons with
+ * white text use accent-600 or darker. Navy (brand-700) passes on white at 11:1.
+ */
+@theme {
+  --color-brand-50: #eef5f9;
+  --color-brand-100: #d6e6f0;
+  --color-brand-200: #aecbe0;
+  --color-brand-300: #7aa7c6;
+  --color-brand-400: #4a80a6;
+  --color-brand-500: #2c6189;
+  --color-brand-600: #1a4e73;
+  --color-brand-700: #0e3d5c;
+  --color-brand-800: #0b3049;
+  --color-brand-900: #082437;
+  --color-brand-950: #051826;
+
+  --color-accent-50: #fff3f1;
+  --color-accent-100: #ffe3de;
+  --color-accent-200: #ffc8bf;
+  --color-accent-300: #ffa395;
+  --color-accent-400: #fd8a76;
+  --color-accent-500: #fd735c;
+  --color-accent-600: #e5533a;
+  --color-accent-700: #c0402a;
+  --color-accent-800: #9e3727;
+  --color-accent-900: #833226;
+
+  --color-sea-50: #ebfcfa;
+  --color-sea-100: #cdf7f2;
+  --color-sea-200: #9ff0e7;
+  --color-sea-300: #63e3d7;
+  --color-sea-400: #0acabd;
+  --color-sea-500: #08b0a5;
+  --color-sea-600: #078e86;
+  --color-sea-700: #08716b;
+  --color-sea-800: #0b5a56;
+  --color-sea-900: #0d4a47;
+
+  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Montserrat', 'Inter', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-slate-50 font-sans text-slate-700;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-brand-700;
+  }
+}
+
+/* ── Scenery motion (HeroScenery + AmbientBackground) ──
+ * Transforms and opacity only, so it stays smooth on phones. Everything holds still when the
+ * visitor's device asks for reduced motion. */
+.scenery * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.sc-wave { animation: sc-wave linear infinite; }
+.sc-wave-1 { animation-duration: 18s; }
+.sc-wave-2 { animation-duration: 26s; animation-direction: reverse; }
+.sc-wave-3 { animation-duration: 34s; }
+.sc-wave-4 { animation-duration: 44s; animation-direction: reverse; }
+@keyframes sc-wave { to { transform: translateX(-160px); } }
+
+.sc-drift { animation: sc-drift linear infinite; }
+.sc-slow { animation-duration: 90s; animation-delay: -30s; }
+.sc-slower { animation-duration: 130s; animation-delay: -90s; }
+.sc-slowest { animation-duration: 160s; animation-delay: -20s; }
+@keyframes sc-drift {
+  from { transform: translateX(-180px); }
+  to { transform: translateX(180px); }
+}
+
+.sc-birds { animation: sc-birds 40s linear infinite; animation-delay: -12s; }
+@keyframes sc-birds {
+  0% { transform: translate(-90px, 4px); }
+  50% { transform: translate(10px, -3px); }
+  100% { transform: translate(120px, 2px); }
+}
+
+.sc-boat { animation: sc-boat 5s ease-in-out infinite; }
+@keyframes sc-boat {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(0.9px) rotate(1.5deg); }
+}
+
+.sc-glow { animation: sc-glow 6s ease-in-out infinite; }
+@keyframes sc-glow {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+
+.sc-shimmer { animation: sc-shimmer 4s ease-in-out infinite; }
+@keyframes sc-shimmer {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.7); }
+}
+
+.sc-sparkle { opacity: 0; animation: sc-sparkle 4.5s ease-in-out infinite; }
+@keyframes sc-sparkle {
+  0%, 100% { opacity: 0; transform: scaleX(0.4); }
+  40% { opacity: 0.8; transform: scaleX(1); }
+  70% { opacity: 0; }
+}
+
+/* Soft colour glows drifting behind the light sections of the site. */
+.ambient-blob {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+  animation: ambient-float 28s ease-in-out infinite alternate;
+}
+@keyframes ambient-float {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6vw, 4vh) scale(1.1); }
+  100% { transform: translate(-4vw, 8vh) scale(0.95); }
+}
+
+/* Home hero photo slideshow (HeroBackdrop): the shown photo fades in and slowly zooms; the one leaving
+ * fades out first and only then snaps back to its start size, so the reset is never seen. */
+.hero-slide {
+  opacity: 0;
+  transform: scale(1.02);
+  transform-origin: 30% 40%;
+  transition: opacity 1.6s ease-in-out, transform 0s linear 1.6s;
+  will-change: opacity, transform;
+}
+.hero-slide-alt { transform-origin: 70% 60%; }
+.hero-slide.is-active {
+  opacity: 1;
+  transform: scale(1.14);
+  transition: opacity 1.6s ease-in-out, transform 9s linear;
+}
+
+/* Inner-page banner photo (PageHeader): a very slow, gentle zoom back and forth. */
+.banner-photo {
+  transform-origin: 50% 45%;
+  animation: banner-drift 24s ease-in-out infinite alternate;
+}
+@keyframes banner-drift {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scenery *,
+  .ambient-blob {
+    animation: none !important;
+  }
+  .sc-sparkle { opacity: 0.5; }
+  .hero-slide,
+  .hero-slide.is-active {
+    transform: none;
+    transition: none;
+  }
+  .banner-photo { animation: none !important; }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Scrolls, but without a visible scrollbar (admin sidebar) */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Admin tables: on phones, each row is a card with "COLUMN  value" lines. */
+@media (max-width: 639px) {
+  .rtable thead { display: none; }
+  .rtable, .rtable tbody, .rtable tr, .rtable td { display: block; width: 100%; }
+  .rtable tbody > tr { padding: 0.75rem 1rem; }
+  .rtable tbody > tr > td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.3rem 0 !important; text-align: right; }
+  .rtable tbody > tr > td > * { min-width: 0; }
+  .rtable tbody > tr > td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-slate-400);
+    text-align: left;
+  }
+  .rtable tbody > tr > td[data-label='']::before { content: none; }
+  .rtable tbody > tr > td:first-child { padding-top: 0 !important; }
+}

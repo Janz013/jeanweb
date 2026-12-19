@@ -43,10 +43,9 @@ const toForm = (t) => ({
   dailyDepartures: t?.dailyDepartures ?? true,
   dailyDepartureTime: t?.dailyDepartureTime ?? '',
   bookAheadDays: t?.bookAheadDays ?? 90,
-  dailyCapacity: t?.dailyCapacity ?? 20,
 })
 
-const FIELDS = ['title', 'destinationId', 'categoryId', 'price', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime', 'bookAheadDays', 'dailyCapacity']
+const FIELDS = ['title', 'destinationId', 'categoryId', 'price', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime', 'bookAheadDays']
 const PRICE_RE = /^\d{1,10}(\.\d{1,2})?$/
 const STATUS_OPTIONS = [
   { value: 'ACTIVE', label: 'Active', text: 'Shown on the website and bookable' },
@@ -102,15 +101,12 @@ function DailyFields({ control, register, e }) {
       </p>
     )
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2">
       <Field label="Pick-up time" htmlFor="t-dtime" optional error={e.dailyDepartureTime?.message}>
         <input id="t-dtime" type="time" className={inputCls(e.dailyDepartureTime)} {...register('dailyDepartureTime', { pattern: { value: /^([01]\d|2[0-3]):[0-5]\d$/, message: 'Use a time like 07:00' } })} />
       </Field>
       <Field label="Bookable up to (days ahead)" htmlFor="t-ahead" error={e.bookAheadDays?.message} hint="How far ahead guests can pick a date.">
         <input id="t-ahead" type="number" className={inputCls(e.bookAheadDays)} {...register('bookAheadDays', num('a number', 7, 366))} />
-      </Field>
-      <Field label="Planned seats per day" htmlFor="t-seats" error={e.dailyCapacity?.message} hint="For planning only: guests are never turned away.">
-        <input id="t-seats" type="number" className={inputCls(e.dailyCapacity)} {...register('dailyCapacity', num('a number', 1, 1000))} />
       </Field>
     </div>
   )
@@ -175,7 +171,6 @@ function TourForm({ tour, destinations, categories }) {
       dailyDepartures: v.dailyDepartures,
       dailyDepartureTime: v.dailyDepartureTime || null,
       bookAheadDays: Number(v.bookAheadDays),
-      dailyCapacity: Number(v.dailyCapacity),
     }
     let saved
     try {

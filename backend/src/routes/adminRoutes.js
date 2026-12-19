@@ -140,7 +140,6 @@ r.post('/bookings/:id/cancel-request', validate(v.bookingCancelRequest), async (
   const data = await followups.resolveCancelRequest(req.data.id, { approve: req.data.approve, remarks: req.data.remarks }, req);
   ok(res, data, { message: req.data.approve ? 'Reservation cancelled' : 'Request declined; the customer was told' });
 });
-r.patch('/bookings/:id/transfer', validate(v.bookingTransfer), async (req, res) => ok(res, await followups.setTransfer(req.data.id, req.data, req), { message: req.data.transferredTo ? 'Transfer saved' : 'Transfer removed' }));
 
 // ── Manual payments ──
 r.get('/payments', validate(v.paymentList), async (req, res) => {

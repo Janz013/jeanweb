@@ -92,16 +92,17 @@ describe('Daily departures', () => {
     expect((await rowsOf(t.id)).map((r) => r.id)).toEqual([first.id]);
   });
 
-  test('changing the pick-up time and seats updates unbooked automatic days', async () => {
+  test('changing the pick-up time updates unbooked automatic days', async () => {
     const t = await dailyTour({ bookAheadDays: 4 });
     await daily.fill([t.id]);
     const admin = await loginAs(ADMIN);
-    const res = await admin.patch(`/api/admin/tours/${t.id}`).send({ dailyDepartureTime: '06:45', dailyCapacity: 30, bookAheadDays: 7 });
+    const res = await admin.patch(`/api/admin/tours/${t.id}`).send({ dailyDepartureTime: '06:45', bookAheadDays: 7 });
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ dailyDepartureTime: '06:45', dailyCapacity: 30, bookAheadDays: 7 });
+    expect(res.body.data).toMatchObject({ dailyDepartureTime: '06:45', bookAheadDays: 7 });
+    expect(res.body.data).not.toHaveProperty('dailyCapacity');
     const rows = await rowsOf(t.id);
     expect(rows).toHaveLength(7);
-    expect(new Set(rows.map((r) => `${r.departureTime}/${r.maxCapacity}`))).toEqual(new Set(['06:45/30']));
+    expect(new Set(rows.map((r) => r.departureTime))).toEqual(new Set(['06:45']));
   });
 
   test('calendar lists a month, and the departures list hides unbooked automatic days', async () => {

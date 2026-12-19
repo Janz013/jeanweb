@@ -86,7 +86,7 @@ async function createInTx(tx, { scheduleId, numTravelers, travelers, contact, sp
   if (n < pkg.minTravelers) throw ApiError.unprocessable(`This tour needs at least ${pkg.minTravelers} traveler(s)`);
   if (n > pkg.maxTravelersPerBooking) throw ApiError.unprocessable(`A single reservation can have at most ${pkg.maxTravelersPerBooking} travelers`);
 
-  // No seat limit for customers: the count is kept for staff, who pass extra travelers to a partner agency.
+  // No seat limit: the count is only kept so staff can see how many travelers are booked.
   // The guard only checks the date is still open (staff may close it at any moment).
   const reserved = await tx.$executeRaw`
     UPDATE tour_schedules

@@ -95,7 +95,7 @@ describe('Cancellation requests', () => {
   });
 });
 
-describe('Pick-up time and partner transfers', () => {
+describe('Pick-up time', () => {
   test('staff set a pick-up time; it shows to the customer and in emails', async () => {
     const sch = await newSchedule();
     const { booking, guestAccessToken } = await book(sch, 1);
@@ -113,17 +113,11 @@ describe('Pick-up time and partner transfers', () => {
     expect((await admin.patch(`/api/admin/bookings/${booking.id}/pickup-time`).send({ pickupTime: null })).body.data.pickupTime).toBeNull();
   });
 
-  test('travelers can be passed to a partner agency, and the transfer undone', async () => {
+  test('partner-agency transfers are gone (no seat limit, so nothing is over capacity)', async () => {
     const sch = await newSchedule();
-    const { booking, guestAccessToken } = await book(sch, 3);
-    expect((await admin.patch(`/api/admin/bookings/${booking.id}/transfer`).send({ transferredTo: 'Sister Tours', transferredTravelers: 4 })).status).toBe(422);
-    const res = await admin.patch(`/api/admin/bookings/${booking.id}/transfer`).send({ transferredTo: 'Sister Tours', transferredTravelers: 2, transferNote: 'Van full' });
-    expect(res.status).toBe(200);
-    expect(res.body.data.transfer).toMatchObject({ to: 'Sister Tours', travelers: 2, note: 'Van full' });
-    expect((await track(booking.referenceNo, guestAccessToken)).body.data.transfer).toBeUndefined(); // staff only
-    expect((await admin.get('/api/admin/bookings?flag=transferred')).body.data.map((b) => b.id)).toContain(booking.id);
-    const undone = await admin.patch(`/api/admin/bookings/${booking.id}/transfer`).send({ transferredTo: null });
-    expect(undone.body.data.transfer).toBeNull();
+    const { booking } = await book(sch, 3);
+    expect((await admin.patch(`/api/admin/bookings/${booking.id}/transfer`).send({ transferredTo: 'Sister Tours' })).status).toBe(404);
+    expect((await admin.get(`/api/admin/bookings/${booking.id}`)).body.data).not.toHaveProperty('transfer');
   });
 });
 

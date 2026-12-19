@@ -168,10 +168,7 @@ export default function OverviewPage() {
                       </span>
                       <span className="block truncate text-xs text-slate-500">{s.tourPackage?.title}</span>
                     </span>
-                    <span className="text-right text-xs tabular-nums text-slate-600">
-                      <span className="block font-semibold text-brand-700">{s.reservedSlots} booked</span>
-                      {s.overCapacityBy > 0 ? <span className="font-semibold text-rose-700">{s.overCapacityBy} over</span> : `${s.availableSlots} left`}
-                    </span>
+                    <span className="text-right text-xs font-semibold tabular-nums text-brand-700">{s.reservedSlots} booked</span>
                   </Link>
                 </li>
               ))}

@@ -39,21 +39,16 @@ function publicSchedule(s) {
   };
 }
 
-/** A departure for staff: maxCapacity is the agency's own planned capacity; reservations may go over it. */
+/** A departure for staff. There is no seat limit: reservedSlots is just how many travelers are booked. */
 function schedule(s, { includeInternal = false } = {}) {
   if (!s) return null;
-  const available = Math.max(0, s.maxCapacity - s.reservedSlots);
   return {
     id: s.id,
     tourPackageId: s.tourPackageId,
     departureDate: ymdOf(s.departureDate),
     returnDate: ymdOf(s.returnDate),
     departureTime: s.departureTime,
-    maxCapacity: s.maxCapacity,
     reservedSlots: s.reservedSlots,
-    availableSlots: available,
-    isFull: available === 0,
-    overCapacityBy: Math.max(0, s.reservedSlots - s.maxCapacity),
     priceOverride: money(s.priceOverride),
     status: s.status,
     notes: s.notes,
@@ -143,7 +138,6 @@ function tourDetail(t, { includeInternal = false } = {}) {
       dailyDepartures: t.dailyDepartures,
       dailyDepartureTime: t.dailyDepartureTime,
       bookAheadDays: t.bookAheadDays,
-      dailyCapacity: t.dailyCapacity,
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
     }),
@@ -243,7 +237,6 @@ function booking(b, { admin = false } = {}) {
     ...(b.trip !== undefined && { trip: b.trip ? { referenceNo: b.trip.referenceNo } : null }),
     ...(admin && {
       adminNotes: b.adminNotes,
-      transfer: b.transferredTo ? { to: b.transferredTo, travelers: b.transferredTravelers, note: b.transferNote, at: b.transferredAt } : null,
       reminders: { trip: b.tripReminderSentAt ?? null, payment: b.paymentReminderSentAt ?? null },
       termsAcceptedAt: b.termsAcceptedAt ?? null,
       personalDataErasedAt: b.personalDataErasedAt ?? null,

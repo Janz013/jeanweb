@@ -260,9 +260,9 @@ describe('Reservation follow-ups (staff)', () => {
     await waitFor(() => expect(screen.queryByText('The customer asks to cancel')).not.toBeInTheDocument())
   })
 
-  it('sets a pick-up time and records a partner-agency transfer', async () => {
+  it('sets a pick-up time; there is no partner-agency transfer panel', async () => {
     const user = userEvent.setup()
-    const b = booking({ status: 'CONFIRMED', numTravelers: 3, pickupTime: null, transfer: null })
+    const b = booking({ status: 'CONFIRMED', numTravelers: 3, pickupTime: null })
     open(b)
     await user.click(await screen.findByRole('button', { name: 'Set' }))
     api.patch.mockResolvedValueOnce({ data: { success: true, data: { ...b, pickupTime: '06:45' } } })
@@ -270,15 +270,7 @@ describe('Reservation follow-ups (staff)', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(api.patch).toHaveBeenCalledWith('/admin/bookings/10/pickup-time', { pickupTime: '06:45' })
     expect(await screen.findByText('6:45 AM')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: /Transfer travelers/ }))
-    api.patch.mockResolvedValueOnce({ data: { success: true, data: { ...b, pickupTime: '06:45', transfer: { to: 'Sister Tours', travelers: 2, note: null, at: '2026-12-19T03:00:00.000Z' } } } })
-    await user.type(screen.getByLabelText('Agency'), 'Sister Tours')
-    const n = screen.getByLabelText(/Travelers transferred/)
-    await user.clear(n)
-    await user.type(n, '2')
-    await user.click(screen.getByRole('button', { name: 'Save transfer' }))
-    expect(api.patch).toHaveBeenLastCalledWith('/admin/bookings/10/transfer', { transferredTo: 'Sister Tours', transferredTravelers: 2, transferNote: null })
-    expect(await screen.findByText('2 traveler(s) with Sister Tours')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Transfer travelers/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Partner agency')).not.toBeInTheDocument()
   })
 })

@@ -24,8 +24,7 @@ const dateLabel = (d) => new Date(`${ymdOf(d)}T00:00:00Z`).toLocaleDateString('e
 /** Name the tour in an error, so the customer knows which one to change. */
 function itemError(err, index, label) {
   if (!(err instanceof ApiError)) return err;
-  const extra = err.details && !Array.isArray(err.details) && err.details.availableSlots !== undefined ? { availableSlots: err.details.availableSlots } : {};
-  return new ApiError(err.statusCode, `${label}: ${err.message}`, [{ field: `items[${index}]`, message: err.message, ...extra }]);
+  return new ApiError(err.statusCode, `${label}: ${err.message}`, [{ field: `items[${index}]`, message: err.message }]);
 }
 
 /** Same request sent twice: return the first trip with a fresh link (the old one stops working). */
@@ -55,7 +54,7 @@ async function createTrip(input, { idempotencyKey }) {
   const existing = await prisma.trip.findUnique({ where: { idempotencyKey } });
   if (existing) return replay(existing, contact.email);
 
-  // Labels for error messages ("Underground River Tour on Dec 20, 2026: Only 2 slot(s) left").
+  // Labels for error messages ("Underground River Tour on Dec 20, 2026: This schedule is no longer open").
   const schedules = await prisma.tourSchedule.findMany({ where: { id: { in: items.map((i) => i.scheduleId) } }, include: { tourPackage: { select: { title: true } } } });
   const label = (id) => {
     const s = schedules.find((x) => x.id === id);

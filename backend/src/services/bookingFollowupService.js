@@ -2,7 +2,7 @@
  * What happens to a reservation after it is made:
  * - the customer says "I've paid" (staff then check and record the payment),
  * - the customer asks to cancel after the online-cancellation cutoff (staff decide),
- * - staff set a pick-up time, or pass travelers to a partner agency.
+ * - staff set a pick-up time.
  */
 const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
@@ -112,23 +112,4 @@ async function resolveCancelRequest(id, { approve, remarks }, req) {
   return adminBookings.get(id);
 }
 
-/** Record that some or all travelers were passed to a partner agency. Send null to undo. */
-async function setTransfer(id, data, req) {
-  const b = await load(id);
-  if (data.transferredTo) {
-    if (data.transferredTravelers > b.numTravelers) {
-      throw ApiError.unprocessable(`This reservation has ${b.numTravelers} traveler(s)`, [{ field: 'transferredTravelers', message: `At most ${b.numTravelers}` }]);
-    }
-    await prisma.booking.update({
-      where: { id },
-      data: { transferredTo: data.transferredTo, transferredTravelers: data.transferredTravelers ?? b.numTravelers, transferNote: data.transferNote || null, transferredAt: b.transferredAt ?? new Date() },
-    });
-    await activity.log(req, 'BOOKING_TRANSFERRED', 'Booking', id, { referenceNo: b.referenceNo, to: data.transferredTo, travelers: data.transferredTravelers ?? b.numTravelers });
-  } else {
-    await prisma.booking.update({ where: { id }, data: { transferredTo: null, transferredTravelers: null, transferNote: null, transferredAt: null } });
-    await activity.log(req, 'BOOKING_TRANSFER_REMOVED', 'Booking', id, { referenceNo: b.referenceNo });
-  }
-  return adminBookings.get(id);
-}
-
-module.exports = { claimPayment, requestCancellation, setPickupTime, dismissPaymentClaim, resolveCancelRequest, setTransfer };
+module.exports = { claimPayment, requestCancellation, setPickupTime, dismissPaymentClaim, resolveCancelRequest };

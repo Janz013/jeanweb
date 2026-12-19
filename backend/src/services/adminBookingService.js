@@ -38,7 +38,6 @@ function buildWhere(q) {
   if (q.contactEmail) and.push({ contactEmail: q.contactEmail });
   if (q.flag === 'payment_claim') and.push({ paymentClaimedAt: { not: null } });
   if (q.flag === 'cancel_request') and.push({ cancelRequestedAt: { not: null } });
-  if (q.flag === 'transferred') and.push({ transferredTo: { not: null } });
   if (q.travelFrom || q.travelTo) and.push({ travelDate: { ...(q.travelFrom && { gte: dateOnly(q.travelFrom) }), ...(q.travelTo && { lte: dateOnly(q.travelTo) }) } });
   if (q.createdFrom || q.createdTo) {
     and.push({ createdAt: { ...(q.createdFrom && { gte: new Date(`${q.createdFrom}T00:00:00+08:00`) }), ...(q.createdTo && { lte: new Date(`${q.createdTo}T23:59:59.999+08:00`) }) } });

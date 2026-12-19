@@ -1,6 +1,6 @@
 /**
- * Departure schedules. max_capacity is the agency's planned capacity: customers are never refused
- * because of it, and reserved_slots may go over it (staff pass extra travelers to a partner agency).
+ * Departure schedules. There is no seat limit: reserved_slots is just how many travelers are booked.
+ * (max_capacity is a leftover column, filled with a default.)
  */
 const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
@@ -10,6 +10,8 @@ const { paginate, pageMeta } = require('../utils/pagination');
 const activity = require('./activityLogService');
 const bookingService = require('./bookingService');
 
+/** Seats are not tracked any more; the column still needs a number. */
+const DEFAULT_CAPACITY = 20;
 const include = { tourPackage: { select: { id: true, title: true, slug: true } }, _count: { select: { bookings: true } } };
 
 async function list(q) {
@@ -71,12 +73,12 @@ async function create(data, req) {
       departureDate,
       returnDate,
       departureTime: data.departureTime || null,
-      maxCapacity: data.maxCapacity,
+      maxCapacity: data.maxCapacity ?? DEFAULT_CAPACITY,
       priceOverride: data.priceOverride ?? null,
       notes: data.notes || null,
     },
   });
-  await activity.log(req, 'SCHEDULE_CREATED', 'TourSchedule', r.id, { tourPackageId: pkg.id, departureDate: data.departureDate, maxCapacity: data.maxCapacity });
+  await activity.log(req, 'SCHEDULE_CREATED', 'TourSchedule', r.id, { tourPackageId: pkg.id, departureDate: data.departureDate });
   return get(r.id);
 }
 
@@ -109,7 +111,7 @@ async function createBulk(data, req) {
       departureDate: d,
       returnDate: addDays(d, Math.max(0, pkg.durationDays - 1)),
       departureTime: data.departureTime || null,
-      maxCapacity: data.maxCapacity,
+      maxCapacity: data.maxCapacity ?? DEFAULT_CAPACITY,
       priceOverride: data.priceOverride ?? null,
       notes: data.notes || null,
     });
@@ -139,7 +141,7 @@ async function update(id, data, req) {
   }
 
   await prisma.$transaction(async (tx) => {
-    // Capacity is the agency's own planning number; reservations may go over it (extra travelers go to a partner agency).
+    // max_capacity is a leftover column (no seat limit); kept writable for older API clients.
     if (data.maxCapacity !== undefined && data.maxCapacity !== current.maxCapacity) patch.maxCapacity = data.maxCapacity;
     if (Object.keys(patch).length) await tx.tourSchedule.update({ where: { id }, data: patch });
   });

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { ArrowRightLeft, BadgeCheck, Check, MessageSquareWarning, Printer, X } from 'lucide-react'
+import { BadgeCheck, Check, MessageSquareWarning, Printer, X } from 'lucide-react'
 import api from '../../lib/api'
 import { useToast } from '../../context/toast'
 import { todayYmd } from '../../lib/dates'
@@ -25,7 +25,6 @@ const KEYS = ['q', 'status', 'paymentStatus', 'tourPackageId', 'scheduleId', 'tr
 const FLAGS = [
   { value: 'payment_claim', label: 'Says they paid' },
   { value: 'cancel_request', label: 'Asks to cancel' },
-  { value: 'transferred', label: 'With a partner agency' },
 ]
 
 /** Confirm or reject a pending reservation without opening it. */
@@ -167,11 +166,6 @@ export default function ReservationsPage() {
                     {b.cancelRequest && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
                         <MessageSquareWarning size={12} aria-hidden /> Asks to cancel
-                      </span>
-                    )}
-                    {b.transfer && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-800 ring-1 ring-brand-200">
-                        <ArrowRightLeft size={12} aria-hidden /> Partner
                       </span>
                     )}
                   </span>

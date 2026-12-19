@@ -32,8 +32,8 @@ function ScheduleForm({ tours, schedule, onClose, onSaved }) {
   const dateLocked = editing && schedule.reservedSlots > 0
   const { register, handleSubmit, setError, formState } = useForm({
     defaultValues: editing
-      ? { departureDate: schedule.departureDate, departureTime: schedule.departureTime ?? '', maxCapacity: schedule.maxCapacity, priceOverride: schedule.priceOverride ?? '', status: schedule.status, notes: schedule.notes ?? '' }
-      : { tourPackageId: tours[0]?.id ?? '', departureDate: tomorrow, departureTime: '07:00', maxCapacity: 20, priceOverride: '', notes: '' },
+      ? { departureDate: schedule.departureDate, departureTime: schedule.departureTime ?? '', priceOverride: schedule.priceOverride ?? '', status: schedule.status, notes: schedule.notes ?? '' }
+      : { tourPackageId: tours[0]?.id ?? '', departureDate: tomorrow, departureTime: '07:00', priceOverride: '', notes: '' },
   })
   const e = formState.errors
   const onSubmit = async (v) => {
@@ -41,7 +41,6 @@ function ScheduleForm({ tours, schedule, onClose, onSaved }) {
       ...(!editing && { tourPackageId: Number(v.tourPackageId) }),
       ...(!dateLocked && (!editing || v.departureDate !== schedule.departureDate) && { departureDate: v.departureDate }),
       departureTime: v.departureTime || (editing ? '' : undefined),
-      maxCapacity: Number(v.maxCapacity),
       priceOverride: v.priceOverride === '' ? null : v.priceOverride,
       notes: v.notes.trim() || null,
       ...(editing && { status: v.status }),
@@ -50,7 +49,7 @@ function ScheduleForm({ tours, schedule, onClose, onSaved }) {
       const res = editing ? await api.patch(`/admin/schedules/${schedule.id}`, body) : await api.post('/admin/schedules', body)
       onSaved(editing ? 'Schedule saved' : 'Departure added', res.data.data)
     } catch (err) {
-      applyServerErrors(err, setError, ['tourPackageId', 'departureDate', 'departureTime', 'maxCapacity', 'priceOverride', 'status', 'notes'])
+      applyServerErrors(err, setError, ['tourPackageId', 'departureDate', 'departureTime', 'priceOverride', 'status', 'notes'])
     }
   }
   return (
@@ -91,9 +90,6 @@ function ScheduleForm({ tours, schedule, onClose, onSaved }) {
         <Field label="Pick-up time" htmlFor="s-time" optional error={e.departureTime?.message}>
           <input id="s-time" type="time" className={inputCls(e.departureTime)} {...register('departureTime', TIME_RULE)} />
         </Field>
-        <Field label="Seats we can take" htmlFor="s-cap" error={e.maxCapacity?.message} hint={`Only for your planning: customers are never refused. Travelers above this are flagged so you can pass them to a partner agency.${editing ? ` ${schedule.reservedSlots} reserved so far.` : ''}`}>
-          <input id="s-cap" type="number" min={1} max={1000} className={inputCls(e.maxCapacity)} {...register('maxCapacity', { required: 'Enter the number of seats', min: { value: 1, message: 'At least 1' }, max: { value: 1000, message: 'At most 1000' } })} />
-        </Field>
         <Field label="Price per person" htmlFor="s-price" optional error={e.priceOverride?.message} hint="Leave empty to use the tour's price.">
           <input id="s-price" inputMode="decimal" className={inputCls(e.priceOverride)} {...register('priceOverride', PRICE_RULE)} />
         </Field>
@@ -118,7 +114,7 @@ function ScheduleForm({ tours, schedule, onClose, onSaved }) {
 function BulkForm({ tours, onClose, onSaved }) {
   const tomorrow = addDaysYmd(todayYmd(), 1)
   const { register, handleSubmit, setError, formState } = useForm({
-    defaultValues: { tourPackageId: tours[0]?.id ?? '', startDate: tomorrow, endDate: addDaysYmd(tomorrow, 29), weekdays: [], departureTime: '07:00', maxCapacity: 20, priceOverride: '' },
+    defaultValues: { tourPackageId: tours[0]?.id ?? '', startDate: tomorrow, endDate: addDaysYmd(tomorrow, 29), weekdays: [], departureTime: '07:00', priceOverride: '' },
   })
   const e = formState.errors
   const onSubmit = async (v) => {
@@ -129,12 +125,11 @@ function BulkForm({ tours, onClose, onSaved }) {
         endDate: v.endDate,
         weekdays: (v.weekdays || []).map(Number),
         departureTime: v.departureTime || undefined,
-        maxCapacity: Number(v.maxCapacity),
         priceOverride: v.priceOverride === '' ? null : v.priceOverride,
       })
       onSaved(res.data.message)
     } catch (err) {
-      applyServerErrors(err, setError, ['tourPackageId', 'startDate', 'endDate', 'departureTime', 'maxCapacity', 'priceOverride'])
+      applyServerErrors(err, setError, ['tourPackageId', 'startDate', 'endDate', 'departureTime', 'priceOverride'])
     }
   }
   return (
@@ -189,9 +184,6 @@ function BulkForm({ tours, onClose, onSaved }) {
         </fieldset>
         <Field label="Pick-up time" htmlFor="b-time" optional error={e.departureTime?.message}>
           <input id="b-time" type="time" className={inputCls(e.departureTime)} {...register('departureTime', TIME_RULE)} />
-        </Field>
-        <Field label="Seats per departure" htmlFor="b-cap" error={e.maxCapacity?.message}>
-          <input id="b-cap" type="number" min={1} max={1000} className={inputCls(e.maxCapacity)} {...register('maxCapacity', { required: 'Enter the number of seats', min: { value: 1, message: 'At least 1' }, max: { value: 1000, message: 'At most 1000' } })} />
         </Field>
         <Field label="Price per person" htmlFor="b-price" optional error={e.priceOverride?.message} hint="Leave empty to use the tour's price.">
           <input id="b-price" inputMode="decimal" className={inputCls(e.priceOverride)} {...register('priceOverride', PRICE_RULE)} />
@@ -374,11 +366,10 @@ export default function SchedulesPage() {
         ) : (
           <Table
             caption="Departures"
-            head={['Date', 'Tour', { label: 'Seats', className: 'text-right' }, 'Filled', { label: 'Price', className: 'text-right' }, 'Status', { label: <span className="sr-only">Actions</span> }]}
+            head={['Date', 'Tour', { label: 'Travelers', className: 'text-right' }, { label: 'Price', className: 'text-right' }, 'Status', { label: <span className="sr-only">Actions</span> }]}
             empty={data?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No departures match these filters. Daily departures without reservations are hidden unless you tick “Show every daily departure”.</p>}
           >
             {data?.map((s) => {
-              const pct = s.maxCapacity ? Math.round((s.reservedSlots / s.maxCapacity) * 100) : 0
               return (
                 <tr key={s.id} className="hover:bg-slate-50">
                   <td className="whitespace-nowrap px-4 py-3">
@@ -389,21 +380,14 @@ export default function SchedulesPage() {
                     {s.tourPackage?.title}
                     {s.notes && <span className="block text-xs text-slate-500">{s.notes}</span>}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{s.maxCapacity}</td>
-                  <td className="px-4 py-3">
-                    <Link to={`/admin/reservations?scheduleId=${s.id}`} className="group block w-36" title="See reservations">
-                      <span className="flex justify-between text-xs tabular-nums text-slate-600 group-hover:text-sea-700">
-                        <span>{s.reservedSlots} reserved</span>
-                        {s.overCapacityBy > 0 ? <span className="font-semibold text-rose-700">{s.overCapacityBy} over: transfer</span> : <span>{s.availableSlots} left</span>}
-                      </span>
-                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
-                        <span className={`block h-full rounded-full ${s.isFull ? 'bg-rose-500' : 'bg-sea-500'}`} style={{ width: `${pct}%` }} />
-                      </span>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    <Link to={`/admin/reservations?scheduleId=${s.id}`} className="text-slate-700 hover:text-sea-700 hover:underline" title="See reservations">
+                      {s.reservedSlots} booked
                     </Link>
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">{s.priceOverride ? peso(s.priceOverride) : <span className="text-slate-400">Tour price</span>}</td>
                   <td className="px-4 py-3">
-                    <Badge tone={STATUS_TONE[s.status]}>{s.overCapacityBy > 0 && s.status === 'OPEN' ? 'Over capacity' : s.isFull && s.status === 'OPEN' ? 'Full' : titleCase(s.status)}</Badge>
+                    <Badge tone={STATUS_TONE[s.status]}>{titleCase(s.status)}</Badge>
                   </td>
                   <td className="px-4 py-3 text-right">
                     <RowMenu

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { ArrowRightLeft, BadgeCheck, Ban, Clock3, MessageSquareWarning } from 'lucide-react'
+import { BadgeCheck, Ban, Clock3, MessageSquareWarning } from 'lucide-react'
 import api from '../../lib/api'
 import { useToast } from '../../context/toast'
-import { Btn, Modal, Panel } from './ui'
+import { Btn, Modal } from './ui'
 import { Field, FormAlert } from '../ui/Form'
 import { inputCls } from '../ui/inputCls'
 import { applyServerErrors } from '../../lib/formErrors'
@@ -175,80 +175,5 @@ export function PickupTime({ booking, onChanged }) {
         </button>
       )}
     </div>
-  )
-}
-
-/** Travelers passed to a partner agency (when a departure is over capacity). */
-export function TransferPanel({ booking, onChanged }) {
-  const [open, setOpen] = useState(false)
-  const { notify } = useToast()
-  const t = booking.transfer
-  const { register, handleSubmit, setError, reset, formState } = useForm()
-  const e = formState.errors
-  const start = () => {
-    reset({ transferredTo: t?.to ?? '', transferredTravelers: t?.travelers ?? booking.numTravelers, transferNote: t?.note ?? '' })
-    setOpen(true)
-  }
-  const send = async (body, msg) => {
-    try {
-      const res = await api.patch(`/admin/bookings/${booking.id}/transfer`, body)
-      setOpen(false)
-      onChanged(res.data.data)
-      notify(res.data.message || msg)
-    } catch (err) {
-      applyServerErrors(err, setError, ['transferredTo', 'transferredTravelers', 'transferNote'])
-    }
-  }
-  const save = (v) => send({ transferredTo: v.transferredTo.trim(), transferredTravelers: Number(v.transferredTravelers), transferNote: v.transferNote.trim() || null }, 'Transfer saved')
-  if (['REJECTED', 'CANCELLED'].includes(booking.status) && !t) return null
-
-  return (
-    <Panel title="Partner agency">
-      {open ? (
-        <form onSubmit={handleSubmit(save)} noValidate className="space-y-3">
-          <FormAlert>{e.root?.message}</FormAlert>
-          <Field label="Agency" htmlFor="tr-to" error={e.transferredTo?.message}>
-            <input id="tr-to" autoFocus className={inputCls(e.transferredTo)} placeholder="Sister agency name" {...register('transferredTo', { required: 'Enter the partner agency', maxLength: { value: 150, message: 'Use 150 characters or fewer' } })} />
-          </Field>
-          <Field label="Travelers transferred" htmlFor="tr-n" error={e.transferredTravelers?.message} hint={`Of ${booking.numTravelers} on this reservation.`}>
-            <input id="tr-n" type="number" min="1" max={booking.numTravelers} className={inputCls(e.transferredTravelers)} {...register('transferredTravelers', { required: 'How many travelers?', min: { value: 1, message: 'At least 1' }, max: { value: booking.numTravelers, message: `At most ${booking.numTravelers}` } })} />
-          </Field>
-          <Field label="Note" htmlFor="tr-note" optional error={e.transferNote?.message}>
-            <input id="tr-note" className={inputCls(e.transferNote)} {...register('transferNote', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
-          </Field>
-          <div className="flex flex-wrap gap-2">
-            <Btn type="submit" size="sm" disabled={formState.isSubmitting}>
-              {formState.isSubmitting ? 'Saving…' : 'Save transfer'}
-            </Btn>
-            <Btn variant="ghost" size="sm" onClick={() => setOpen(false)}>
-              Cancel
-            </Btn>
-          </div>
-        </form>
-      ) : t ? (
-        <div className="text-sm">
-          <p className="flex items-center gap-2 font-medium text-slate-800">
-            <ArrowRightLeft size={16} className="text-sea-600" aria-hidden /> {t.travelers} traveler(s) with {t.to}
-          </p>
-          {t.note && <p className="mt-1 text-slate-600">{t.note}</p>}
-          <p className="mt-1 text-xs text-slate-500">Since {when(t.at)}</p>
-          <div className="mt-3 flex gap-3 text-xs font-semibold">
-            <button type="button" onClick={start} className="text-sea-700 hover:underline">
-              Change
-            </button>
-            <button type="button" onClick={() => send({ transferredTo: null }, 'Transfer removed')} className="text-rose-700 hover:underline">
-              Undo transfer
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <p className="text-sm text-slate-500">Over capacity? Record which travelers go with a sister agency. It shows on the manifest and in reports.</p>
-          <Btn variant="outline" size="sm" className="mt-3" onClick={start}>
-            <ArrowRightLeft size={14} aria-hidden /> Transfer travelers
-          </Btn>
-        </>
-      )}
-    </Panel>
   )
 }

@@ -11,7 +11,7 @@ import { PaymentDialog, VoidDialog } from '../../components/admin/PaymentDialogs
 import { AdminHeader, Badge, Btn, Modal, Panel } from '../../components/admin/ui'
 import StatusBadge from '../../components/booking/StatusBadge'
 import MeetingPlace from '../../components/booking/MeetingPlace'
-import { CancelRequestBanner, PaymentClaimBanner, PickupTime, TransferPanel } from '../../components/admin/BookingFollowups'
+import { CancelRequestBanner, PaymentClaimBanner, PickupTime } from '../../components/admin/BookingFollowups'
 import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
 import { ErrorState, Loading } from '../../components/ui/States'
@@ -162,7 +162,6 @@ export default function ReservationDetailPage() {
             Part of trip {b.trip.referenceNo}: see all its reservations
           </Link>
         )}
-        {b.transfer && <Badge tone="brand">{b.transfer.travelers} with {b.transfer.to}</Badge>}
       </div>
 
       {(b.paymentClaim || b.cancelRequest) && (
@@ -367,8 +366,6 @@ export default function ReservationDetailPage() {
             )}
             {b.termsAcceptedAt && <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">Agreed to the Terms of Booking and Privacy Policy on {new Date(b.termsAcceptedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })}.</p>}
           </Panel>
-
-          <TransferPanel key={`tr-${b.transfer?.to ?? ''}`} booking={b} onChanged={setOverride} />
 
           <NotesPanel key={b.id} booking={b} onSaved={(patch) => setOverride({ ...b, ...patch })} />
         </div>

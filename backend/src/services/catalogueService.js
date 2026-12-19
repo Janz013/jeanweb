@@ -11,8 +11,7 @@ const { today, ymdOf, dateOnly } = require('../utils/dates');
 const visiblePackage = () => ({ status: 'ACTIVE', destination: { status: 'ACTIVE' }, category: { status: 'ACTIVE' } });
 
 /**
- * Schedules that can still be booked: OPEN and in the future. There is no seat limit for customers:
- * when a departure has more travelers than the agency can take, staff pass them to a partner agency.
+ * Schedules that can still be booked: OPEN and in the future. There is no seat limit.
  */
 const bookableSchedule = (extra = {}) => ({
   status: 'OPEN',

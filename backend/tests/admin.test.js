@@ -95,9 +95,11 @@ describe('Schedules', () => {
   test('create single + bulk (weekdays, skips existing)', async () => {
     const t = await admin.post('/api/admin/tours').send({ title: `Sched ${unique()}`, destinationId: (await seededPackage()).destinationId, categoryId: (await seededPackage()).categoryId, price: '500', durationDays: 2 });
     const start = addDays(today(), 3);
-    const single = await admin.post('/api/admin/schedules').send({ tourPackageId: t.body.data.id, departureDate: ymdOf(start), departureTime: '06:30', maxCapacity: 12 });
+    const single = await admin.post('/api/admin/schedules').send({ tourPackageId: t.body.data.id, departureDate: ymdOf(start), departureTime: '06:30' });
     expect(single.status).toBe(201);
-    expect(single.body.data).toMatchObject({ availableSlots: 12, departureTime: '06:30', returnDate: ymdOf(addDays(start, 1)) });
+    expect(single.body.data).toMatchObject({ reservedSlots: 0, departureTime: '06:30', returnDate: ymdOf(addDays(start, 1)) });
+    // No seat counts: staff only see how many travelers are booked.
+    for (const k of ['maxCapacity', 'availableSlots', 'isFull', 'overCapacityBy']) expect(single.body.data).not.toHaveProperty(k);
     const bulk = await admin.post('/api/admin/schedules/bulk').send({ tourPackageId: t.body.data.id, startDate: ymdOf(start), endDate: ymdOf(addDays(start, 13)), departureTime: '06:30', maxCapacity: 12 });
     expect(bulk.body.data).toEqual({ created: 13, skipped: 1 });
     // Unticked weekdays are not "skipped": only dates that already had this departure are.
@@ -107,12 +109,11 @@ describe('Schedules', () => {
     expect((await admin.post('/api/admin/schedules').send({ tourPackageId: t.body.data.id, departureDate: ymdOf(start), departureTime: '25:00', maxCapacity: 5 })).status).toBe(422);
   });
 
-  test('capacity is a planning number: it may be set below the reservations, which are then flagged; a booked date cannot move', async () => {
-    const sch = await newSchedule({ capacity: 10 });
+  test('there is no seat limit: any number of travelers can book; a booked date cannot move', async () => {
+    const sch = await newSchedule({ capacity: 2 });
     await book(sch, 4);
-    const low = await admin.patch(`/api/admin/schedules/${sch.id}`).send({ maxCapacity: 3 });
-    expect(low.status).toBe(200);
-    expect(low.body.data).toMatchObject({ maxCapacity: 3, reservedSlots: 4, availableSlots: 0, overCapacityBy: 1 });
+    const res = await admin.get(`/api/admin/schedules/${sch.id}`);
+    expect(res.body.data).toMatchObject({ reservedSlots: 4 });
     expect((await admin.patch(`/api/admin/schedules/${sch.id}`).send({ departureDate: ymdOf(addDays(today(), 20)) })).status).toBe(409);
   });
 

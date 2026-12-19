@@ -109,7 +109,7 @@ describe('ReservationDetailPage', () => {
 })
 
 describe('SchedulesPage', () => {
-  const sched = { id: 5, tourPackageId: 1, departureDate: inDays(-1), departureTime: '07:00', maxCapacity: 20, reservedSlots: 3, availableSlots: 17, isFull: false, priceOverride: null, status: 'OPEN', notes: null, bookingCount: 1, tourPackage: { id: 1, title: 'Underground River Tour' } }
+  const sched = { id: 5, tourPackageId: 1, departureDate: inDays(-1), departureTime: '07:00', reservedSlots: 3, priceOverride: null, status: 'OPEN', notes: null, bookingCount: 1, tourPackage: { id: 1, title: 'Underground River Tour' } }
   beforeEach(() => {
     vi.clearAllMocks()
     mockGet(api, { '/admin/tours': { data: [{ id: 1, title: 'Underground River Tour' }] }, '/admin/schedules': { data: [sched], meta: { page: 1, totalPages: 1, total: 1 } } })
@@ -123,9 +123,10 @@ describe('SchedulesPage', () => {
     expect(api.get).not.toHaveBeenCalledWith('/admin/schedules', expect.anything())
   })
 
-  it('lists upcoming departures (only staff-added ones or those with reservations)', async () => {
+  it('lists upcoming departures (only staff-added ones or those with reservations), with no seat counts', async () => {
     open()
-    expect(await screen.findByText('3 reserved')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: '3 booked' })).toHaveAttribute('href', '/admin/reservations?scheduleId=5')
+    expect(screen.queryByText(/left|Full|Seats|capacity/i)).not.toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('/admin/schedules', { params: { limit: 31, upcoming: true } })
   })
 
@@ -135,30 +136,26 @@ describe('SchedulesPage', () => {
     open()
     await user.click(await screen.findByRole('button', { name: /Add departure/ }))
     const dialog = await screen.findByRole('dialog')
-    await user.clear(within(dialog).getByLabelText('Seats we can take'))
-    await user.type(within(dialog).getByLabelText('Seats we can take'), '12')
+    expect(within(dialog).queryByLabelText(/Seats/)).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.post).toHaveBeenCalled())
-    expect(api.post.mock.calls[0]).toEqual(['/admin/schedules', { tourPackageId: 1, departureDate: inDays(1), departureTime: '07:00', maxCapacity: 12, priceOverride: null, notes: null }])
+    expect(api.post.mock.calls[0]).toEqual(['/admin/schedules', { tourPackageId: 1, departureDate: inDays(1), departureTime: '07:00', priceOverride: null, notes: null }])
   })
 
-  it('editing does not resend an unchanged (past) date; capacity may go below the reservations', async () => {
+  it('editing does not resend an unchanged (past) date', async () => {
     const user = userEvent.setup()
     api.patch.mockResolvedValue({ data: { success: true, data: {} } })
     open()
     await user.click(await screen.findByRole('button', { name: /Actions for/ }))
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     const dialog = await screen.findByRole('dialog')
-    const seats = within(dialog).getByLabelText('Seats we can take')
-    expect(within(dialog).getByText(/customers are never refused/)).toBeInTheDocument()
-    await user.clear(seats)
-    await user.type(seats, '2')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.patch).toHaveBeenCalled())
     const [path, body] = api.patch.mock.calls[0]
     expect(path).toBe('/admin/schedules/5')
     expect(body).not.toHaveProperty('departureDate')
-    expect(body).toMatchObject({ maxCapacity: 2, status: 'OPEN' })
+    expect(body).toMatchObject({ status: 'OPEN' })
+    expect(body).not.toHaveProperty('maxCapacity')
   })
 })
 

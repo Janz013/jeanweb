@@ -48,7 +48,7 @@ export function Panel({ title, actions, children, className = '', padded = true 
   return (
     <section className={`admin-card overflow-hidden ${className}`}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
           {title && <h2 className="font-sans text-[15px] font-semibold text-slate-900">{title}</h2>}
           {actions}
         </div>
@@ -88,11 +88,11 @@ const ICON_TONE = {
 /** A key number: label, value and a short note. Links somewhere when `to` is given. */
 export function Stat({ label, value, hint, icon: Icon, tone = 'brand', to }) {
   const body = (
-    <div className={`admin-card flex h-full flex-col p-5 transition ${to ? 'group-hover:shadow-md' : ''}`}>
+    <div className={`admin-card flex h-full flex-col p-4 transition sm:p-5 ${to ? 'group-hover:shadow-md' : ''}`}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-slate-500">{label}</p>
         {Icon && (
-          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${ICON_TONE[tone] ?? ICON_TONE.slate}`}>
+          <span className={`hidden h-8 w-8 shrink-0 place-items-center rounded-lg sm:grid ${ICON_TONE[tone] ?? ICON_TONE.slate}`}>
             <Icon size={16} aria-hidden />
           </span>
         )}

@@ -73,41 +73,47 @@ function QrDialog({ option, numberLabel, onClose }) {
 }
 
 /**
- * "How to pay": from Website Settings. The website itself never takes a payment. With a Wise link set up,
- * a confirmed reservation gets a "Pay with Wise" button that opens Wise with the balance and reference filled in.
+ * "How to pay": from Website Settings. The website itself never takes a payment. Customers pay the 50% deposit
+ * once we accept the reservation; with a Wise link set up they get a "Pay with Wise" button with the deposit and
+ * reference filled in. The rest is paid in person on the tour day.
  */
 export default function PaymentInstructions({ compact = false, booking = null }) {
   const { settings } = useSettings()
   const [showQr, setShowQr] = useState(null) // the option whose QR code is open
   const pi = settings?.payment_instructions
   const options = pi?.options ?? []
-  const balance = Number(booking?.balance ?? 0)
+  const balance = Number(booking?.depositDue ?? 0)
   const wise = options.find((o) => o.method === 'WISE' && isWiseLink(o.paymentLink))
-  const wiseUrl = wise && booking?.status === 'CONFIRMED' && balance > 0 ? wisePayUrl(wise.paymentLink, { amount: balance, reference: booking.referenceNo, prefillAmount: wise.prefillAmount !== false }) : null
+  const wiseUrl = wise && booking?.status === 'PENDING' && booking?.acceptedAt && balance > 0 ? wisePayUrl(wise.paymentLink, { amount: balance, reference: booking.referenceNo, prefillAmount: wise.prefillAmount !== false }) : null
   return (
     <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-200" aria-labelledby="pay-heading">
       <h2 id="pay-heading" className="flex items-center gap-2 text-lg font-bold">
         <Banknote size={20} className="text-sea-600" aria-hidden /> How to pay
       </h2>
       <p className="mt-2 text-sm text-slate-600">
-        {pi?.intro || 'No payment is taken on this website. After we confirm your reservation, please pay us directly and keep your receipt or transaction reference.'}
+        {pi?.intro || 'No payment is taken on this website. Once we accept your reservation, please pay the 50% deposit directly to us and keep your receipt or transaction reference.'}
       </p>
+      {booking && balance > 0 && (
+        <p className="mt-2 text-sm text-slate-700">
+          50% deposit to pay now: <strong>{peso(balance)}</strong>. The rest is paid in person on the tour day.
+        </p>
+      )}
       {wiseUrl && (
         <div className="mt-4 rounded-xl bg-sea-50 p-4 ring-1 ring-sea-200">
           <p className="text-sm text-slate-700">
-            Pay the balance of <strong>{peso(balance)}</strong> online from any country through Wise. Your reference <strong>{booking.referenceNo}</strong> is filled in for you.
+            Pay the deposit of <strong>{peso(balance)}</strong> online from any country through Wise. Your reference <strong>{booking.referenceNo}</strong> is filled in for you.
           </p>
           <a href={wiseUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">
             Pay with Wise <ExternalLink size={14} aria-hidden />
           </a>
-          <p className="mt-2 text-xs text-slate-500">You pay on Wise's website. We update your balance here once the payment reaches us.</p>
+          <p className="mt-2 text-xs text-slate-500">You pay on Wise's website. We update your reservation here once the payment reaches us.</p>
         </div>
       )}
       {!compact && options.length > 0 && (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {options.map((o, i) => {
             const lines = [o.bankName, o.accountName].filter(Boolean)
-            if (o.method === 'WISE' && isWiseLink(o.paymentLink) && lines.length === 0 && !o.details) lines.push('Pay online by card or bank transfer through Wise once your reservation is confirmed.')
+            if (o.method === 'WISE' && isWiseLink(o.paymentLink) && lines.length === 0 && !o.details) lines.push('Pay online by card or bank transfer through Wise once your reservation is accepted.')
             const numberLabel = o.method === 'GCASH' || o.method === 'MAYA' ? 'mobile number' : 'account number'
             const qr = o.method !== 'CASH' && o.method !== 'WISE' ? o.qrUrl : null
             const empty = lines.length === 0 && !o.accountNumber && !o.details && !qr

@@ -143,7 +143,7 @@ module.exports = {
     query('sort').optional().isIn(['newest', 'oldest', 'travel_asc', 'travel_desc']),
     query('flag').optional().isIn(['payment_claim', 'cancel_request']),
   ],
-  bookingStatus: [c.idParam(), body('status').isIn(['CONFIRMED', 'REJECTED', 'CANCELLED', 'COMPLETED']).withMessage('Invalid status'), c.optionalText('remarks', 500)],
+  bookingStatus: [c.idParam(), body('status').isIn(['ACCEPTED', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'COMPLETED']).withMessage('Invalid status'), c.optionalText('remarks', 500)],
   bookingMeetingPlace: [c.idParam(), body('meetingPlace').exists().bail().optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Must be 255 characters or fewer')],
   bookingNotes: [c.idParam(), body('adminNotes').optional({ values: 'null' }).isString().isLength({ max: 5000 })],
   bookingPickupTime: [c.idParam(), body('pickupTime').exists().withMessage('Enter a pick-up time, or leave it empty').bail().optional({ values: 'null' }).matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('Use a time like 07:30')],

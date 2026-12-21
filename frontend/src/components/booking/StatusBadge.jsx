@@ -1,4 +1,4 @@
-import { BOOKING_STATUS, PAYMENT_STATUS } from '../../lib/bookingStatus'
+import { ACCEPTED_STATUS, BOOKING_STATUS, PAYMENT_STATUS } from '../../lib/bookingStatus'
 
 const TONES = {
   amber: 'bg-amber-50 text-amber-800 ring-amber-200',
@@ -10,7 +10,7 @@ const TONES = {
 const DOTS = { amber: 'bg-amber-500', sea: 'bg-sea-500', red: 'bg-rose-500', slate: 'bg-slate-400', brand: 'bg-brand-500' }
 
 export default function StatusBadge({ status, kind = 'booking', className = '' }) {
-  const info = (kind === 'payment' ? PAYMENT_STATUS : BOOKING_STATUS)[status] ?? { label: status, tone: 'slate' }
+  const info = (kind === 'payment' ? PAYMENT_STATUS : { ...BOOKING_STATUS, ACCEPTED: ACCEPTED_STATUS })[status] ?? { label: status, tone: 'slate' }
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[info.tone]} ${className}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${DOTS[info.tone]}`} aria-hidden />

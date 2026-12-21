@@ -5,6 +5,8 @@ import api from '../../lib/api'
 import Container from '../../components/ui/Container'
 import { ErrorState, Loading } from '../../components/ui/States'
 import StatusBadge from '../../components/booking/StatusBadge'
+import PaymentInstructions from '../../components/booking/PaymentInstructions'
+import { statusKey } from '../../lib/bookingStatus'
 import LookupForm from '../../components/booking/LookupForm'
 import usePageTitle from '../../hooks/usePageTitle'
 import { formatLongDate, formatTime, peso } from '../../lib/format'
@@ -74,6 +76,8 @@ export default function TripTrackPage() {
   }
   const t = state.trip
   if (!t) return <Loading className="min-h-[60vh]" />
+  // The 50% deposit still to pay on the tours we accepted (the rest is paid in person on the tour day).
+  const depositDue = t.bookings.filter((b) => b.status === 'PENDING' && b.acceptedAt).reduce((sum, b) => sum + Number(b.depositDue ?? 0), 0)
 
   return (
     <Container className="max-w-4xl py-10 sm:py-14">
@@ -82,7 +86,7 @@ export default function TripTrackPage() {
           <CheckCircle2 size={24} className="shrink-0 text-sea-600" aria-hidden />
           <div>
             <p className="font-semibold">Your reservation was sent: {t.bookings.length} tours.</p>
-            <p className="mt-1 text-sm">We emailed the details and your private link to {t.contactEmail}. Our team reviews it and emails you once it is confirmed; then you pay us directly.</p>
+            <p className="mt-1 text-sm">We emailed the details and your private link to {t.contactEmail}. Our team checks your dates and emails you once it is accepted; then you pay a 50% deposit to confirm it. The rest is paid in person on the tour day.</p>
           </div>
         </div>
       )}
@@ -109,7 +113,7 @@ export default function TripTrackPage() {
                 </p>
                 <p className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs text-slate-500">{b.referenceNo}</span>
-                  <StatusBadge status={b.status} />
+                  <StatusBadge status={statusKey(b)} />
                   <StatusBadge status={b.paymentStatus} kind="payment" />
                 </p>
               </div>
@@ -123,6 +127,11 @@ export default function TripTrackPage() {
           </li>
         ))}
       </ul>
+      {depositDue > 0 && (
+        <div className="mt-6">
+          <PaymentInstructions booking={{ referenceNo: t.referenceNo, status: 'PENDING', acceptedAt: true, depositDue }} />
+        </div>
+      )}
       <p className="mt-6 text-sm text-slate-500">Keep the email we sent you: its link is your private access to this reservation. Open a tour for its details, to tell us you paid, or to cancel just that tour.</p>
     </Container>
   )

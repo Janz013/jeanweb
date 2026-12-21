@@ -7,6 +7,7 @@
 const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const { D } = require('../utils/money');
+const { depositDue } = require('../utils/deposit');
 const { today, daysBetween } = require('../utils/dates');
 const { randomToken, sha256, safeEqualHex } = require('../utils/tokens');
 const { generateReferenceNo } = require('../utils/referenceNo');
@@ -216,6 +217,9 @@ async function transition(bookingId, to, { actorId = null, remarks = null, by = 
     }
     if (to === 'COMPLETED' && b.travelDate > today()) throw ApiError.conflict('A reservation can only be completed on or after the travel date');
     if (to === 'CONFIRMED' && b.travelDate < today()) throw ApiError.conflict('The travel date has already passed');
+    if (to === 'CONFIRMED' && depositDue(b).gt(0)) {
+      throw ApiError.conflict(`Record the 50% deposit first: ₱${depositDue(b).toFixed(2)} more is needed before this reservation can be confirmed`);
+    }
 
     const now = new Date();
     const data = {
@@ -247,8 +251,33 @@ function afterStatusChange(booking, { remarks, notifyStaffMessage } = {}) {
   }
 }
 
+/**
+ * Staff accept a request (the date works): it stays PENDING, and the customer is asked to pay the 50%
+ * deposit. Staff confirm it once the deposit is recorded.
+ */
+async function accept(bookingId, { actorId = null, remarks = null } = {}) {
+  const now = new Date();
+  const { count } = await prisma.booking.updateMany({ where: { id: bookingId, status: 'PENDING', acceptedAt: null }, data: { acceptedAt: now } });
+  if (count === 0) {
+    const b = await prisma.booking.findUnique({ where: { id: bookingId } });
+    if (!b) throw ApiError.notFound('Reservation not found');
+    if (b.status !== 'PENDING') throw ApiError.conflict(`A ${b.status.toLowerCase()} reservation cannot be accepted`);
+    throw ApiError.conflict('This reservation was already accepted');
+  }
+  await prisma.bookingStatusHistory.create({
+    data: { bookingId, fromStatus: 'PENDING', toStatus: 'PENDING', changedById: actorId, remarks: ['Accepted: waiting for the 50% deposit', remarks].filter(Boolean).join(' · ') },
+  });
+  return prisma.booking.findUnique({ where: { id: bookingId }, include: OWNER_INCLUDE });
+}
+
 /** Staff action from the admin dashboard. */
 async function changeStatusByStaff(bookingId, to, { req, remarks }) {
+  if (to === 'ACCEPTED') {
+    const booking = await accept(bookingId, { actorId: req.user.id, remarks });
+    await activity.log(req, 'BOOKING_ACCEPTED', 'Booking', booking.id, { referenceNo: booking.referenceNo, remarks: remarks || undefined });
+    emailService.bookingStatusChanged(booking, { remarks, accepted: true });
+    return booking;
+  }
   if (to === 'REJECTED' && !remarks) throw ApiError.unprocessable('Please give a reason for rejecting', [{ field: 'remarks', message: 'Reason is required' }]);
   const booking = await transition(bookingId, to, { actorId: req.user.id, remarks });
   await activity.log(req, `BOOKING_${to}`, 'Booking', booking.id, { referenceNo: booking.referenceNo, remarks: remarks || undefined });
@@ -330,6 +359,7 @@ module.exports = {
   resolveContact,
   isUniqueOn,
   transition,
+  accept,
   changeStatusByStaff,
   assertCustomerCanCancel,
   getByGuestToken,

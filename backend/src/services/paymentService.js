@@ -9,6 +9,7 @@ const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const s = require('../utils/serializers');
 const { D, ZERO } = require('../utils/money');
+const { depositOf } = require('../utils/deposit');
 const { today, dateOnly } = require('../utils/dates');
 const { paginate, pageMeta } = require('../utils/pagination');
 const activity = require('./activityLogService');
@@ -215,8 +216,9 @@ async function outstanding(q) {
 
 /**
  * One payment for a whole cart reservation (several tours, one reference). It is split over the tours
- * that are still active, earliest travel date first, filling each balance: every tour keeps its own
- * payment rows, so balances, receipts and reports stay per tour. Refunds are recorded per tour.
+ * that are still active: first each tour's 50% deposit (so every tour can be confirmed), then the
+ * balances, earliest travel date first. Every tour keeps its own payment rows, so balances, receipts
+ * and reports stay per tour. Refunds are recorded per tour.
  */
 async function recordForTrip(tripId, data, req) {
   if (data.type === 'REFUND') throw ApiError.unprocessable('Record a refund on the tour it is for', [{ field: 'type', message: 'Refunds are recorded per tour' }]);
@@ -231,20 +233,35 @@ async function recordForTrip(tripId, data, req) {
     const bookings = await tx.booking.findMany({ where: { tripId }, include: { payments: true }, orderBy: [{ travelDate: 'asc' }, { id: 'asc' }] });
     const open = bookings
       .filter((b) => !['REJECTED', 'CANCELLED'].includes(b.status))
-      .map((b) => ({ b, due: D(b.totalAmount).sub(netOf(b.payments).net) }))
+      .map((b) => {
+        const net = netOf(b.payments).net;
+        const deposit = depositOf(b.totalAmount).sub(net);
+        return { b, due: D(b.totalAmount).sub(net), deposit: deposit.gt(0) ? deposit : ZERO };
+      })
       .filter((x) => x.due.gt(0));
     const due = open.reduce((sum, x) => sum.add(x.due), ZERO);
     if (amount.gt(due)) {
       throw ApiError.unprocessable(`Amount is more than the outstanding balance of ₱${due.toFixed(2)}`, [{ field: 'amount', message: `Max ₱${due.toFixed(2)}` }]);
     }
-    const split = open.length > 1 && amount.gt(open[0].due);
-    const notes = [data.notes, split ? `Part of one ₱${amount.toFixed(2)} payment for ${t.referenceNo}` : null].filter(Boolean).join(' · ').slice(0, 500) || null;
+    // Deposits first, then the rest of each balance.
     let left = amount;
+    const parts = new Map(open.map((x) => [x.b.id, ZERO]));
+    for (const pass of ['deposit', 'due']) {
+      for (const x of open) {
+        if (left.lte(0)) break;
+        const room = x[pass].sub(parts.get(x.b.id));
+        if (room.lte(0)) continue;
+        const part = left.gt(room) ? room : left;
+        parts.set(x.b.id, parts.get(x.b.id).add(part));
+        left = left.sub(part);
+      }
+    }
+    const paid = open.filter((x) => parts.get(x.b.id).gt(0));
+    const split = paid.length > 1;
+    const notes = [data.notes, split ? `Part of one ₱${amount.toFixed(2)} payment for ${t.referenceNo}` : null].filter(Boolean).join(' · ').slice(0, 500) || null;
     const created = [];
-    for (const { b, due: owed } of open) {
-      if (left.lte(0)) break;
-      const part = left.gt(owed) ? owed : left;
-      left = left.sub(part);
+    for (const { b } of paid) {
+      const part = parts.get(b.id);
       const p = await tx.manualPayment.create({
         data: { bookingId: b.id, type: 'PAYMENT', amount: part, method: data.method, paymentDate, transactionReference: data.transactionReference || null, notes, recordedById: req.user.id },
       });

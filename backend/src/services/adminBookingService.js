@@ -3,6 +3,7 @@ const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const s = require('../utils/serializers');
 const { dateOnly, ymdOf } = require('../utils/dates');
+const { depositOf, depositDue } = require('../utils/deposit');
 const { paginate, pageMeta } = require('../utils/pagination');
 const pdf = require('../utils/pdf');
 const activity = require('./activityLogService');
@@ -201,8 +202,9 @@ async function printSlip(id, res) {
     // A private van is one price for the whole van.
     b.perVehicle ? ['Passengers', `${b.numTravelers} · ${pdf.php(b.unitPrice)} for the van`] : ['Travelers', `${b.numTravelers} × ${pdf.php(b.unitPrice)}`],
     ['Total amount', pdf.php(b.totalAmount), { bold: true }],
+    ['50% deposit', pdf.php(depositOf(b.totalAmount))],
     ['Amount paid', pdf.php(b.amountPaid)],
-    ['Balance due', pdf.php(balance), { bold: true, color: balance > 0 ? '#9f1239' : '#065f46' }],
+    ['Balance due', `${pdf.php(balance)}${balance > 0 && Number(depositDue(b)) <= 0 ? ' (in person)' : ''}`, { bold: true, color: balance > 0 ? '#9f1239' : '#065f46' }],
     ...(payments.length ? [{ divider: 'Payments received' }] : []),
     ...payments.map(paymentRow),
   ];
@@ -264,6 +266,7 @@ async function printTripSlip(t, summary, res) {
   const paymentRows = [
     ['Tours', String(t.bookings.length)],
     ['Total amount', pdf.php(summary.totalAmount), { bold: true }],
+    ['50% deposit', pdf.php(summary.depositAmount)],
     ['Amount paid', pdf.php(summary.amountPaid)],
     ['Balance due', pdf.php(balance), { bold: true, color: balance > 0 ? '#9f1239' : '#065f46' }],
     ...(payments.length ? [{ divider: 'Payments received' }] : []),

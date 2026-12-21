@@ -130,7 +130,8 @@ r.get('/bookings', validate(v.bookingList), async (req, res) => {
 r.get('/bookings/:id', validate(v.id), async (req, res) => ok(res, await adminBookings.get(req.data.id)));
 r.patch('/bookings/:id/status', validate(v.bookingStatus), async (req, res) => {
   const b = await bookings.changeStatusByStaff(req.data.id, req.data.status, { req, remarks: req.data.remarks });
-  ok(res, await adminBookings.get(b.id), { message: `Reservation ${b.status.toLowerCase()}` });
+  const word = req.data.status === 'ACCEPTED' ? 'accepted: the customer was asked for the 50% deposit' : b.status.toLowerCase();
+  ok(res, await adminBookings.get(b.id), { message: `Reservation ${word}` });
 });
 r.patch('/bookings/:id/meeting-place', validate(v.bookingMeetingPlace), async (req, res) => ok(res, await adminBookings.updateMeetingPlace(req.data.id, req.data.meetingPlace, req)));
 r.patch('/bookings/:id/notes', validate(v.bookingNotes), async (req, res) => ok(res, await adminBookings.updateNotes(req.data.id, req.data.adminNotes, req)));

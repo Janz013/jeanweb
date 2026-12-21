@@ -25,7 +25,7 @@ describe('Recording payments on a reservation', () => {
     return renderAt('/admin/reservations/10', <Route path="/admin/reservations/:id" element={<ReservationDetailPage />} />, { auth: fakeAuth(user) })
   }
 
-  it('records a payment: defaults to the balance, refuses more than the balance, then shows the new totals', async () => {
+  it('records a payment: defaults to the 50% deposit, refuses more than the balance, then shows the new totals', async () => {
     const user = userEvent.setup()
     const paid = booking({ amountPaid: '1500.00', balance: '3500.00', paymentStatus: 'PARTIALLY_PAID', payments: [payment({ amount: '1500.00' })] })
     api.post.mockResolvedValue({ data: { success: true, data: { payment: payment(), booking: {} }, message: 'Payment recorded' } })
@@ -33,7 +33,7 @@ describe('Recording payments on a reservation', () => {
     await user.click(await screen.findByRole('button', { name: /Record payment/ }))
     const dialog = await screen.findByRole('dialog', { name: /Record payment/ })
     const amount = within(dialog).getByLabelText(/Amount/)
-    expect(amount).toHaveValue('5000.00')
+    expect(amount).toHaveValue('2500.00')
     expect(within(dialog).getByLabelText(/Date received/, { selector: 'input' })).toHaveValue(todayYmd())
 
     await user.clear(amount)

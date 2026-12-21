@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { request, app, prisma, ADMIN, loginAs, createUser, newStaff, seededPackage, newSchedule, bookingBody, captureEmails, flush, today, addDays, ymdOf, unique } = require('./helpers');
+const { request, app, prisma, ADMIN, loginAs, createUser, newStaff, seededPackage, newSchedule, bookingBody, captureEmails, flush, today, addDays, ymdOf, unique, payDeposit } = require('./helpers');
 
 let admin;
 let staff;
@@ -158,9 +158,49 @@ describe('Schedules', () => {
 });
 
 describe('Reservation management', () => {
+  test('50% deposit: accept asks for it, confirming waits for it, the rest is paid in person', async () => {
+    const sch = await newSchedule();
+    const { booking } = await book(sch, 2, request(app), { contact: { name: 'Ana Cruz', email: 'ana.deposit@example.com', phone: '09171234567' } });
+    const total = Number(booking.totalAmount);
+    expect(booking.depositAmount).toBe((total / 2).toFixed(2));
+    const mail = captureEmails();
+    try {
+      // Not before the deposit.
+      const early = await staff.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' });
+      expect(early.status).toBe(409);
+      expect(early.body.message).toMatch(/50% deposit/);
+
+      const acc = await staff.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'ACCEPTED' });
+      expect(acc.status).toBe(200);
+      expect(acc.body.data).toMatchObject({ status: 'PENDING', acceptedAt: expect.any(String), depositDue: (total / 2).toFixed(2) });
+      expect((await staff.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'ACCEPTED' })).status).toBe(409);
+      await flush();
+      const accepted = mail.sent.find((m) => m.to === 'ana.deposit@example.com' && /accepted/i.test(m.subject));
+      expect(accepted).toBeTruthy();
+      expect(accepted.html).toMatch(/50% deposit/);
+      expect(accepted.html).toMatch(/in person on the tour day/);
+
+      // Half of the deposit is not enough.
+      const pay = (amount) => staff.post(`/api/admin/bookings/${booking.id}/payments`).send({ type: 'PAYMENT', amount, method: 'GCASH', paymentDate: ymdOf(today()) });
+      expect((await pay(total / 4)).status).toBe(201);
+      expect((await staff.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' })).status).toBe(409);
+      expect((await pay(total / 4)).status).toBe(201);
+      const ok = await staff.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' });
+      expect(ok.status).toBe(200);
+      expect(ok.body.data).toMatchObject({ status: 'CONFIRMED', depositDue: '0.00', balance: (total / 2).toFixed(2) });
+      await flush();
+      const confirmed = mail.sent.find((m) => m.to === 'ana.deposit@example.com' && /confirmed/i.test(m.subject));
+      expect(confirmed.html).toMatch(/paid in person on the tour day/);
+      expect(confirmed.html).not.toMatch(/Pay with Wise/);
+    } finally {
+      mail.restore();
+    }
+  });
+
   test('confirm → customer emailed; history shows who did it', async () => {
     const sch = await newSchedule();
     const { booking } = await book(sch, 2, request(app), { contact: { name: 'Maria Santos', email: 'maria.confirm@example.com', phone: '09171234567' } });
+    await payDeposit(booking.id);
     const mail = captureEmails();
     try {
       const res = await staff.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED', remarks: 'See you at 7AM' });
@@ -187,6 +227,7 @@ describe('Reservation management', () => {
   test('COMPLETED only on/after the travel date', async () => {
     const sch = await newSchedule({ daysAhead: 5 });
     const { booking } = await book(sch, 1);
+    await payDeposit(booking.id);
     await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' });
     expect((await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'COMPLETED' })).status).toBe(409);
     await prisma.booking.update({ where: { id: booking.id }, data: { travelDate: addDays(today(), -1) } });
@@ -196,6 +237,7 @@ describe('Reservation management', () => {
   test('two staff acting at the same moment: only one status change wins', async () => {
     const sch = await newSchedule();
     const { booking } = await book(sch, 1);
+    await payDeposit(booking.id);
     const [a, b] = await Promise.all([
       admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' }),
       staff.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'REJECTED', remarks: 'dup' }),

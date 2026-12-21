@@ -8,6 +8,7 @@ const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const s = require('../utils/serializers');
 const { today } = require('../utils/dates');
+const { depositOf, depositDue } = require('../utils/deposit');
 const bookings = require('./bookingService');
 const payments = require('./paymentService');
 const adminBookings = require('./adminBookingService');
@@ -45,6 +46,9 @@ function summary(t) {
     totalAmount: total.toFixed(2),
     amountPaid: paid.toFixed(2),
     balance: balance.toFixed(2),
+    depositAmount: active.reduce((sum, b) => sum + Number(depositOf(b.totalAmount)), 0).toFixed(2),
+    depositDue: active.reduce((sum, b) => sum + Number(depositDue(b)), 0).toFixed(2),
+    accepted: active.some((b) => b.acceptedAt || b.status !== 'PENDING'),
     travelers: active.reduce((n, b) => n + b.numTravelers, 0),
   };
 }
@@ -68,6 +72,8 @@ const get = async (id) => serialize(await getRaw(id));
 
 /** Can this tour move to `to` today? Same rules as a single reservation (bookingService.transition). */
 function canMove(b, to) {
+  if (to === 'ACCEPTED') return b.status === 'PENDING' && !b.acceptedAt;
+  if (to === 'CONFIRMED' && depositDue(b).gt(0)) return false;
   if (!bookings.TRANSITIONS[b.status].includes(to)) return false;
   if (to === 'COMPLETED' && b.travelDate > today()) return false;
   if (to === 'CONFIRMED' && b.travelDate < today()) return false;
@@ -82,11 +88,14 @@ async function changeStatus(id, to, { req, remarks }) {
   if (to === 'REJECTED' && !remarks) throw ApiError.unprocessable('Please give a reason for rejecting', [{ field: 'remarks', message: 'Reason is required' }]);
   const t = await getRaw(id);
   const eligible = t.bookings.filter((b) => canMove(b, to));
-  if (!eligible.length) throw ApiError.conflict(`No tour in this reservation can be marked as ${to.toLowerCase()} now`);
+  if (!eligible.length) {
+    const waiting = to === 'CONFIRMED' && t.bookings.some((b) => b.status === 'PENDING' && depositDue(b).gt(0));
+    throw ApiError.conflict(waiting ? 'Record the 50% deposit first: no tour in this reservation has its deposit paid yet' : `No tour in this reservation can be marked as ${to.toLowerCase()} now`);
+  }
   const changed = [];
   for (const b of eligible) {
     try {
-      changed.push(await bookings.transition(b.id, to, { actorId: req.user.id, remarks }));
+      changed.push(to === 'ACCEPTED' ? await bookings.accept(b.id, { actorId: req.user.id, remarks }) : await bookings.transition(b.id, to, { actorId: req.user.id, remarks }));
     } catch (err) {
       // Someone changed this tour meanwhile: leave it, report what was done.
       if (!(err instanceof ApiError)) throw err;

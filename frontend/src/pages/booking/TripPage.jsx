@@ -205,7 +205,7 @@ export default function TripPage() {
   return (
     <Container className="py-10 sm:py-14">
       <h1 className="text-3xl font-extrabold sm:text-4xl">My trip</h1>
-      <p className="mt-2 text-slate-600">Reserve all your tours at once. Each tour is confirmed by our team separately, and you pay us directly after it is confirmed.</p>
+      <p className="mt-2 text-slate-600">Reserve all your tours at once. Once our team accepts them, you pay a 50% deposit to confirm your tours. The rest is paid in person on the tour day.</p>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 grid gap-8 lg:grid-cols-3">
         {/* Honeypot: hidden from people, filled in by bots. */}

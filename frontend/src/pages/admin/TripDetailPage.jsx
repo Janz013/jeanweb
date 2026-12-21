@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { AlertTriangle, Ban, Check, Flag, Mail, Phone, Plus, Printer, X as XIcon } from 'lucide-react'
+import { AlertTriangle, Ban, Check, CheckCheck, Flag, Mail, Phone, Plus, Printer, X as XIcon } from 'lucide-react'
 import api from '../../lib/api'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
@@ -13,7 +13,7 @@ import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
 import { ErrorState, Loading } from '../../components/ui/States'
 import AdminNotFound from './AdminNotFound'
-import { PAYMENT_METHOD } from '../../lib/bookingStatus'
+import { PAYMENT_METHOD, statusKey } from '../../lib/bookingStatus'
 import { formatDate, formatTime, peso } from '../../lib/format'
 import { tourTypeLabel } from '../../lib/tourType'
 import { todayYmd } from '../../lib/dates'
@@ -21,7 +21,8 @@ import { applyServerErrors } from '../../lib/formErrors'
 
 /** Actions on the whole reservation. Each applies to the tours that can take it (the API decides). */
 const ACTIONS = {
-  CONFIRMED: { label: 'Confirm all', icon: Check, variant: 'sea', help: 'Every pending tour is confirmed. The traveler gets one email with how to pay.', remarks: 'Note to the traveler', requireRemarks: false },
+  ACCEPTED: { label: 'Accept all', icon: Check, variant: 'sea', help: 'The dates work. The traveler gets one email asking for the 50% deposit of every tour, with how to pay. Confirm once the deposit is recorded.', remarks: 'Note to the traveler', requireRemarks: false },
+  CONFIRMED: { label: 'Confirm all', icon: CheckCheck, variant: 'sea', help: 'Every pending tour whose 50% deposit is recorded is confirmed. The traveler gets one email; the rest is paid in person on the tour day.', remarks: 'Note to the traveler', requireRemarks: false },
   REJECTED: { label: 'Reject', icon: XIcon, variant: 'danger', help: 'Every pending tour is rejected and the traveler is emailed the reason.', remarks: 'Reason (sent to the traveler)', requireRemarks: true },
   CANCELLED: { label: 'Cancel all', icon: Ban, variant: 'danger', help: 'Every pending or confirmed tour is cancelled and the traveler is emailed. Record refunds on each tour.', remarks: 'Reason (sent to the traveler)', requireRemarks: false },
   COMPLETED: { label: 'Mark completed', icon: Flag, variant: 'primary', help: 'Confirmed tours whose date has come are marked completed. The traveler can then leave a review.', remarks: 'Remarks', requireRemarks: false },
@@ -31,6 +32,7 @@ const ACTIONS = {
 function availableActions(bookings, today) {
   const has = (fn) => bookings.some(fn)
   return [
+    has((b) => b.status === 'PENDING' && !b.acceptedAt) && 'ACCEPTED',
     has((b) => b.status === 'PENDING' && b.travelDate >= today) && 'CONFIRMED',
     has((b) => b.status === 'PENDING') && 'REJECTED',
     has((b) => b.status === 'CONFIRMED' && b.travelDate <= today) && 'COMPLETED',
@@ -112,8 +114,10 @@ export default function TripDetailPage() {
           <>
             {actions.map((to) => {
               const a = ACTIONS[to]
+              // Confirming needs a tour with its 50% deposit recorded.
+              const blocked = to === 'CONFIRMED' && !t.bookings.some((b) => b.status === 'PENDING' && Number(b.depositDue) <= 0)
               return (
-                <Btn key={to} variant={a.variant} onClick={() => setDialog(to)}>
+                <Btn key={to} variant={a.variant} onClick={() => setDialog(to)} disabled={blocked} title={blocked ? `Record the 50% deposit first (${peso(t.depositDue)})` : undefined}>
                   <a.icon size={16} aria-hidden /> {a.label}
                 </Btn>
               )
@@ -125,8 +129,13 @@ export default function TripDetailPage() {
         }
       />
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <StatusBadge status={t.status} />
+        <StatusBadge status={t.status === 'PENDING' && t.accepted ? 'ACCEPTED' : t.status} />
         <StatusBadge status={t.paymentStatus} kind="payment" />
+        {t.bookings.some((b) => b.status === 'PENDING') && Number(t.depositDue) > 0 && (
+          <span className="text-sm text-slate-600" data-testid="deposit-hint">
+            50% deposit still to record: <strong>{peso(t.depositDue)}</strong>. Tours are confirmed once their deposit is in.
+          </span>
+        )}
       </div>
 
       {needs.length > 0 && (
@@ -162,7 +171,7 @@ export default function TripDetailPage() {
                     {b.meetingPlace && <p className="text-sm text-slate-500">Pick-up location: {b.meetingPlace}</p>}
                     <p className="mt-1.5 flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-slate-500">{b.referenceNo}</span>
-                      <StatusBadge status={b.status} />
+                      <StatusBadge status={statusKey(b)} />
                       <StatusBadge status={b.paymentStatus} kind="payment" />
                     </p>
                   </div>
@@ -186,6 +195,10 @@ export default function TripDetailPage() {
               <div className="flex justify-between">
                 <dt className="text-slate-500">Total</dt>
                 <dd className="font-medium tabular-nums">{peso(t.totalAmount)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-slate-500">50% deposit</dt>
+                <dd className="font-medium tabular-nums">{peso(t.depositAmount)}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-500">Paid</dt>
@@ -249,7 +262,7 @@ export default function TripDetailPage() {
 
       {paying && (
         <PaymentDialog
-          booking={{ referenceNo: t.referenceNo, totalAmount: t.balance, amountPaid: '0' }}
+          booking={{ referenceNo: t.referenceNo, totalAmount: t.balance, amountPaid: '0', depositDue: t.depositDue }}
           endpoint={`/admin/trips/${t.id}/payments`}
           onClose={() => setPaying(false)}
           onDone={done}

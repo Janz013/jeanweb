@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { request, app, prisma, ADMIN, loginAs, newSchedule, captureEmails, flush } = require('./helpers');
+const { request, app, prisma, ADMIN, loginAs, newSchedule, captureEmails, flush, payTripDeposit } = require('./helpers');
 
 const key = () => crypto.randomUUID();
 const contact = { name: 'Lito Ramos', email: 'lito@example.com', phone: '09172223333' };
@@ -149,9 +149,37 @@ describe('Trips: several tours in one checkout', () => {
       expect((await request(app).get(`/api/admin/trips/${id}`)).status).toBe(401);
     });
 
+    test('accept all asks for the 50% deposit of every tour; confirm waits for it', async () => {
+      const { id, trip } = await cart();
+      expect((await admin.get(`/api/admin/trips/${id}`)).body.data).toMatchObject({ depositAmount: '4000.00', depositDue: '4000.00', accepted: false });
+      const early = await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'CONFIRMED' });
+      expect(early.status).toBe(409);
+      expect(early.body.message).toMatch(/50% deposit/);
+      const mail = captureEmails();
+      try {
+        const res = await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'ACCEPTED' });
+        expect(res.status).toBe(200);
+        expect(res.body.data).toMatchObject({ status: 'PENDING', accepted: true });
+        await flush();
+        const toGuest = mail.sent.filter((m) => m.to === 'lito@example.com');
+        expect(toGuest.map((m) => m.subject)).toEqual([`Reservation accepted (${trip.referenceNo})`]);
+        expect(toGuest[0].html).toContain('₱4,000');
+      } finally {
+        mail.restore();
+      }
+      expect((await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'ACCEPTED' })).status).toBe(409);
+      // Deposit for the first tour only: only that one can be confirmed.
+      const pay = (amount) => admin.post(`/api/admin/trips/${id}/payments`).send({ amount, method: 'GCASH', paymentDate: new Date().toISOString().slice(0, 10) });
+      await pay('2500.00');
+      const one = await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'CONFIRMED' });
+      expect(one.body.message).toBe('1 tour(s) confirmed; 1 left as they were');
+      expect(one.body.data.bookings.map((x) => x.status)).toEqual(['CONFIRMED', 'PENDING']);
+    });
+
     test('confirm all: every tour confirmed, one email; reject needs a reason', async () => {
       const { id, trip } = await cart();
       expect((await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'REJECTED' })).status).toBe(422);
+      await payTripDeposit(id);
       const mail = captureEmails();
       try {
         const res = await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'CONFIRMED' });
@@ -180,9 +208,8 @@ describe('Trips: several tours in one checkout', () => {
       expect(await seats(b.id)).toBe(0);
     });
 
-    test('one payment is split over the tours, earliest first, and never more than the balance', async () => {
+    test('one payment is split over the tours: deposits first, then earliest first, never more than the balance', async () => {
       const { id, trip } = await cart();
-      await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'CONFIRMED' });
       const pay = (amount) => admin.post(`/api/admin/trips/${id}/payments`).send({ amount, method: 'GCASH', paymentDate: new Date().toISOString().slice(0, 10), transactionReference: 'GC-1' });
       const over = await pay('8000.01');
       expect(over.status).toBe(422);
@@ -194,8 +221,9 @@ describe('Trips: several tours in one checkout', () => {
         expect(res.status).toBe(201);
         expect(res.body.data).toMatchObject({ amountPaid: '6000.00', balance: '2000.00', paymentStatus: 'PARTIALLY_PAID' });
         const [first, second] = res.body.data.bookings;
-        expect(first).toMatchObject({ referenceNo: `${trip.referenceNo}-1`, amountPaid: '5000.00', paymentStatus: 'PAID' });
-        expect(second).toMatchObject({ amountPaid: '1000.00', paymentStatus: 'PARTIALLY_PAID' });
+        // Deposits ₱2,500 + ₱1,500 first, then ₱2,000 more on the earliest tour.
+        expect(first).toMatchObject({ referenceNo: `${trip.referenceNo}-1`, amountPaid: '4500.00', paymentStatus: 'PARTIALLY_PAID' });
+        expect(second).toMatchObject({ amountPaid: '1500.00', paymentStatus: 'PARTIALLY_PAID', depositDue: '0.00' });
         expect(second.payments[0].notes).toBe(`Part of one ₱6000.00 payment for ${trip.referenceNo}`);
         await flush();
         expect(mail.sent.filter((m) => m.to === 'lito@example.com').map((m) => m.subject)).toEqual([`Payment recorded (${trip.referenceNo})`]);

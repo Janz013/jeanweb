@@ -15,10 +15,11 @@ const when = (iso) => new Date(iso).toLocaleString('en-PH', { dateStyle: 'medium
  */
 export default function PaymentClaim({ booking, token, onChanged }) {
   const [open, setOpen] = useState(false)
-  const balance = Number(booking.balance)
+  // Paid online: the 50% deposit, once we accepted the reservation. The rest is paid in person.
+  const balance = Number(booking.depositDue ?? 0)
   const { register, handleSubmit, setError, reset, formState } = useForm({ defaultValues: { reference: '', amount: '', note: '' } })
   const e = formState.errors
-  if (!['PENDING', 'CONFIRMED'].includes(booking.status) || !(balance > 0)) return null
+  if (booking.status !== 'PENDING' || !booking.acceptedAt || !(balance > 0)) return null
   const claim = booking.paymentClaim
 
   const submit = async (v) => {
@@ -68,7 +69,7 @@ export default function PaymentClaim({ booking, token, onChanged }) {
           <Field label="Payment reference or transaction number" htmlFor="pc-ref" error={e.reference?.message} hint="From your Wise, GCash, Maya or bank receipt.">
             <input id="pc-ref" autoFocus className={inputCls(e.reference)} {...register('reference', { required: 'Enter the reference of your payment', maxLength: { value: 120, message: 'Use 120 characters or fewer' } })} />
           </Field>
-          <Field label="Amount paid (₱)" htmlFor="pc-amount" optional error={e.amount?.message} hint={`Balance: ${peso(balance)}`}>
+          <Field label="Amount paid (₱)" htmlFor="pc-amount" optional error={e.amount?.message} hint={`Deposit: ${peso(balance)}`}>
             <input id="pc-amount" type="number" min="1" step="0.01" inputMode="decimal" className={inputCls(e.amount)} {...register('amount', { min: { value: 0.01, message: 'Enter the amount you paid' }, max: { value: balance, message: `At most ${peso(balance)}` } })} />
           </Field>
           <Field label="Note" htmlFor="pc-note" optional error={e.note?.message}>

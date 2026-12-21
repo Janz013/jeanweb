@@ -57,7 +57,7 @@ describe('Erasing a customer’s personal details', () => {
     const email = `${unique('erase')}@example.com`;
     const sch = await newSchedule();
     const { booking, guestAccessToken } = await book(sch, email);
-    await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' });
+    await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'ACCEPTED' });
     await admin.post(`/api/admin/bookings/${booking.id}/payments`).send({ type: 'PAYMENT', amount: 500, method: 'CASH', paymentDate: new Date().toISOString().slice(0, 10) });
     await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CANCELLED', remarks: 'Customer asked' });
     await request(app).post('/api/inquiries').send({ name: 'Maria Privacy', email, phone: '09171234567', subject: 'Question', message: 'Do you go to Coron?' });

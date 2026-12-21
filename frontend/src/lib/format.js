@@ -10,6 +10,11 @@ export function peso(value) {
   return (Number.isInteger(n) ? pesoWhole : pesoCents).format(n)
 }
 
+/** "1 reservation", "3 reservations". `many` defaults to `one` + "s". */
+export function plural(n, one, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`
+}
+
 /** "2026-12-16" → Date at local midnight (avoids the UTC off-by-one of new Date("YYYY-MM-DD")). */
 export function parseYmd(ymd) {
   if (!ymd) return null

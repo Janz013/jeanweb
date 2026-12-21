@@ -36,17 +36,17 @@ describe('Wise payment link', () => {
     expect((await request(app).get('/api/settings/public')).body.data.payment_instructions.options[1].paymentLink).toBe(WISE);
   });
 
-  test('the confirmation email carries a Pay with Wise button for the balance', async () => {
+  test('the accepted email carries a Pay with Wise button for the 50% deposit', async () => {
     await setWise({ paymentLink: WISE, prefillAmount: true });
     const sch = await newSchedule({ price: '2500.00' });
     const booking = await book(sch, 2, 'anna.wise@example.com');
     const mail = captureEmails();
     try {
-      expect((await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' })).status).toBe(200);
+      expect((await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'ACCEPTED' })).status).toBe(200);
       await flush();
-      const msg = mail.sent.find((m) => m.to === 'anna.wise@example.com' && /confirmed/i.test(m.subject));
+      const msg = mail.sent.find((m) => m.to === 'anna.wise@example.com' && /accepted/i.test(m.subject));
       expect(msg.html).toContain('Pay with Wise');
-      expect(msg.html).toContain(`${WISE}?amount=5000.00&amp;currency=PHP&amp;description=${booking.referenceNo}`);
+      expect(msg.html).toContain(`${WISE}?amount=2500.00&amp;currency=PHP&amp;description=${booking.referenceNo}`);
     } finally {
       mail.restore();
     }
@@ -61,13 +61,13 @@ describe('Wise payment link', () => {
     const mail = captureEmails();
     try {
       await setWise({ paymentLink: null });
-      await admin.patch(`/api/admin/bookings/${a.id}/status`).send({ status: 'CONFIRMED' });
+      await admin.patch(`/api/admin/bookings/${a.id}/status`).send({ status: 'ACCEPTED' });
       await flush();
       await setWise({ paymentLink: WISE, prefillAmount: false });
-      await admin.patch(`/api/admin/bookings/${b.id}/status`).send({ status: 'CONFIRMED' });
+      await admin.patch(`/api/admin/bookings/${b.id}/status`).send({ status: 'ACCEPTED' });
       await flush();
-      expect(mail.sent.find((m) => m.to === 'anna.nolink@example.com' && /confirmed/i.test(m.subject)).html).not.toContain('Pay with Wise');
-      expect(mail.sent.find((m) => m.to === 'anna.noamount@example.com' && /confirmed/i.test(m.subject)).html).toContain(`${WISE}?description=${b.referenceNo}`);
+      expect(mail.sent.find((m) => m.to === 'anna.nolink@example.com' && /accepted/i.test(m.subject)).html).not.toContain('Pay with Wise');
+      expect(mail.sent.find((m) => m.to === 'anna.noamount@example.com' && /accepted/i.test(m.subject)).html).toContain(`${WISE}?description=${b.referenceNo}`);
     } finally {
       mail.restore();
     }
@@ -76,7 +76,7 @@ describe('Wise payment link', () => {
   test('staff record a Wise payment; the revenue report has a Wise column', async () => {
     const sch = await newSchedule({ price: '2500.00' });
     const booking = await book(sch, 1, 'anna.paid@example.com');
-    await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' });
+    await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'ACCEPTED' });
     const pay = await admin.post(`/api/admin/bookings/${booking.id}/payments`).send({ amount: '2500.00', method: 'WISE', paymentDate: ymdOf(today()), transactionReference: 'WISE-TRANSFER-123' });
     expect(pay.status).toBe(201);
     const rep = await admin.get('/api/admin/reports/revenue');
@@ -116,15 +116,15 @@ describe('GCash QR code and bank details', () => {
     expect((await request(app).get('/api/settings/public')).body.data.payment_instructions.options[0]).toMatchObject({ logoUrl: LOGO });
   });
 
-  test('the confirmation email lists the GCash and bank details', async () => {
+  test('the accepted email lists the GCash and bank details', async () => {
     await admin.put('/api/admin/settings/payment_instructions').send({ options: LOCAL });
     const sch = await newSchedule({ price: '1500.00' });
     const booking = await book(sch, 1, 'anna.gcash@example.com');
     const mail = captureEmails();
     try {
-      await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' });
+      await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'ACCEPTED' });
       await flush();
-      const html = mail.sent.find((m) => m.to === 'anna.gcash@example.com' && /confirmed/i.test(m.subject)).html;
+      const html = mail.sent.find((m) => m.to === 'anna.gcash@example.com' && /accepted/i.test(m.subject)).html;
       expect(html).toContain('Ways to pay');
       expect(html).toContain('0917 123 4567');
       expect(html).toContain('1234-5678-90');

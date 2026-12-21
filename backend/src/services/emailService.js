@@ -7,6 +7,7 @@ const env = require('../config/env');
 const prisma = require('../config/prisma');
 const { ymdOf } = require('../utils/dates');
 const { wiseOption, wisePayUrl } = require('../utils/wiseLink');
+const { depositOf, depositDue } = require('../utils/deposit');
 
 const BRAND = { navy: '#0e3d5c', sea: '#38bdf8' };
 const FALLBACK_COMPANY = { name: 'On-It Palawan Travel and Tours Services', email: null, phone: null };
@@ -29,6 +30,7 @@ const formatDate = (d) => {
 
 const STATUS_LABEL = {
   PENDING: 'Pending review',
+  ACCEPTED: 'Accepted',
   CONFIRMED: 'Confirmed',
   REJECTED: 'Not accepted',
   CANCELLED: 'Cancelled',
@@ -220,8 +222,9 @@ function bookingReceived(b, { guestToken } = {}) {
     <p style="margin:0">Thank you for choosing us! We have received your reservation, and our team is reviewing it now.</p>
     ${bookingSummary(b)}
     ${steps([
-      'Our team checks the details and emails you as soon as your reservation is <strong>confirmed</strong>.',
-      'After confirmation, you pay us directly. You will find the payment options on your reservation page. Nothing is charged online.',
+      'Our team checks your date and emails you as soon as your reservation is <strong>accepted</strong>.',
+      `Then you pay a <strong>50% deposit (${esc(peso(depositOf(b.totalAmount)))})</strong> to confirm it. The payment options are on your reservation page. Nothing is charged on this website.`,
+      'The other half is paid in person on the tour day.',
       `On the day of the tour, please be ready${b.meetingPlace ? ` at <strong>${esc(b.meetingPlace)}</strong>` : ''}${formatTime(b.schedule?.departureTime) ? ` from ${esc(formatTime(b.schedule.departureTime))}` : ''}.${b.meetingPlace ? '' : ' You can add your hotel or pick-up location on your reservation page.'}`,
     ])}
     ${button(link, 'View your reservation')}
@@ -255,13 +258,26 @@ function payOptionsBlock(options) {
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e2e8f0;border-radius:10px;border-collapse:separate">${rows.join('')}</table>`;
 }
 
+/** The half not paid as deposit: paid in person on the tour day. */
+const inPersonLine = (balance) =>
+  balance > 0 ? `<p style="margin-top:16px">Remaining balance: <strong>${esc(peso(balance))}</strong>, to be paid in person on the tour day.</p>` : '';
+
 /**
- * How to pay a confirmed booking with a balance: the agency's GCash / bank details and QR codes,
- * and a "Pay with Wise" button when a Wise link is set up.
+ * What to pay now. Accepted (still pending): the 50% deposit, with the agency's GCash / bank details
+ * and QR codes and a "Pay with Wise" button when a Wise link is set up. Confirmed: the rest is paid in
+ * person on the tour day.
  */
 async function payBlock(b) {
-  const balance = Number(b.totalAmount) - Number(b.amountPaid ?? 0);
-  if (b.status !== 'CONFIRMED' || !(balance > 0)) return '';
+  if (b.status === 'CONFIRMED') return inPersonLine(Number(b.totalAmount) - Number(b.amountPaid ?? 0));
+  if (b.status !== 'PENDING' || !b.acceptedAt) return '';
+  return depositBlock(b.referenceNo, Number(depositDue(b)));
+}
+
+async function depositBlock(referenceNo, due) {
+  if (!(due > 0)) return '';
+  const b = { referenceNo };
+  const balance = due;
+  const amountLine = `<p style="margin-top:16px">50% deposit to pay now: <strong>${esc(peso(balance))}</strong>. Please write your reference <strong>${esc(b.referenceNo)}</strong> in the payment message, then tap <strong>I’ve paid</strong> on your reservation page.</p>`;
   const row = await prisma.websiteSetting.findUnique({ where: { key: 'payment_instructions' } });
   const options = Array.isArray(row?.value?.options) ? row.value.options : [];
   const wise = wiseOption(row?.value);
@@ -270,21 +286,22 @@ async function payBlock(b) {
     ? `<p style="margin-top:16px">You can also pay securely online through Wise, from any country. Your reference <strong>${esc(b.referenceNo)}</strong> is filled in for you.</p>
     ${button(wisePayUrl(wise.paymentLink, { amount: balance, reference: b.referenceNo, prefillAmount: wise.prefillAmount !== false }), 'Pay with Wise')}`
     : '';
-  if (!local && !wiseHtml) return '';
   return `
-    <p style="margin-top:16px">Balance to pay: <strong>${esc(peso(balance))}</strong>. Please write your reference <strong>${esc(b.referenceNo)}</strong> in the payment message, then tap <strong>I’ve paid</strong> on your reservation page.</p>
+    ${amountLine}
     ${local}
     ${wiseHtml}`;
 }
 
 /** To the customer whenever the booking status changes. */
-function bookingStatusChanged(b, { remarks } = {}) {
+function bookingStatusChanged(b, { remarks, accepted = false } = {}) {
+  const key = accepted ? 'ACCEPTED' : b.status;
   const intro = {
-    CONFIRMED: 'Good news! Your reservation is <strong>confirmed</strong>. Please settle your payment directly with us before the tour.',
+    ACCEPTED: 'Good news! Your date is available and we have <strong>accepted</strong> your reservation. To confirm it, please pay the <strong>50% deposit</strong> shown below. The other half is paid in person on the tour day.',
+    CONFIRMED: 'Good news! We received your deposit and your reservation is <strong>confirmed</strong>.',
     REJECTED: 'We are sorry, but we are unable to accept your reservation.',
     CANCELLED: 'Your reservation has been <strong>cancelled</strong>.',
     COMPLETED: 'Thank you for travelling with us! We hope you enjoyed the tour. We would love to hear your feedback.',
-  }[b.status] ?? `Your reservation status is now ${esc(b.status)}.`;
+  }[key] ?? `Your reservation status is now ${esc(b.status)}.`;
   const link = `${env.CLIENT_URL}/bookings/track`;
   const compose = async () => `
     <p style="margin:0 0 12px">Hi ${esc(b.contactName)},</p>
@@ -295,7 +312,7 @@ function bookingStatusChanged(b, { remarks } = {}) {
     ${button(link, 'Check your reservation')}
     ${note('Open it with the private link from your first email, or enter your reference number and email on that page to get a new link.')}`;
   return dispatch(
-    compose().then((body) => send(b.contactEmail, `Reservation ${STATUS_LABEL[b.status]?.toLowerCase() ?? 'updated'} (${b.referenceNo})`, `Reservation ${STATUS_LABEL[b.status]?.toLowerCase() ?? 'update'}`, body, { preheader: `${b.tourPackage?.title ?? 'Your tour'} on ${formatDate(b.travelDate)}` })),
+    compose().then((body) => send(b.contactEmail, `Reservation ${STATUS_LABEL[key]?.toLowerCase() ?? 'updated'} (${b.referenceNo})`, `Reservation ${STATUS_LABEL[key]?.toLowerCase() ?? 'update'}`, body, { preheader: `${b.tourPackage?.title ?? 'Your tour'} on ${formatDate(b.travelDate)}` })),
     'bookingStatusChanged'
   );
 }
@@ -352,7 +369,11 @@ function tripReceived(t, { guestToken } = {}) {
     <p>Hi ${esc(t.contactName)},</p>
     <p>Thank you! We received your reservation <strong>${esc(t.referenceNo)}</strong> for ${t.bookings.length} tours. Our team reviews it and emails you once it is confirmed.</p>
     ${tripSummary(t)}
-    ${steps(['Our team reviews your reservation and emails you once it is <strong>confirmed</strong>.', 'After confirmation, you pay us directly. Nothing is charged online.'])}
+    ${steps([
+      'Our team checks your dates and emails you once your reservation is <strong>accepted</strong>.',
+      `Then you pay a <strong>50% deposit (${esc(peso(t.bookings.reduce((sum, b) => sum + Number(depositOf(b.totalAmount)), 0)))})</strong> to confirm it. Nothing is charged on this website.`,
+      'The other half is paid in person on the tour day.',
+    ])}
     ${button(tripUrl(t.referenceNo, guestToken), 'View your reservation')}
     ${note('This button is your private link to your reservation. Please keep this email and do not share the link.')}`;
   return dispatch(send(t.contactEmail, `Reservation received (${t.referenceNo})`, 'Reservation received', body, { preheader: `${t.bookings.length} tours · ${peso(tripTotal(t))}` }), 'tripReceived');
@@ -364,20 +385,22 @@ function tripReceived(t, { guestToken } = {}) {
  */
 function tripStatusChanged(t, { status, remarks, changed }) {
   const intro = {
-    CONFIRMED: 'Good news! Your reservation is <strong>confirmed</strong>. Please settle your payment directly with us before the tour.',
+    ACCEPTED: 'Good news! Your dates are available and we have <strong>accepted</strong> your reservation. To confirm it, please pay the <strong>50% deposit</strong> shown below. The other half is paid in person on the tour day.',
+    CONFIRMED: 'Good news! We received your deposit and your reservation is <strong>confirmed</strong>.',
     REJECTED: 'We are sorry, but we are unable to accept your reservation.',
     CANCELLED: 'Your reservation has been <strong>cancelled</strong>.',
     COMPLETED: 'Thank you for travelling with us! We hope you enjoyed it. We would love to hear your feedback.',
   }[status];
   const some = changed.length < t.bookings.length ? `<p style="margin:12px 0 0">This applies to: ${changed.map((b) => `<strong>${esc(b.tourPackage?.title)}</strong>`).join(', ')}.</p>` : '';
   const balance = t.bookings.filter((b) => b.status === 'CONFIRMED').reduce((sum, b) => sum + Math.max(0, Number(b.totalAmount) - Number(b.amountPaid ?? 0)), 0);
+  const deposit = t.bookings.filter((b) => b.status === 'PENDING' && b.acceptedAt).reduce((sum, b) => sum + Number(depositDue(b)), 0);
   const compose = async () => `
     <p style="margin:0 0 12px">Hi ${esc(t.contactName)},</p>
     <p style="margin:0">${intro}</p>
     ${some}
     ${remarks ? `<p><strong>Note from our team:</strong> ${esc(remarks)}</p>` : ''}
     ${tripSummary(t)}
-    ${status === 'CONFIRMED' ? await payBlock({ referenceNo: t.referenceNo, status: 'CONFIRMED', totalAmount: balance, amountPaid: 0 }) : ''}
+    ${status === 'CONFIRMED' ? inPersonLine(balance) : status === 'ACCEPTED' ? await depositBlock(t.referenceNo, deposit) : ''}
     ${button(trackPage(), 'Check your reservation')}
     ${openNote()}`;
   const word = STATUS_LABEL[status]?.toLowerCase() ?? 'updated';
@@ -465,25 +488,25 @@ function tripReminder(b) {
     ${steps([
       `${pickup ? `<strong>${esc(pickup)}</strong>` : 'Be ready early'}${b.meetingPlace ? ` at <strong>${esc(b.meetingPlace)}</strong>` : b.tourPackage?.meetingPoint ? ` at <strong>${esc(b.tourPackage.meetingPoint)}</strong>` : ''}. Please be ready 10 minutes early.`,
       'Bring a valid ID, cash for personal expenses, sunscreen and water.',
-      Number(b.totalAmount) - Number(b.amountPaid ?? 0) > 0 ? `Please settle your remaining balance of <strong>${esc(peso(Number(b.totalAmount) - Number(b.amountPaid ?? 0)))}</strong> before the tour.` : 'Your reservation is fully paid. Enjoy!',
+      Number(b.totalAmount) - Number(b.amountPaid ?? 0) > 0 ? `Please bring your remaining balance of <strong>${esc(peso(Number(b.totalAmount) - Number(b.amountPaid ?? 0)))}</strong>: it is paid in person on the tour day.` : 'Your reservation is fully paid. Enjoy!',
     ])}
     ${button(trackPage(), 'View your reservation')}
     ${openNote()}`;
   return dispatch(send(b.contactEmail, `Your tour is tomorrow (${b.referenceNo})`, 'See you tomorrow!', body, { preheader: `${b.tourPackage?.title ?? 'Your tour'}: ${pickupLine(b) || 'tomorrow'}` }), 'tripReminder');
 }
 
-/** A few days before the tour, while a balance is unpaid. */
+/** A few days before the tour, while an accepted reservation still waits for its 50% deposit. */
 function paymentReminder(b) {
-  const balance = Number(b.totalAmount) - Number(b.amountPaid ?? 0);
+  const balance = Number(depositDue(b));
   const compose = async () => `
     <p style="margin:0 0 12px">Hi ${esc(b.contactName)},</p>
-    <p style="margin:0">Your tour on <strong>${esc(formatDate(b.travelDate))}</strong> is coming up. A balance of <strong>${esc(peso(balance))}</strong> is still open on your reservation.</p>
+    <p style="margin:0">Your tour on <strong>${esc(formatDate(b.travelDate))}</strong> is coming up. Your reservation is confirmed once we receive the <strong>50% deposit of ${esc(peso(balance))}</strong>.</p>
     ${bookingSummary(b)}
     ${await payBlock(b)}
     <p style="margin-top:16px">Already paid? Tap <strong>I’ve paid</strong> on your reservation page and enter your payment reference, so our team can match it quickly.</p>
     ${button(trackPage(), 'View your reservation')}
     ${openNote()}`;
-  return dispatch(compose().then((body) => send(b.contactEmail, `Payment reminder (${b.referenceNo})`, 'A friendly payment reminder', body, { preheader: `${peso(balance)} still open for ${b.tourPackage?.title ?? 'your tour'}` })), 'paymentReminder');
+  return dispatch(compose().then((body) => send(b.contactEmail, `Payment reminder (${b.referenceNo})`, 'A friendly payment reminder', body, { preheader: `${peso(balance)} deposit to confirm ${b.tourPackage?.title ?? 'your tour'}` })), 'paymentReminder');
 }
 
 /** Staff kept the reservation after a cancellation request. */

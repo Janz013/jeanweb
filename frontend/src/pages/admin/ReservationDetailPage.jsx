@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { CalendarDays, Check, Flag, Mail, MapPin, Pencil, Phone, Plus, Printer, Undo2, Users, X as XIcon, Ban } from 'lucide-react'
+import { CalendarDays, Check, CheckCheck, Flag, Mail, MapPin, Pencil, Phone, Plus, Printer, Undo2, Users, X as XIcon, Ban } from 'lucide-react'
 import api from '../../lib/api'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
@@ -16,7 +16,7 @@ import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
 import { ErrorState, Loading } from '../../components/ui/States'
 import AdminNotFound from './AdminNotFound'
-import { BOOKING_STATUS, GUEST_TYPES, PAYMENT_METHOD } from '../../lib/bookingStatus'
+import { GUEST_TYPES, PAYMENT_METHOD, historyLabel, statusKey } from '../../lib/bookingStatus'
 import { formatDate, formatLongDate, formatTime, peso } from '../../lib/format'
 import { tourTypeLabel } from '../../lib/tourType'
 import { todayYmd } from '../../lib/dates'
@@ -24,7 +24,8 @@ import { applyServerErrors } from '../../lib/formErrors'
 
 /** What staff can do next from each status (mirrors the API's rules; the API decides). */
 const ACTIONS = {
-  CONFIRMED: { label: 'Confirm', icon: Check, variant: 'sea', help: 'The traveler is emailed that the reservation is confirmed, with how to pay.', remarks: 'Note to the traveler', requireRemarks: false },
+  ACCEPTED: { label: 'Accept', icon: Check, variant: 'sea', help: 'The date works. The traveler is emailed to pay the 50% deposit, with how to pay. Confirm the reservation once the deposit is recorded.', remarks: 'Note to the traveler', requireRemarks: false },
+  CONFIRMED: { label: 'Confirm', icon: CheckCheck, variant: 'sea', help: 'The 50% deposit is recorded. The traveler is emailed that the reservation is confirmed and that the rest is paid in person on the tour day.', remarks: 'Note to the traveler', requireRemarks: false },
   REJECTED: { label: 'Reject', icon: XIcon, variant: 'danger', help: 'The seats are released and the traveler is emailed the reason.', remarks: 'Reason (sent to the traveler)', requireRemarks: true },
   CANCELLED: { label: 'Cancel reservation', icon: Ban, variant: 'danger', help: 'The seats are released and the traveler is emailed. Record any refund on the payments panel.', remarks: 'Reason (sent to the traveler)', requireRemarks: false },
   COMPLETED: { label: 'Mark completed', icon: Flag, variant: 'primary', help: 'Use after the tour has taken place. The traveler can then leave a review.', remarks: 'Remarks', requireRemarks: false },
@@ -113,7 +114,10 @@ export default function ReservationDetailPage() {
   if (!b) return null
 
   const today = todayYmd()
-  const actions = (NEXT[b.status] ?? []).filter((to) => !(to === 'COMPLETED' && b.travelDate > today) && !(to === 'CONFIRMED' && b.travelDate < today))
+  const actions = [...(b.status === 'PENDING' && !b.acceptedAt ? ['ACCEPTED'] : []), ...(NEXT[b.status] ?? [])].filter((to) => !(to === 'COMPLETED' && b.travelDate > today) && !(to === 'CONFIRMED' && b.travelDate < today))
+  // Confirming needs the 50% deposit recorded first.
+  const depositDue = Number(b.depositDue ?? 0)
+  const waitingDeposit = b.status === 'PENDING' && depositDue > 0
   const completeLater = b.status === 'CONFIRMED' && b.travelDate > today
   const canPay = !['REJECTED', 'CANCELLED'].includes(b.status) && Number(b.balance) > 0
   const canRefund = Number(b.amountPaid) > 0
@@ -141,8 +145,9 @@ export default function ReservationDetailPage() {
           <>
             {actions.map((to) => {
               const a = ACTIONS[to]
+              const blocked = to === 'CONFIRMED' && waitingDeposit
               return (
-                <Btn key={to} variant={a.variant} onClick={() => setDialog(to)}>
+                <Btn key={to} variant={a.variant} onClick={() => setDialog(to)} disabled={blocked} title={blocked ? `Record the 50% deposit first (${peso(depositDue)} more)` : undefined}>
                   <a.icon size={16} aria-hidden /> {a.label}
                 </Btn>
               )
@@ -154,8 +159,13 @@ export default function ReservationDetailPage() {
         }
       />
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <StatusBadge status={b.status} />
+        <StatusBadge status={statusKey(b)} />
         <StatusBadge status={b.paymentStatus} kind="payment" />
+        {waitingDeposit && (
+          <span className="text-sm text-slate-600" data-testid="deposit-hint">
+            {b.acceptedAt ? 'Waiting for the 50% deposit' : 'Needs a 50% deposit'}: <strong>{peso(depositDue)}</strong> more before it can be confirmed.
+          </span>
+        )}
         {completeLater && <span className="text-xs text-slate-500">Can be marked completed from {formatDate(b.travelDate)}.</span>}
         {b.cancellationReason && <span className="text-sm text-slate-600">Reason: {b.cancellationReason}</span>}
         {b.trip && (
@@ -263,7 +273,7 @@ export default function ReservationDetailPage() {
               {b.statusHistory?.map((h, i) => (
                 <li key={i} className="text-sm">
                   <p className="font-medium text-slate-800">
-                    {BOOKING_STATUS[h.toStatus]?.label ?? h.toStatus}
+                    {historyLabel(h)}
                     <span className="font-normal text-slate-500"> · {h.changedBy ? h.changedBy.name : h.fromStatus ? 'by the traveler' : 'submitted online'}</span>
                   </p>
                   <p className="text-xs text-slate-500">{new Date(h.createdAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })}</p>
@@ -282,6 +292,10 @@ export default function ReservationDetailPage() {
                 <dd className="font-medium tabular-nums">{peso(b.totalAmount)}</dd>
               </div>
               <div className="flex justify-between">
+                <dt className="text-slate-500">50% deposit</dt>
+                <dd className="font-medium tabular-nums">{peso(b.depositAmount)}</dd>
+              </div>
+              <div className="flex justify-between">
                 <dt className="text-slate-500">Paid</dt>
                 <dd className="font-medium tabular-nums text-sea-700">{peso(b.amountPaid)}</dd>
               </div>
@@ -289,6 +303,7 @@ export default function ReservationDetailPage() {
                 <dt className="font-semibold">Balance</dt>
                 <dd className="font-display text-xl font-bold tabular-nums text-brand-700">{peso(b.balance)}</dd>
               </div>
+              {Number(b.balance) > 0 && depositDue === 0 && b.status === 'CONFIRMED' && <p className="text-xs text-slate-500">Collected in person on the tour day.</p>}
             </dl>
             {b.payments?.length > 0 ? (
               <ul className="mt-4 divide-y divide-slate-100 text-sm">

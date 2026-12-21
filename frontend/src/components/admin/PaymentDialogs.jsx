@@ -28,10 +28,13 @@ export function PaymentDialog({ booking, type = 'PAYMENT', payment, prefill, end
   // Largest amount the API will accept (when editing, this row's own amount is freed up first).
   const own = editing && !payment.isVoided ? Number(payment.amount) : 0
   const max = refund ? received + (editing ? own : 0) : Number(booking.totalAmount) - received + (editing ? own : 0)
+  // A new payment starts at the 50% deposit still due (the rest is usually paid in person on the tour day).
+  const depositDue = Number(booking.depositDue ?? 0)
+  const suggested = !refund && depositDue > 0 ? Math.min(depositDue, max) : max
   const { register, handleSubmit, setError, formState } = useForm({
     defaultValues: editing
       ? { amount: payment.amount, method: payment.method, paymentDate: payment.paymentDate, transactionReference: payment.transactionReference ?? '', notes: payment.notes ?? '' }
-      : { amount: max > 0 ? max.toFixed(2) : '', method: '', paymentDate: today, transactionReference: '', notes: '', ...prefill },
+      : { amount: suggested > 0 ? suggested.toFixed(2) : '', method: '', paymentDate: today, transactionReference: '', notes: '', ...prefill },
   })
   const { errors, isSubmitting } = formState
 
@@ -66,7 +69,7 @@ export function PaymentDialog({ booking, type = 'PAYMENT', payment, prefill, end
         <p className="text-sm text-slate-600">
           {refund
             ? `Record money given back to the traveler. Up to ${peso(Math.max(max, 0))} can be refunded.`
-            : `Record money the agency has already received (cash, GCash, Maya or bank). Balance due: ${peso(Math.max(max, 0))}.`}{' '}
+            : `Record money the agency has already received (cash, GCash, Maya or bank). Balance due: ${peso(Math.max(max, 0))}${depositDue > 0 ? `, of which the 50% deposit still needed: ${peso(depositDue)}` : ''}.`}{' '}
           The traveler is emailed a receipt.
         </p>
         <FormAlert>{errors.root?.message}</FormAlert>

@@ -329,7 +329,7 @@ export function BookingCard({ tour }) {
       {pickingDate && <TripDateDialog tour={tour} schedules={schedules} trip={trip} onAdd={addDate} onClose={() => setPickingDate(false)} />}
       <ul className="mt-4 space-y-1 border-t border-slate-100 pt-3 text-[13px] text-slate-600">
         <li className="flex items-start gap-2">
-          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-sea-600" aria-hidden /> Nothing to pay now: you pay after we confirm
+          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-sea-600" aria-hidden /> Nothing to pay now: a 50% deposit once we accept, the rest in person on the tour day
         </li>
         {tour.cancellationCutoffDays > 0 && (
           <li className="flex items-start gap-2">

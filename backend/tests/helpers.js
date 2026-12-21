@@ -75,4 +75,22 @@ function captureEmails() {
 /** Wait for fire-and-forget work (emails/notifications) to finish. */
 const flush = () => new Promise((r) => setTimeout(r, 150));
 
-module.exports = { request, app, prisma, ADMIN, unique, loginAs, createUser, newStaffUser, newStaff, seededPackage, newSchedule, travelers, bookingBody, captureEmails, flush, dateOnly, today, addDays, ymdOf };
+/** Records the 50% deposit straight in the database (a reservation needs it before it is confirmed). */
+async function payDeposit(bookingId) {
+  const { depositDue } = require('../src/utils/deposit');
+  const { recompute } = require('../src/services/paymentService');
+  const b = await prisma.booking.findUnique({ where: { id: bookingId } });
+  const due = depositDue(b);
+  if (due.lte(0)) return;
+  const user = await prisma.user.findFirstOrThrow({ where: { email: ADMIN.email } });
+  await prisma.manualPayment.create({ data: { bookingId, type: 'PAYMENT', amount: due, method: 'CASH', paymentDate: today(), recordedById: user.id } });
+  await prisma.$transaction((tx) => recompute(tx, bookingId));
+}
+
+/** The deposit for every tour of a cart reservation. */
+async function payTripDeposit(tripId) {
+  const rows = await prisma.booking.findMany({ where: { tripId }, select: { id: true } });
+  for (const r of rows) await payDeposit(r.id);
+}
+
+module.exports = { request, app, prisma, ADMIN, unique, loginAs, createUser, newStaffUser, newStaff, seededPackage, newSchedule, travelers, bookingBody, captureEmails, flush, dateOnly, today, addDays, ymdOf, payDeposit, payTripDeposit };

@@ -18,7 +18,7 @@ import usePageTitle from '../../hooks/usePageTitle'
 import { formatDate, formatLongDate, formatTime, peso } from '../../lib/format'
 import { packagePath, tourTypeLabel } from '../../lib/tourType'
 import { applyServerErrors } from '../../lib/formErrors'
-import { BOOKING_STATUS, GUEST_TYPES, PAYMENT_METHOD, cancellationInfo } from '../../lib/bookingStatus'
+import { GUEST_TYPES, PAYMENT_METHOD, cancellationInfo, historyLabel, statusInfo, statusKey } from '../../lib/bookingStatus'
 import { forgetToken, getToken, saveToken } from '../../lib/trackingToken'
 
 function Card({ title, children, className = '' }) {
@@ -285,8 +285,9 @@ export default function TrackReservationPage() {
     setState({ booking, error: null, loading: false })
     if (message) setNotice(message)
   }
-  const balance = Number(b.balance)
-  const showPayInfo = ['PENDING', 'CONFIRMED'].includes(b.status) && balance > 0
+  // Pay online only the 50% deposit, once staff accepted the reservation; the rest is paid in person.
+  const depositDue = Number(b.depositDue ?? 0)
+  const showPayInfo = b.status === 'PENDING' && Boolean(b.acceptedAt) && depositDue > 0
 
   return (
     <div className="bg-slate-50">
@@ -305,11 +306,11 @@ export default function TrackReservationPage() {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <StatusBadge status={b.status} />
+            <StatusBadge status={statusKey(b)} />
             <StatusBadge status={b.paymentStatus} kind="payment" />
           </div>
         </div>
-        <p className="mt-2 text-slate-600">{BOOKING_STATUS[b.status]?.help}</p>
+        <p className="mt-2 text-slate-600">{statusInfo(b)?.help}</p>
         {b.status === 'REJECTED' && b.cancellationReason && <p className="mt-1 text-sm text-slate-600">Reason: {b.cancellationReason}</p>}
         {notice && (
           <div className="mt-4">
@@ -385,7 +386,7 @@ export default function TrackReservationPage() {
                 <ol className="space-y-3 border-l-2 border-slate-200 pl-4">
                   {b.statusHistory.map((h, i) => (
                     <li key={i} className="text-sm">
-                      <p className="font-medium text-slate-800">{BOOKING_STATUS[h.toStatus]?.label ?? h.toStatus}</p>
+                      <p className="font-medium text-slate-800">{historyLabel(h)}</p>
                       <p className="text-xs text-slate-500">{new Date(h.createdAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })}</p>
                       {h.remarks && <p className="text-slate-600">{h.remarks}</p>}
                     </li>
@@ -407,6 +408,10 @@ export default function TrackReservationPage() {
                   <dd className="font-medium">{peso(b.totalAmount)}</dd>
                 </div>
                 <div className="flex justify-between">
+                  <dt className="text-slate-500">50% deposit</dt>
+                  <dd className="font-medium">{peso(b.depositAmount)}</dd>
+                </div>
+                <div className="flex justify-between">
                   <dt className="text-slate-500">Paid</dt>
                   <dd className="font-medium text-sea-700">{peso(b.amountPaid)}</dd>
                 </div>
@@ -417,6 +422,20 @@ export default function TrackReservationPage() {
                   </dd>
                 </div>
               </dl>
+              {['PENDING', 'CONFIRMED'].includes(b.status) && Number(b.balance) > 0 && (
+                <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700" data-testid="pay-plan">
+                  {b.status === 'PENDING' && depositDue > 0 ? (
+                    <>
+                      Deposit to confirm: <strong>{peso(b.depositDue)}</strong>
+                      {b.acceptedAt ? ', to pay now.' : ', to pay once we accept your reservation.'} The rest is paid in person on the tour day.
+                    </>
+                  ) : (
+                    <>
+                      {b.status === 'PENDING' ? 'Deposit received. ' : ''}Please pay the remaining <strong>{peso(b.balance)}</strong> in person on the tour day.
+                    </>
+                  )}
+                </p>
+              )}
               {b.payments?.length > 0 && (
                 <>
                   <h3 className="mt-5 text-sm font-semibold text-slate-500">Payments received</h3>

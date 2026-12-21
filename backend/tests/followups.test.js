@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { request, app, prisma, ADMIN, loginAs, newSchedule, bookingBody, captureEmails, flush } = require('./helpers');
+const { request, app, prisma, ADMIN, loginAs, newSchedule, bookingBody, captureEmails, flush, payDeposit } = require('./helpers');
 const reminders = require('../src/services/reminderService');
 
 let admin;
@@ -12,7 +12,12 @@ const book = async (sch, n = 2, extra = {}) => {
   if (res.status !== 201) throw new Error(JSON.stringify(res.body));
   return res.body.data;
 };
-const confirm = (id) => admin.patch(`/api/admin/bookings/${id}/status`).send({ status: 'CONFIRMED' });
+// Confirming needs the 50% deposit first.
+const confirm = async (id) => {
+  await payDeposit(id);
+  return admin.patch(`/api/admin/bookings/${id}/status`).send({ status: 'CONFIRMED' });
+};
+const accept = (id) => admin.patch(`/api/admin/bookings/${id}/status`).send({ status: 'ACCEPTED' });
 const track = (ref, token) => request(app).get(`/api/bookings/track/${ref}`).set('X-Booking-Token', token);
 
 describe('"I\'ve paid" (payment claim)', () => {
@@ -37,7 +42,7 @@ describe('"I\'ve paid" (payment claim)', () => {
     expect(list.body.data.map((b) => b.id)).toContain(booking.id);
     expect((await admin.get('/api/admin/stats')).body.data.attention.paymentClaims).toBeGreaterThan(0);
 
-    await confirm(booking.id);
+    // The customer can tell us about the deposit before the reservation is confirmed.
     const paid = await admin.post(`/api/admin/bookings/${booking.id}/payments`).send({ amount: 1000, method: 'WISE', paymentDate: new Date().toISOString().slice(0, 10), transactionReference: 'WISE-778' });
     expect(paid.status).toBe(201);
     expect((await track(booking.referenceNo, guestAccessToken)).body.data.paymentClaim).toBeNull();
@@ -192,13 +197,15 @@ describe('Reminder emails', () => {
     }
   });
 
-  test('payment reminder a few days before while unpaid; not when the customer said they paid', async () => {
+  test('deposit reminder a few days before while an accepted reservation waits for it; not when the customer said they paid', async () => {
     const sch = await newSchedule({ daysAhead: 2 });
     const unpaid = await book(sch, 1);
     const claimed = await book(sch, 1);
-    const pending = await book(sch, 1);
-    await confirm(unpaid.booking.id);
-    await confirm(claimed.booking.id);
+    const pending = await book(sch, 1); // not accepted yet: nothing to pay
+    const confirmed = await book(sch, 1); // deposit paid: the rest is paid in person
+    await accept(unpaid.booking.id);
+    await accept(claimed.booking.id);
+    await confirm(confirmed.booking.id);
     await request(app).post(`/api/bookings/track/${claimed.booking.referenceNo}/payment-claim`).set('X-Booking-Token', claimed.guestAccessToken).send({ reference: 'BANK-1' });
     const mail = captureEmails();
     try {
@@ -208,6 +215,8 @@ describe('Reminder emails', () => {
       expect(subjects).toContain(`Payment reminder (${unpaid.booking.referenceNo})`);
       expect(subjects).not.toContain(`Payment reminder (${claimed.booking.referenceNo})`);
       expect(subjects).not.toContain(`Payment reminder (${pending.booking.referenceNo})`);
+      expect(subjects).not.toContain(`Payment reminder (${confirmed.booking.referenceNo})`);
+      expect(mail.sent.find((m) => m.subject === `Payment reminder (${unpaid.booking.referenceNo})`).html).toMatch(/50% deposit/);
     } finally {
       mail.restore();
     }

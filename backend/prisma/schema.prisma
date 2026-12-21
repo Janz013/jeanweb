@@ -428,6 +428,8 @@ model Booking {
   personalDataErasedAt  DateTime?     @map("personal_data_erased_at")
   cancellationReason    String?       @map("cancellation_reason") @db.VarChar(500)
   cancelledAt           DateTime?     @map("cancelled_at")
+  /// Staff accepted the request; the customer can pay the 50% deposit. Still PENDING until confirmed.
+  acceptedAt            DateTime?     @map("accepted_at")
   confirmedAt           DateTime?     @map("confirmed_at")
   completedAt           DateTime?     @map("completed_at")
   createdAt             DateTime      @default(now()) @map("created_at")

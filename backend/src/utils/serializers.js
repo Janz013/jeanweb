@@ -3,6 +3,7 @@
  * (password/token hashes, admin notes, idempotency keys) can't leak by accident.
  */
 const { money } = require('./money');
+const { depositOf, depositDue } = require('./deposit');
 const { ymdOf } = require('./dates');
 
 const fullName = (u) => (u ? `${u.firstName} ${u.lastName}`.trim() : null);
@@ -206,6 +207,10 @@ function booking(b, { admin = false } = {}) {
     totalAmount: money(b.totalAmount),
     amountPaid: money(b.amountPaid),
     balance: outstanding === null ? null : money(Math.max(0, outstanding)),
+    // 50% before confirming; the rest is paid in person on the tour day.
+    depositAmount: b.totalAmount != null ? money(depositOf(b.totalAmount)) : null,
+    depositDue: b.totalAmount != null ? money(depositDue(b)) : null,
+    acceptedAt: b.acceptedAt ?? null,
     contactName: b.contactName,
     contactEmail: b.contactEmail,
     contactPhone: b.contactPhone,

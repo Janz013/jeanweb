@@ -81,7 +81,7 @@ function Summary({ tour, schedule, numTravelers, tourType }) {
           </span>
         </div>
         <p className="flex items-start gap-2 rounded-lg bg-sea-50 p-3 text-xs text-sea-900">
-          <ShieldCheck size={16} className="shrink-0" aria-hidden /> No payment on this website. We confirm your reservation first, then you pay us directly.
+          <ShieldCheck size={16} className="shrink-0" aria-hidden /> No payment on this website. Once we accept your reservation, you pay a 50% deposit ({peso(totalFor(tour, schedule, tourType, numTravelers) / 2)}) to confirm it. The rest is paid in person on the tour day.
         </p>
       </div>
     </aside>

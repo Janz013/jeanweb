@@ -78,10 +78,28 @@ describe('ReservationDetailPage', () => {
   }
   beforeEach(() => vi.clearAllMocks())
 
-  it('offers confirm / reject / cancel for a pending reservation and confirms it', async () => {
+  it('a new request: accept asks for the 50% deposit; confirm waits for it', async () => {
     const user = userEvent.setup()
-    api.patch.mockResolvedValue({ data: { success: true, data: adminBooking({ status: 'CONFIRMED' }), message: 'Reservation confirmed' } })
+    api.patch.mockResolvedValue({ data: { success: true, data: adminBooking({ acceptedAt: '2026-12-18T03:00:00.000Z' }), message: 'Reservation accepted: the customer was asked for the 50% deposit' } })
     open(adminBooking())
+    await screen.findByText('OIP-261216-AB12CD')
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled()
+    expect(screen.getByTestId('deposit-hint')).toHaveTextContent('Needs a 50% deposit: ₱2,500 more before it can be confirmed.')
+    await user.click(screen.getByRole('button', { name: 'Accept' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Accept' }))
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/admin/bookings/10/status', { status: 'ACCEPTED' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByText('Accepted: deposit due')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('deposit-hint')).toHaveTextContent('Waiting for the 50% deposit')
+  })
+
+  it('offers confirm / reject / cancel once the deposit is in, and confirms it', async () => {
+    const user = userEvent.setup()
+    const paid = { acceptedAt: '2026-12-18T03:00:00.000Z', amountPaid: '2500.00', balance: '2500.00', depositDue: '0.00', paymentStatus: 'PARTIALLY_PAID' }
+    api.patch.mockResolvedValue({ data: { success: true, data: adminBooking({ ...paid, status: 'CONFIRMED' }), message: 'Reservation confirmed' } })
+    open(adminBooking(paid))
     await screen.findByText('OIP-261216-AB12CD')
     expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel reservation' })).toBeInTheDocument()

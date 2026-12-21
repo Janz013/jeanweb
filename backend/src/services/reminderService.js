@@ -1,12 +1,14 @@
 /**
  * Automatic reminder emails, each sent at most once per reservation:
  * - trip reminder: the day before the tour (pick-up time and pick-up location),
- * - payment reminder: up to PAYMENT_REMINDER_DAYS before the tour, while a balance is unpaid.
+ * - payment reminder: up to PAYMENT_REMINDER_DAYS before the tour, while an accepted reservation
+ *   still waits for its 50% deposit (the rest is paid in person on the tour day).
  * Every send is claimed first with a conditional update, so two servers never send the same email.
  */
 const prisma = require('../config/prisma');
 const { today, addDays } = require('../utils/dates');
 const emailService = require('./emailService');
+const { depositDue } = require('../utils/deposit');
 
 const PAYMENT_REMINDER_DAYS = 3;
 const INCLUDE = { tourPackage: true, schedule: true };
@@ -40,7 +42,8 @@ async function sendTripReminders(now = today()) {
 async function sendPaymentReminders(now = today()) {
   const due = await prisma.booking.findMany({
     where: {
-      status: 'CONFIRMED',
+      status: 'PENDING',
+      acceptedAt: { not: null },
       paymentStatus: { in: ['UNPAID', 'PARTIALLY_PAID'] },
       travelDate: { gt: now, lte: addDays(now, PAYMENT_REMINDER_DAYS) },
       paymentReminderSentAt: null,
@@ -51,7 +54,7 @@ async function sendPaymentReminders(now = today()) {
   });
   let sent = 0;
   for (const b of due) {
-    if (!(Number(b.totalAmount) - Number(b.amountPaid) > 0)) continue;
+    if (!depositDue(b).gt(0)) continue;
     if (!(await claim(b.id, 'paymentReminderSentAt'))) continue;
     const result = await emailService.paymentReminder(b);
     if (result?.failed) {

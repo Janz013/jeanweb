@@ -82,8 +82,10 @@ export function defaultTerms(settings) {
 
 ## Prices and payment
 - Prices are in Philippine pesos (PHP) per person, as shown on the tour page when you reserve. Prices shown in other currencies are estimates only.
-- No payment is taken on this website. After we confirm your reservation, you pay us directly by the methods shown on your reservation page (for example Wise, GCash, bank transfer or cash).
-- The full amount must be paid by the time stated in your confirmation. If payment is not received, we may cancel the reservation.
+- No payment is taken on this website. You pay us directly by the methods shown on your reservation page (for example Wise, GCash, bank transfer or cash).
+- Every reservation needs a 50% deposit. Once we accept your reservation, we ask you to pay the deposit; your reservation is confirmed when we receive it. If the deposit is not received, we may cancel the reservation.
+- The remaining 50% is paid in person on the tour day, before the tour or transfer starts.
+- If you cancel, the deposit is refunded under the cancellation rules below.
 
 ## Cancellations and changes by you
 - You can cancel online from your reservation page until the cutoff shown on the tour page. After that, you can send us a cancellation request, which we review.

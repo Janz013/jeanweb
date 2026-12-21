@@ -43,7 +43,9 @@ describe('TrackReservationPage', () => {
     expect(screen.getByText('Unpaid')).toBeInTheDocument()
     expect(screen.getByTestId('balance')).toHaveTextContent('₱5,000')
     expect(screen.getByText('Juan Santos')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'How to pay' })).toBeInTheDocument()
+    // Nothing to pay until we accept: then the 50% deposit; the rest in person on the tour day.
+    expect(screen.queryByRole('heading', { name: 'How to pay' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('pay-plan')).toHaveTextContent('Deposit to confirm: ₱2,500, to pay once we accept your reservation. The rest is paid in person on the tour day.')
     expect(screen.queryByText('Reservation received!')).not.toBeInTheDocument()
   })
 
@@ -123,7 +125,7 @@ describe('TrackReservationPage', () => {
     it('"I\'ve paid": sends the payment reference and shows that it is being checked', async () => {
       const user = userEvent.setup()
       saveToken(REF, TOKEN)
-      const booking = trackedBooking({ status: 'CONFIRMED', travelDate: inDays(30), balance: '5000.00', paymentClaim: null })
+      const booking = trackedBooking({ acceptedAt: '2026-12-18T03:00:00.000Z', travelDate: inDays(30), paymentClaim: null })
       respond(booking)
       api.post.mockResolvedValue({ data: { success: true, message: 'Thank you! We will check your payment.', data: { ...booking, paymentClaim: { reference: 'WISE-778', amount: '5000.00', note: null, claimedAt: '2026-12-19T03:00:00.000Z' } } } })
       renderAt(`/bookings/track/${REF}`, routes)
@@ -132,9 +134,9 @@ describe('TrackReservationPage', () => {
       expect(await screen.findByText('Enter the reference of your payment')).toBeInTheDocument()
       expect(api.post).not.toHaveBeenCalled()
       await user.type(screen.getByLabelText(/Payment reference/), ' WISE-778 ')
-      await user.type(screen.getByLabelText(/Amount paid/), '5000')
+      await user.type(screen.getByLabelText(/Amount paid/), '2500')
       await user.click(screen.getByRole('button', { name: 'Send to our team' }))
-      expect(api.post).toHaveBeenCalledWith(`/bookings/track/${REF}/payment-claim`, { reference: 'WISE-778', amount: 5000 }, { headers: { 'X-Booking-Token': TOKEN } })
+      expect(api.post).toHaveBeenCalledWith(`/bookings/track/${REF}/payment-claim`, { reference: 'WISE-778', amount: 2500 }, { headers: { 'X-Booking-Token': TOKEN } })
       expect(await screen.findByText('We are checking your payment')).toBeInTheDocument()
     })
 
@@ -198,33 +200,42 @@ describe('TrackReservationPage', () => {
   describe('Pay with Wise', () => {
     const WISE = 'https://wise.com/pay/business/onitpalawan'
     const withWise = (option = {}) => ({ ...settings, payment_instructions: { intro: null, options: [{ method: 'GCASH', label: 'GCash' }, { method: 'WISE', label: 'Wise', paymentLink: WISE, prefillAmount: true, ...option }] } })
-    const confirmed = (extra = {}) => trackedBooking({ status: 'CONFIRMED', travelDate: inDays(30), amountPaid: '1500.00', balance: '3500.00', ...extra })
+    // Accepted, ₱1,000 of the ₱2,500 deposit already received.
+    const accepted = (extra = {}) => trackedBooking({ acceptedAt: '2026-12-18T03:00:00.000Z', travelDate: inDays(30), amountPaid: '1000.00', balance: '4000.00', depositDue: '1500.00', ...extra })
 
-    it('opens Wise with the balance and the reference filled in once confirmed', async () => {
+    it('opens Wise with the rest of the 50% deposit and the reference filled in once accepted', async () => {
       saveToken(REF, TOKEN)
-      respond(confirmed())
+      respond(accepted())
       renderAt(`/bookings/track/${REF}`, routes, { settings: withWise() })
+      expect(await screen.findByText('Accepted: deposit due')).toBeInTheDocument()
       const link = await screen.findByRole('link', { name: /Pay with Wise/ })
-      expect(link).toHaveAttribute('href', `${WISE}?amount=3500.00&currency=PHP&description=${REF}`)
+      expect(link).toHaveAttribute('href', `${WISE}?amount=1500.00&currency=PHP&description=${REF}`)
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     })
 
     it('leaves the amount to the customer when the agency turned that off', async () => {
       saveToken(REF, TOKEN)
-      respond(confirmed())
+      respond(accepted())
       renderAt(`/bookings/track/${REF}`, routes, { settings: withWise({ prefillAmount: false }) })
       expect(await screen.findByRole('link', { name: /Pay with Wise/ })).toHaveAttribute('href', `${WISE}?description=${REF}`)
     })
 
-    it('is not offered before confirmation, or for a link that is not a Wise link', async () => {
+    it('is not offered before we accept, after the deposit is in, or for a link that is not a Wise link', async () => {
       saveToken(REF, TOKEN)
-      respond(confirmed({ status: 'PENDING' }))
-      const { unmount } = renderAt(`/bookings/track/${REF}`, routes, { settings: withWise() })
-      expect(await screen.findByRole('heading', { name: 'How to pay' })).toBeInTheDocument()
+      respond(accepted({ acceptedAt: null }))
+      const first = renderAt(`/bookings/track/${REF}`, routes, { settings: withWise() })
+      expect(await screen.findByTestId('balance')).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /Pay with Wise/ })).not.toBeInTheDocument()
-      unmount()
-      respond(confirmed())
+      first.unmount()
+      // Confirmed: the deposit is in and the rest is paid in person.
+      respond(trackedBooking({ status: 'CONFIRMED', travelDate: inDays(30), amountPaid: '2500.00', balance: '2500.00', depositDue: '0.00', acceptedAt: '2026-12-18T03:00:00.000Z' }))
+      const second = renderAt(`/bookings/track/${REF}`, routes, { settings: withWise() })
+      expect(await screen.findByTestId('pay-plan')).toHaveTextContent('Please pay the remaining ₱2,500 in person on the tour day.')
+      expect(screen.queryByRole('heading', { name: 'How to pay' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'I’ve paid' })).not.toBeInTheDocument()
+      second.unmount()
+      respond(accepted())
       renderAt(`/bookings/track/${REF}`, routes, { settings: withWise({ paymentLink: 'javascript:alert(1)' }) })
       expect(await screen.findByRole('heading', { name: 'How to pay' })).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /Pay with Wise/ })).not.toBeInTheDocument()
@@ -244,7 +255,7 @@ describe('TrackReservationPage', () => {
       const writeText = vi.fn().mockResolvedValue()
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
       saveToken(REF, TOKEN)
-      respond(trackedBooking({ status: 'CONFIRMED', travelDate: inDays(30), amountPaid: '0.00', balance: '5000.00' }))
+      respond(trackedBooking({ acceptedAt: '2026-12-18T03:00:00.000Z', travelDate: inDays(30) }))
       renderAt(`/bookings/track/${REF}`, routes, { settings: local })
       // Codes are hidden until the customer opens the one they want.
       expect(await screen.findByText('1234-5678-90')).toBeInTheDocument()

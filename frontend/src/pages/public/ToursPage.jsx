@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ChevronRight, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
 import Container from '../../components/ui/Container'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
@@ -9,12 +9,39 @@ import TourCard from '../../components/catalogue/TourCard'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import { addDaysYmd, todayYmd } from '../../lib/dates'
-import { FILTER_KEYS, SORTS, toApiParams } from '../../lib/tourFilters'
+import { FILTER_KEYS, SORTS, groupByDestination, toApiParams } from '../../lib/tourFilters'
 import Select from '../../components/ui/Select'
 import DateInput from '../../components/ui/DateInput'
 
 const inputCls = 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-sea-400 focus:ring-2 focus:ring-sea-100'
 
+function DestinationGroup({ group, startIndex }) {
+  const { destination, tours } = group
+  const id = `dest-${destination?.slug ?? 'other'}`
+  return (
+    <section aria-labelledby={id}>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-slate-200 pb-2">
+        <h2 id={id} className="flex items-center gap-2 font-display text-xl font-semibold text-brand-800">
+          <MapPin size={18} className="text-sea-600" aria-hidden />
+          {destination?.name ?? 'Other tours'}
+          <span className="text-sm font-normal text-slate-500">
+            ({tours.length} {tours.length === 1 ? 'tour' : 'tours'})
+          </span>
+        </h2>
+        {destination && (
+          <Link to={`/destinations/${destination.slug}`} className="inline-flex items-center text-sm font-semibold text-brand-700 hover:underline">
+            About {destination.name} <ChevronRight size={16} aria-hidden />
+          </Link>
+        )}
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {tours.map((t, i) => (
+          <TourCard key={t.id} tour={t} index={startIndex + i} />
+        ))}
+      </div>
+    </section>
+  )
+}
 
 function Filters({ sp, update, destinations, categories, onClose }) {
   const minDate = addDaysYmd(todayYmd(), 1)
@@ -98,6 +125,8 @@ export default function ToursPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q])
 
+  const groups = useMemo(() => groupByDestination(tours ?? [], destinations), [tours, destinations])
+
   const activeCount = FILTER_KEYS.filter((k) => k !== 'sort' && k !== 'q' && sp.get(k)).length
   const clearAll = () => {
     setQ('')
@@ -164,9 +193,9 @@ export default function ToursPage() {
               <CardSkeletons count={3} />
             ) : tours?.length ? (
               <>
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {tours.map((t, i) => (
-                    <TourCard key={t.id} tour={t} index={i} />
+                <div className="space-y-10">
+                  {groups.map((g, gi) => (
+                    <DestinationGroup key={g.destination?.slug ?? 'other'} group={g} startIndex={groups.slice(0, gi).reduce((n, x) => n + x.tours.length, 0)} />
                   ))}
                 </div>
                 <Pagination page={meta.page} totalPages={meta.totalPages} onChange={(p) => update({ page: p > 1 ? p : '' }, { resetPage: false })} />

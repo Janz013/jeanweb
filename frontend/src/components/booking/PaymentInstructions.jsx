@@ -1,7 +1,76 @@
-import { Banknote, ExternalLink, Info } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Banknote, Check, Copy, Download, ExternalLink, Info, QrCode, X } from 'lucide-react'
 import { useSettings } from '../../context/settings'
 import { isWiseLink, wisePayUrl } from '../../lib/wiseLink'
-import { peso } from '../../lib/format'
+import { downloadImageUrl, imageUrl, peso } from '../../lib/format'
+import PaymentLogo from './PaymentLogo'
+
+/** Copies an account or mobile number, so customers don't mistype it in their banking app. */
+function CopyButton({ text, label }) {
+  const [done, setDone] = useState(false)
+  if (!navigator.clipboard) return null
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text.replace(/\s+/g, ''))
+      setDone(true)
+      setTimeout(() => setDone(false), 2000)
+    } catch {
+      /* the number is still on screen to copy by hand */
+    }
+  }
+  return (
+    <button type="button" onClick={copy} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-sea-700 hover:bg-sea-50" aria-label={done ? `${label} copied` : `Copy ${label}`}>
+      {done ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />} {done ? 'Copied' : 'Copy'}
+    </button>
+  )
+}
+
+/** One payment option's QR code, large enough to scan, in a pop-up (Escape or the backdrop closes it). */
+function QrDialog({ option, numberLabel, onClose }) {
+  const titleId = useId()
+  const ref = useRef(null)
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
+  useEffect(() => {
+    const opener = document.activeElement
+    ref.current?.focus()
+    const onKey = (e) => e.key === 'Escape' && closeRef.current()
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      opener?.focus?.()
+    }
+  }, [])
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+      <div className="absolute inset-0 bg-brand-950/60 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative max-h-[95vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-white p-5 text-center shadow-xl outline-none sm:rounded-2xl">
+        <button type="button" onClick={onClose} className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
+          <X size={18} aria-hidden />
+        </button>
+        <p className="text-xs font-semibold uppercase tracking-wider text-sea-700">Scan to pay</p>
+        <h3 id={titleId} className="mt-1.5 flex items-center justify-center gap-2.5 font-display text-xl font-bold text-brand-700">
+          <PaymentLogo option={option} />
+          {option.label}
+        </h3>
+        <img src={imageUrl(option.qrUrl, 800)} alt={`${option.label} QR code`} className="mx-auto mt-4 aspect-square w-full max-w-72 rounded-xl object-contain ring-1 ring-slate-200" />
+        {option.accountName && <p className="mt-3 font-medium text-slate-800">{option.accountName}</p>}
+        {option.accountNumber && (
+          <p className="flex items-center justify-center gap-1 text-sm text-slate-700">
+            <span className="font-semibold tabular-nums tracking-wide">{option.accountNumber}</span>
+            <CopyButton text={option.accountNumber} label={numberLabel} />
+          </p>
+        )}
+        <p className="mt-3 text-xs text-slate-500">Open your {option.label} app and scan this code. On this phone? Save the picture, then use “Upload QR” in the app.</p>
+        <a href={downloadImageUrl(option.qrUrl, `${option.label} QR code`)} download={`${option.label} QR code.png`} className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-slate-50">
+          <Download size={15} aria-hidden /> Save picture
+        </a>
+      </div>
+    </div>
+  )
+}
 
 /**
  * "How to pay": from Website Settings. The website itself never takes a payment. With a Wise link set up,
@@ -9,6 +78,7 @@ import { peso } from '../../lib/format'
  */
 export default function PaymentInstructions({ compact = false, booking = null }) {
   const { settings } = useSettings()
+  const [showQr, setShowQr] = useState(null) // the option whose QR code is open
   const pi = settings?.payment_instructions
   const options = pi?.options ?? []
   const balance = Number(booking?.balance ?? 0)
@@ -35,27 +105,44 @@ export default function PaymentInstructions({ compact = false, booking = null })
       )}
       {!compact && options.length > 0 && (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {options.map((o) => {
-            const lines = [o.bankName, o.accountName, o.accountNumber].filter(Boolean)
+          {options.map((o, i) => {
+            const lines = [o.bankName, o.accountName].filter(Boolean)
             if (o.method === 'WISE' && isWiseLink(o.paymentLink) && lines.length === 0 && !o.details) lines.push('Pay online by card or bank transfer through Wise once your reservation is confirmed.')
+            const numberLabel = o.method === 'GCASH' || o.method === 'MAYA' ? 'mobile number' : 'account number'
+            const qr = o.method !== 'CASH' && o.method !== 'WISE' ? o.qrUrl : null
+            const empty = lines.length === 0 && !o.accountNumber && !o.details && !qr
             return (
-              <li key={o.method} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
-                <p className="font-semibold text-brand-700">{o.label}</p>
-                {o.details && <p className="mt-1 text-sm text-slate-600">{o.details}</p>}
-                {lines.length > 0 ? (
-                  lines.map((l) => (
-                    <p key={l} className="text-sm text-slate-700">
-                      {l}
-                    </p>
-                  ))
-                ) : (
-                  !o.details && <p className="mt-1 text-sm italic text-slate-500">Account details are sent with your confirmation.</p>
-                )}
+              <li key={`${o.method}-${i}`} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+                <div className="flex items-start gap-3">
+                  <PaymentLogo option={o} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-brand-700">{o.label}</p>
+                    {o.details && <p className="mt-1 text-sm text-slate-600">{o.details}</p>}
+                    {lines.map((l) => (
+                      <p key={l} className="text-sm text-slate-700">
+                        {l}
+                      </p>
+                    ))}
+                    {o.accountNumber && (
+                      <p className="flex flex-wrap items-center gap-1 text-sm text-slate-700">
+                        <span className="font-semibold tabular-nums tracking-wide">{o.accountNumber}</span>
+                        <CopyButton text={o.accountNumber} label={numberLabel} />
+                      </p>
+                    )}
+                    {empty && <p className="mt-1 text-sm italic text-slate-500">Account details are sent with your confirmation.</p>}
+                    {qr && (
+                      <button type="button" onClick={() => setShowQr({ option: o, numberLabel })} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-sea-700 shadow-sm ring-1 ring-slate-200 hover:ring-sea-400">
+                        <QrCode size={15} aria-hidden /> Show QR code
+                      </button>
+                    )}
+                  </div>
+                </div>
               </li>
             )
           })}
         </ul>
       )}
+      {showQr && <QrDialog option={showQr.option} numberLabel={showQr.numberLabel} onClose={() => setShowQr(null)} />}
       <p className="mt-4 flex items-start gap-2 text-xs text-slate-500">
         <Info size={14} className="mt-0.5 shrink-0" aria-hidden /> Always include your reservation reference number when you pay.
       </p>

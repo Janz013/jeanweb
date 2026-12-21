@@ -12,9 +12,20 @@ import ReservationsPage from './ReservationsPage'
 import SchedulesPage from './SchedulesPage'
 import TourEditorPage from './TourEditorPage'
 import SettingsPage from './SettingsPage'
+import OverviewPage from './OverviewPage'
 import { addDaysYmd, todayYmd } from '../../lib/dates'
 
 vi.mock('../../lib/api', async () => (await import('../../test/mockApi')).createApiMock())
+// jsdom cannot draw pictures: the QR cropper's image work is replaced (lib/qrCrop is checked in the browser).
+vi.mock('../../lib/qrCrop', () => ({
+  loadImage: vi.fn(async (src) => ({ src, naturalWidth: 400, naturalHeight: 800 })),
+  findQr: vi.fn(async () => ({ x: 60, y: 300, s: 280 })),
+  defaultBox: vi.fn(() => ({ x: 0, y: 0, s: 280 })),
+  clampBox: vi.fn((b) => b),
+  renderCrop: vi.fn(() => ({})),
+  scans: vi.fn(async () => true),
+  toPngFile: vi.fn(async () => new File(['png'], 'qr-cropped.png', { type: 'image/png' })),
+}))
 
 const inDays = (n) => addDaysYmd(todayYmd(), n)
 const location = () => screen.getByTestId('location').textContent
@@ -114,10 +125,15 @@ describe('SchedulesPage', () => {
     vi.clearAllMocks()
     mockGet(api, { '/admin/tours': { data: [{ id: 1, title: 'Underground River Tour' }] }, '/admin/schedules': { data: [sched], meta: { page: 1, totalPages: 1, total: 1 } } })
   })
-  const open = (url = '/admin/schedules?view=list') => renderAt(url, <Route path="/admin/schedules" element={<SchedulesPage />} />, { auth: fakeAuth(adminUser) })
+  const open = (url = '/admin/schedules') => renderAt(url, <Route path="/admin/schedules" element={<SchedulesPage />} />, { auth: fakeAuth(adminUser) })
 
-  it('opens on the availability calendar; the departure list is a tab', async () => {
+  it('opens on the departure list; the availability calendar is a tab', async () => {
     open('/admin/schedules')
+    expect(await screen.findByRole('tab', { name: /Departure list/, selected: true })).toBeInTheDocument()
+  })
+
+  it('shows the availability calendar on its tab, without loading the list', async () => {
+    open('/admin/schedules?view=calendar')
     expect(await screen.findByRole('tab', { name: /Calendar/, selected: true })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Next month' })).toBeInTheDocument()
     expect(api.get).not.toHaveBeenCalledWith('/admin/schedules', expect.anything())
@@ -235,11 +251,68 @@ describe('SettingsPage', () => {
     mockGet(api, { '/admin/settings': { data: { payment_instructions: { value: { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', accountName: null, accountNumber: null }] }, updatedAt: null } } } })
     api.put.mockImplementation(async (_p, body) => ({ data: { success: true, data: body } }))
     renderAt('/admin/settings?tab=payment_instructions', <Route path="/admin/settings" element={<SettingsPage />} />, { auth: fakeAuth(adminUser) })
-    await user.type(await screen.findByLabelText(/^Account name/), 'Sunrise Palawan')
+    await user.type(await screen.findByLabelText(/^Account name/), 'On-It Palawan')
     await user.type(screen.getByLabelText(/^Mobile number/), '0917 000 0000')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.put).toHaveBeenCalled())
-    expect(api.put.mock.calls[0]).toEqual(['/admin/settings/payment_instructions', { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', details: null, bankName: null, accountName: 'Sunrise Palawan', accountNumber: '0917 000 0000' }] }])
+    expect(api.put.mock.calls[0]).toEqual(['/admin/settings/payment_instructions', { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', details: null, logoUrl: null, bankName: null, accountName: 'On-It Palawan', accountNumber: '0917 000 0000', qrUrl: null }] }])
+  })
+
+  it('uploads a GCash QR code and saves it with the payment option', async () => {
+    const user = userEvent.setup()
+    vi.clearAllMocks()
+    mockGet(api, { '/admin/settings': { data: { payment_instructions: { value: { intro: null, options: [{ method: 'GCASH', label: 'GCash', accountName: 'Juan', accountNumber: '0917 000 0000' }, { method: 'CASH', label: 'Cash' }] }, updatedAt: null } } } })
+    api.post.mockResolvedValue({ data: { success: true, data: { url: 'https://res.cloudinary.com/demo/image/upload/v1/site/qr.png', publicId: 'site/qr' } } })
+    api.put.mockImplementation(async (_p, body) => ({ data: { success: true, data: body } }))
+    renderAt('/admin/settings?tab=payment_instructions', <Route path="/admin/settings" element={<SettingsPage />} />, { auth: fakeAuth(adminUser) })
+    expect(await screen.findByText(/GCash QR code/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Choose Cash QR code image')).not.toBeInTheDocument() // cash has no QR code
+    URL.createObjectURL = vi.fn(() => 'blob:qr')
+    URL.revokeObjectURL = vi.fn()
+    await user.upload(screen.getByLabelText('Choose GCash QR code image'), new File(['qr'], 'qr.png', { type: 'image/png' }))
+    // The screenshot is cropped to just the code first, and checked to still scan.
+    const crop = await screen.findByRole('dialog', { name: 'Crop the GCash QR code' })
+    expect(await within(crop).findByText(/We found the QR code/)).toBeInTheDocument()
+    expect(await within(crop).findByText('Scans correctly')).toBeInTheDocument()
+    expect(api.post).not.toHaveBeenCalled()
+    await user.click(within(crop).getByRole('button', { name: 'Use this crop' }))
+    expect(await screen.findByRole('img', { name: 'GCash QR code preview' })).toBeInTheDocument()
+    const [path, form] = api.post.mock.calls[0]
+    expect(path).toBe('/admin/uploads')
+    expect(form.get('image').name).toBe('qr-cropped.png')
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:qr')
+    expect(screen.getByRole('button', { name: /Crop/ })).toBeInTheDocument() // re-crop later
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.put).toHaveBeenCalled())
+    expect(api.put.mock.calls[0][1].options).toEqual([
+      { method: 'GCASH', label: 'GCash', details: null, logoUrl: null, bankName: null, accountName: 'Juan', accountNumber: '0917 000 0000', qrUrl: 'https://res.cloudinary.com/demo/image/upload/v1/site/qr.png' },
+      { method: 'CASH', label: 'Cash', details: null, logoUrl: null },
+    ])
+  })
+
+  it('uploads a logo for any payment option, cash included', async () => {
+    const user = userEvent.setup()
+    vi.clearAllMocks()
+    mockGet(api, { '/admin/settings': { data: { payment_instructions: { value: { intro: null, options: [{ method: 'CASH', label: 'Cash' }] }, updatedAt: null } } } })
+    api.post.mockResolvedValue({ data: { success: true, data: { url: 'https://res.cloudinary.com/demo/image/upload/v1/site/cash-logo.png', publicId: 'site/cash-logo' } } })
+    api.put.mockImplementation(async (_p, body) => ({ data: { success: true, data: body } }))
+    renderAt('/admin/settings?tab=payment_instructions', <Route path="/admin/settings" element={<SettingsPage />} />, { auth: fakeAuth(adminUser) })
+    await user.upload(await screen.findByLabelText('Choose Cash logo image'), new File(['logo'], 'logo.png', { type: 'image/png' }))
+    expect(await screen.findByRole('img', { name: 'Cash logo preview' })).toBeInTheDocument()
+    expect(api.post.mock.calls[0][0]).toBe('/admin/uploads')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.put).toHaveBeenCalled())
+    expect(api.put.mock.calls[0][1].options).toEqual([{ method: 'CASH', label: 'Cash', details: null, logoUrl: 'https://res.cloudinary.com/demo/image/upload/v1/site/cash-logo.png' }])
+  })
+
+  it('refuses a QR file that is not an image', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    vi.clearAllMocks()
+    mockGet(api, { '/admin/settings': { data: { payment_instructions: { value: { intro: null, options: [{ method: 'GCASH', label: 'GCash' }] }, updatedAt: null } } } })
+    renderAt('/admin/settings?tab=payment_instructions', <Route path="/admin/settings" element={<SettingsPage />} />, { auth: fakeAuth(adminUser) })
+    await user.upload(await screen.findByLabelText('Choose GCash QR code image'), new File(['x'], 'qr.pdf', { type: 'application/pdf' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('only JPG, PNG or WebP')
+    expect(api.post).not.toHaveBeenCalled()
   })
 
   it('saves a Wise payment link and refuses anything else', async () => {
@@ -255,10 +328,10 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Use the link Wise gives you, starting with https://wise.com/pay/')).toBeInTheDocument()
     expect(api.put).not.toHaveBeenCalled()
     await user.clear(link)
-    await user.type(link, 'https://wise.com/pay/business/sunrisetours')
+    await user.type(link, 'https://wise.com/pay/business/onitpalawan')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.put).toHaveBeenCalled())
-    expect(api.put.mock.calls[0][1].options).toEqual([{ method: 'WISE', label: 'Wise', details: null, paymentLink: 'https://wise.com/pay/business/sunrisetours', prefillAmount: true }])
+    expect(api.put.mock.calls[0][1].options).toEqual([{ method: 'WISE', label: 'Wise', details: null, logoUrl: null, paymentLink: 'https://wise.com/pay/business/onitpalawan', prefillAmount: true }])
   })
 })
 
@@ -302,5 +375,31 @@ describe('Reservations list quick actions', () => {
     await user.type(within(dialog).getByLabelText(/Reason/), 'Weather warning')
     await user.click(within(dialog).getByRole('button', { name: 'Reject' }))
     expect(api.patch).toHaveBeenCalledWith('/admin/bookings/10/status', { status: 'REJECTED', remarks: 'Weather warning' })
+  })
+})
+
+describe('OverviewPage', () => {
+  const stats = {
+    today: inDays(0),
+    reservations: { pending: 3, confirmed: 5, total: 12 },
+    revenue: { thisMonth: '5000.00', total: '20000.00', outstanding: '7500.00', note: 'Payments recorded by staff.' },
+    customers: 9,
+    tourPackages: { active: 4 },
+    destinations: { active: 2 },
+    attention: { pendingReservations: 3, newInquiries: 0, pendingReviews: 0 },
+    monthly: [],
+    recentBookings: [],
+    upcomingDepartures: [],
+    popularPackages: [],
+  }
+
+  it('greets in a slim strip with the day\'s summary and shortcuts', async () => {
+    vi.clearAllMocks()
+    mockGet(api, { '/admin/stats': { data: stats } })
+    renderAt('/admin', <Route path="/admin" element={<OverviewPage />} />, { auth: fakeAuth(adminUser) })
+    expect(await screen.findByRole('heading', { name: /Good day/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Good day/ }).nextElementSibling).toHaveTextContent(/3 reservations waiting for confirmation/)
+    expect(screen.getByRole('link', { name: /Review reservations \(3\)/ })).toHaveAttribute('href', '/admin/reservations?status=PENDING')
+    expect(screen.getByRole('link', { name: /Add a tour/ })).toHaveAttribute('href', '/admin/tours/new')
   })
 })

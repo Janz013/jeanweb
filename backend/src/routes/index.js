@@ -17,6 +17,7 @@ router.get('/health', async (_req, res) => {
   });
 });
 
+router.use('/cron', require('./cronRoutes'));
 router.use('/auth', require('./authRoutes'));
 router.use('/bookings', require('./bookingRoutes'));
 router.use('/admin', require('./adminRoutes'));

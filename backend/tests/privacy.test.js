@@ -115,7 +115,7 @@ describe('Legal pages settings', () => {
   afterAll(() => prisma.websiteSetting.deleteMany({ where: { key: 'legal' } }));
 
   it('saves the policies, stamps when they changed, and shows them publicly', async () => {
-    const res = await admin.put('/api/admin/settings/legal').send({ businessName: 'Sunrise Palawan Travel and Tours', registrationNo: 'DTI 1234567', privacyPolicy: '## Who we are\nWe run tours.', terms: '## Bookings\nBe on time.' });
+    const res = await admin.put('/api/admin/settings/legal').send({ businessName: 'On-It Palawan Travel and Tours Services', registrationNo: 'DTI 1234567', privacyPolicy: '## Who we are\nWe run tours.', terms: '## Bookings\nBe on time.' });
     expect(res.status).toBe(200);
     expect(res.body.data.privacyUpdatedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(res.body.data.termsUpdatedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);

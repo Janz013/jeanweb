@@ -6,9 +6,9 @@ import { navFor } from '../../lib/adminNav'
 import { Avatar } from '../layout/UserMenu'
 import { Loading } from '../ui/States'
 import ToastProvider from './ToastProvider'
+import ConfirmProvider from './ConfirmProvider'
 import NotificationBell from './NotificationBell'
-import { useSettings } from '../../context/settings'
-import { brandMark, brandShort } from '../../lib/brand'
+import { AdminTitleSlot } from '../../context/adminHeader'
 
 function SideNav({ role, onNavigate }) {
   return (
@@ -24,13 +24,12 @@ function SideNav({ role, onNavigate }) {
                   end={end}
                   onClick={onNavigate}
                   className={({ isActive }) =>
-                    `group relative flex items-center gap-3 rounded-lg px-3 py-[7px] text-sm font-medium transition ${isActive ? 'bg-white/[0.08] text-white' : 'text-brand-100/80 hover:bg-white/[0.04] hover:text-white'}`
+                    `group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-white/[0.12] text-white' : 'text-brand-100/75 hover:bg-white/[0.05] hover:text-white'}`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive && <span className="absolute inset-y-1.5 -left-3 w-1 rounded-r-full bg-sea-400" aria-hidden />}
-                      <Icon size={18} className={isActive ? 'text-sea-300' : 'text-brand-300 transition group-hover:text-brand-100'} aria-hidden />
+                                            <Icon size={18} className={isActive ? 'text-sea-300' : 'text-brand-300 transition group-hover:text-brand-100'} aria-hidden />
                       <span className="flex-1">{label}</span>
                       {soon && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-brand-200">Soon</span>}
                     </>
@@ -46,12 +45,11 @@ function SideNav({ role, onNavigate }) {
 }
 
 function Brand() {
-  const { settings } = useSettings()
   return (
     <Link to="/admin" className="flex items-center gap-3 px-6">
-      <img src={brandMark(settings)} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-0.5 shadow-sm ring-1 ring-white/20" />
+      <img src="/brand/logo.jpg" alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-0.5 shadow-sm ring-1 ring-white/20" />
       <span className="leading-tight">
-        <span className="block font-display text-sm font-bold text-white">{brandShort(settings)}</span>
+        <span className="block font-display text-sm font-bold text-white">On-It Palawan</span>
         <span className="block text-[11px] font-medium uppercase tracking-wider text-sea-300/90">Staff dashboard</span>
       </span>
     </Link>
@@ -61,7 +59,7 @@ function Brand() {
 /** The sidebar's contents, shared by the desktop rail and the mobile drawer. */
 function Sidebar({ user, onNavigate, onLogout, top }) {
   return (
-    <div className="flex h-full flex-col bg-gradient-to-b from-brand-900 to-brand-950 py-5">
+    <div className="flex h-full flex-col bg-brand-900 py-5">
       {top ?? <Brand />}
       <div className="no-scrollbar mt-6 min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         <SideNav role={user?.role} onNavigate={onNavigate} />
@@ -82,24 +80,13 @@ function Sidebar({ user, onNavigate, onLogout, top }) {
   )
 }
 
-/** "Catalogue / Tour packages" for the page being shown. */
-function useSection(role, pathname) {
-  let best = null
-  for (const g of navFor(role))
-    for (const i of g.items) {
-      const hit = i.end ? pathname === i.to : pathname === i.to || pathname.startsWith(i.to + '/')
-      if (hit && (!best || i.to.length > best.item.to.length)) best = { group: g.group, item: i }
-    }
-  if (!best && pathname.startsWith('/admin/profile')) return { group: null, label: 'Profile & security' }
-  return best ? { group: best.group === best.item.label ? null : best.group, label: best.item.label } : null
-}
-
 /** Shell for every /admin page: sidebar (drawer on small screens), top bar, toasts. */
 export default function AdminLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const [titleSlot, setTitleSlot] = useState(null)
 
   useEffect(() => {
     window.scrollTo?.(0, 0)
@@ -117,11 +104,10 @@ export default function AdminLayout() {
     navigate('/admin/login', { replace: true })
   }
 
-  const section = useSection(user?.role, pathname)
-
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-slate-50">
+    <ConfirmProvider>
+      <div className="min-h-screen bg-[#f4f6f9]">
         <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
           Skip to content
         </a>
@@ -152,14 +138,12 @@ export default function AdminLayout() {
         )}
 
         <div className="lg:pl-64">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6">
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
             <button type="button" onClick={() => setOpen(true)} className="-ml-1 rounded-lg p-2 text-brand-700 hover:bg-slate-100 lg:hidden" aria-label="Open menu">
               <Menu size={22} aria-hidden />
             </button>
-            <p className="min-w-0 flex-1 truncate text-sm">
-              {section?.group && <span className="text-slate-400">{section.group} <span className="mx-1.5 text-slate-300">/</span></span>}
-              <span className="font-semibold text-slate-700">{section?.label}</span>
-            </p>
+            {/* The page's title is placed here by its AdminHeader. */}
+            <div ref={setTitleSlot} className="min-w-0 flex-1" />
             <NotificationBell />
             <Link to="/" className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-sea-300 hover:text-brand-700 sm:inline-flex">
               View website <ExternalLink size={13} aria-hidden />
@@ -169,13 +153,16 @@ export default function AdminLayout() {
               <span className="sr-only">Profile & security</span>
             </Link>
           </header>
-          <main id="admin-main" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <Suspense fallback={<Loading className="min-h-[50vh]" />}>
-              <Outlet />
-            </Suspense>
+          <main id="admin-main" className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+            <AdminTitleSlot.Provider value={titleSlot}>
+              <Suspense fallback={<Loading className="min-h-[50vh]" />}>
+                <Outlet />
+              </Suspense>
+            </AdminTitleSlot.Provider>
           </main>
         </div>
       </div>
+    </ConfirmProvider>
     </ToastProvider>
   )
 }

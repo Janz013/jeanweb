@@ -1,10 +1,7 @@
 import { Quote } from 'lucide-react'
 import StarRating from '../ui/StarRating'
-import { useSettings } from '../../context/settings'
-import { brandShort } from '../../lib/brand'
 
 export default function ReviewCard({ review }) {
-  const { settings } = useSettings()
   return (
     <figure className="flex h-full flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
       <Quote className="mb-3 text-sea-400" aria-hidden />
@@ -17,7 +14,7 @@ export default function ReviewCard({ review }) {
       </figcaption>
       {review.adminReply && (
         <p className="mt-3 rounded-lg bg-sea-50 p-3 text-sm text-sea-800">
-          <span className="font-semibold">{brandShort(settings)}:</span> {review.adminReply}
+          <span className="font-semibold">On-It Palawan:</span> {review.adminReply}
         </p>
       )}
     </figure>

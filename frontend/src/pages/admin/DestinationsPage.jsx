@@ -3,9 +3,10 @@ import { Plus } from 'lucide-react'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
-import { AdminHeader, Badge, BtnLink, Panel, Table } from '../../components/admin/ui'
+import { AdminHeader, Badge, BtnLink, Panel, Table, NoResults } from '../../components/admin/ui'
 import SearchBox from '../../components/admin/SearchBox'
 import FilterSelect from '../../components/admin/FilterSelect'
+import FilterBar from '../../components/admin/FilterBar'
 import Photo from '../../components/ui/Photo'
 import Pagination from '../../components/ui/Pagination'
 import { ErrorState, Loading } from '../../components/ui/States'
@@ -27,16 +28,19 @@ export default function DestinationsPage() {
         }
       />
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-          <SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Search by name" label="Search destinations" />
+        <FilterBar
+          search={<SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Search by name" label="Search destinations" />}
+          activeCount={filters.status ? 1 : 0}
+          onClear={() => setFilters({ status: '' })}
+        >
           <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={CATALOGUE_STATUSES} />
-        </div>
+        </FilterBar>
         {loading ? (
           <Loading />
         ) : error ? (
           <ErrorState error={error} onRetry={reload} className="my-8" />
         ) : (
-          <Table caption="Destinations" head={['Destination', 'Location', { label: 'Tours', className: 'text-right' }, 'Status']} empty={data?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No destinations match these filters.</p>}>
+          <Table caption="Destinations" head={['Destination', 'Location', { label: 'Tours', className: 'text-right' }, 'Status']} empty={data?.length === 0 && <NoResults>No destinations match these filters.</NoResults>}>
             {data?.map((d) => (
               <tr key={d.id} className="hover:bg-slate-50">
                 <td className="px-4 py-3">

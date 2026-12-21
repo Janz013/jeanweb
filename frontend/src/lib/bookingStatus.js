@@ -1,7 +1,7 @@
 import { addDaysYmd, todayYmd } from './dates'
 
 export const BOOKING_STATUS = {
-  PENDING: { label: 'Pending review', tone: 'amber', help: 'We received your reservation and will confirm it soon. Your seats are on hold.' },
+  PENDING: { label: 'Pending review', tone: 'amber', help: 'We received your reservation and will confirm it soon. Your spot is saved while we review it.' },
   CONFIRMED: { label: 'Confirmed', tone: 'sea', help: 'Your reservation is confirmed. Please settle any balance directly with us before the tour.' },
   REJECTED: { label: 'Not accepted', tone: 'red', help: 'We could not accept this reservation.' },
   CANCELLED: { label: 'Cancelled', tone: 'slate', help: 'This reservation was cancelled.' },

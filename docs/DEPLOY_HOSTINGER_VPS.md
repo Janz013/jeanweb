@@ -19,7 +19,7 @@ Visitor ──https──▶ nginx (web server, handles the padlock/SSL)
 | You need | Where | Cost |
 |---|---|---|
 | VPS **KVM 1** (1 CPU, 4 GB memory) is enough | Hostinger | about $6–12 / month (renewal costs more) |
-| A domain, e.g. youragency.com | Hostinger or any registrar | about ₱600–1,500 / year |
+| A domain, e.g. onitpalawan.com | Hostinger or any registrar | about ₱600–1,500 / year |
 | Cloudinary keys (photos) | cloudinary.com, free | free |
 | Your Gmail App Password (emails) | the one in your `backend\.env` | free |
 
@@ -119,9 +119,9 @@ mysql
 
 **4.3:** Paste the following, after replacing `DB_PASSWORD` with the password from 4.1 (keep the quotes):
 ```sql
-CREATE DATABASE tours CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'tours'@'localhost' IDENTIFIED BY 'DB_PASSWORD';
-GRANT ALL PRIVILEGES ON tours.* TO 'tours'@'localhost';
+CREATE DATABASE onit CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'onit'@'localhost' IDENTIFIED BY 'DB_PASSWORD';
+GRANT ALL PRIVILEGES ON onit.* TO 'onit'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
@@ -131,29 +131,29 @@ The database only accepts connections from inside the server. Nobody on the inte
 
 ## Part 5: Create a user for the website
 
-Running the website as `root` is risky. Create a normal user called `tours` that owns and runs the website:
+Running the website as `root` is risky. Create a normal user called `onit` that owns and runs the website:
 
 ```bash
-adduser --disabled-password --gecos "" tours
-mkdir -p /var/www/tours && chown tours:tours /var/www/tours
+adduser --disabled-password --gecos "" onit
+mkdir -p /var/www/onit && chown onit:onit /var/www/onit
 ```
 
-From now on, **some commands run as `tours`** and some as `root`. Switch to `tours` with:
+From now on, **some commands run as `onit`** and some as `root`. Switch to `onit` with:
 ```bash
-su - tours
+su - onit
 ```
-✅ The prompt now ends in `tours@…:~$` (a `$` instead of `#`). Type `exit` to go back to root.
+✅ The prompt now ends in `onit@…:~$` (a `$` instead of `#`). Type `exit` to go back to root.
 
-## Part 6: Download the website code (as `tours`)
+## Part 6: Download the website code (as `onit`)
 
-Make sure you are `tours` (prompt ends with `$`), then:
+Make sure you are `onit` (prompt ends with `$`), then:
 ```bash
-git clone https://github.com/Janz013/jeanweb.git /var/www/tours
-cd /var/www/tours
+git clone https://github.com/Janz013/Onit.git /var/www/onit
+cd /var/www/onit
 ```
 - If the repository is **private**, git asks for a username and password. Enter your GitHub username, and for the password a **personal access token**:
   1. On GitHub: Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
-  2. Give it access to your repository only, with **Contents: Read-only**.
+  2. Give it access to the `Onit` repository only, with **Contents: Read-only**.
   3. Paste the token as the password.
 - So you don't have to type it again on every update:
   ```bash
@@ -161,9 +161,9 @@ cd /var/www/tours
   ```
   The next `git pull` will ask once and then remember it.
 
-✅ **You should see** `Cloning into '/var/www/tours'… done.`, and `ls` shows `backend  deploy  docs  frontend  package.json`.
+✅ **You should see** `Cloning into '/var/www/onit'… done.`, and `ls` shows `backend  deploy  docs  frontend  package.json`.
 
-## Part 7: Write the settings file (as `tours`)
+## Part 7: Write the settings file (as `onit`)
 
 **7.1: Make a secret for staff logins.** Copy the output into your text file:
 ```bash
@@ -172,7 +172,7 @@ openssl rand -hex 32
 
 **7.2: Open a new settings file** in the simple text editor `nano`:
 ```bash
-nano /var/www/tours/backend/.env
+nano /var/www/onit/backend/.env
 ```
 
 **7.3:** Paste the following, then replace every `…` and `YOURDOMAIN.COM`. Move around with the arrow keys; the mouse does not work in nano.
@@ -184,7 +184,7 @@ APP_TIMEZONE=Asia/Manila
 CLIENT_URL=https://www.YOURDOMAIN.COM
 CLIENT_URLS=https://www.YOURDOMAIN.COM,https://YOURDOMAIN.COM
 
-DATABASE_URL=mysql://tours:DB_PASSWORD@localhost:3306/tours
+DATABASE_URL=mysql://onit:DB_PASSWORD@localhost:3306/onit
 JWT_SECRET=…the secret from 7.1…
 
 CLOUDINARY_CLOUD_NAME=…
@@ -196,7 +196,7 @@ SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=…your Gmail address…
 SMTP_PASS=…your 16-letter Gmail App Password…
-MAIL_FROM=Your Travel Agency <…your Gmail address…>
+MAIL_FROM=On-It Palawan Travel and Tours <…your Gmail address…>
 ADMIN_NOTIFY_EMAILS=…office email(s), separated by commas…
 
 SEED_ADMIN_EMAIL=…your admin login email…
@@ -208,9 +208,9 @@ SEED_ADMIN_PASSWORD=…a strong password, 12+ characters…
 
 **7.4: Save and close:** press **Ctrl+O**, then **Enter** (save), then **Ctrl+X** (exit).
 
-**7.5: Make the file readable only by `tours`:**
+**7.5: Make the file readable only by `onit`:**
 ```bash
-chmod 600 /var/www/tours/backend/.env
+chmod 600 /var/www/onit/backend/.env
 ```
 
 ## Part 8 (optional): Copy the tours you already set up on your computer
@@ -219,14 +219,14 @@ Skip this to start fresh with the sample tours.
 
 1. **On your computer** (PowerShell, not the server):
    ```powershell
-   cd C:\path\to\travel-tours-system\backend
+   cd C:\Users\Admin\Desktop\onit\backend
    npm run backup
-   scp backups\tours-2026-12-20_0930.sql root@YOUR_VPS_IP:/tmp/tours.sql
+   scp backups\onit-2026-12-20_0930.sql root@YOUR_VPS_IP:/tmp/onit.sql
    ```
    Use the real file name that `npm run backup` printed. `scp` copies the file to the server and asks for the root password.
-2. **On the server, as root** (type `exit` if you are `tours`), replacing `DB_PASSWORD`:
+2. **On the server, as root** (type `exit` if you are `onit`), replacing `DB_PASSWORD`:
    ```bash
-   mysql -u tours -p'DB_PASSWORD' tours < /tmp/tours.sql && rm /tmp/tours.sql
+   mysql -u onit -p'DB_PASSWORD' onit < /tmp/onit.sql && rm /tmp/onit.sql
    ```
 3. Good to know:
    - Test reservations come along. You can cancel them in the admin.
@@ -234,11 +234,11 @@ Skip this to start fresh with the sample tours.
    - You log in with the same staff email and password as on your computer.
    - Remove the `SEED_ADMIN_…` lines from `.env` if you added them.
 
-## Part 9: Build and start the website (as `tours`)
+## Part 9: Build and start the website (as `onit`)
 
 ```bash
-su - tours
-cd /var/www/tours
+su - onit
+cd /var/www/onit
 npm run build
 ```
 This installs everything and builds the website. It takes 2–5 minutes.
@@ -246,38 +246,38 @@ This installs everything and builds the website. It takes 2–5 minutes.
 
 Start it, and keep it running forever, even after crashes:
 ```bash
-pm2 start npm --name tours -- start
+pm2 start npm --name onit -- start
 sleep 10
-pm2 logs tours --lines 30 --nostream
+pm2 logs onit --lines 30 --nostream
 ```
 ✅ **You should see** these in the logs:
 - `All migrations have been successfully applied`
 - when starting fresh, `[first-run] Done. Log in at /admin/login as …`
-- `[mailer] SMTP ready (smtp.gmail.com)`
+- `[mailer] Sending email through SMTP (smtp.gmail.com)`
 - `API listening on http://localhost:5000 (production)`
 
 Make it start again automatically after the server reboots:
 ```bash
 pm2 save
-pm2 startup systemd -u tours --hp /home/tours
+pm2 startup systemd -u onit --hp /home/onit
 ```
-The last command prints a line starting with `sudo env PATH=…`. **Copy that whole line.** Type `exit` to become root, paste the line, and press Enter. Then `su - tours` to come back.
+The last command prints a line starting with `sudo env PATH=…`. **Copy that whole line.** Type `exit` to become root, paste the line, and press Enter. Then `su - onit` to come back.
 
 **When starting fresh:** remove the admin password from the settings, then restart:
 ```bash
-nano /var/www/tours/backend/.env     # delete the SEED_ADMIN_PASSWORD line, Ctrl+O, Enter, Ctrl+X
-pm2 restart tours
+nano /var/www/onit/backend/.env     # delete the SEED_ADMIN_PASSWORD line, Ctrl+O, Enter, Ctrl+X
+pm2 restart onit
 ```
 
 ## Part 10: Connect the domain and turn on HTTPS (as root)
 
 Type `exit` to become root (prompt ends with `#`).
 
-**10.1: Install the web server settings,** putting your domain in place of `youragency.com` (both places, without `www.` or `https://`):
+**10.1: Install the web server settings,** putting your domain in place of `onitpalawan.com` (both places, without `www.` or `https://`):
 ```bash
-cp /var/www/tours/deploy/nginx-tours.conf /etc/nginx/sites-available/tours
-sed -i 's/YOURDOMAIN.COM/youragency.com/g' /etc/nginx/sites-available/tours
-ln -sf /etc/nginx/sites-available/tours /etc/nginx/sites-enabled/tours
+cp /var/www/onit/deploy/nginx-onit.conf /etc/nginx/sites-available/onit
+sed -i 's/YOURDOMAIN.COM/onitpalawan.com/g' /etc/nginx/sites-available/onit
+ln -sf /etc/nginx/sites-available/onit /etc/nginx/sites-enabled/onit
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 ```
@@ -285,7 +285,7 @@ nginx -t && systemctl reload nginx
 
 **10.2: Turn on HTTPS** (the padlock, free, renews itself):
 ```bash
-certbot --nginx -d youragency.com -d www.youragency.com
+certbot --nginx -d onitpalawan.com -d www.onitpalawan.com
 ```
 Enter your email, agree to the terms (`y`), and answer the newsletter question either way. If it asks about redirecting, choose to **redirect** HTTP to HTTPS.
 ✅ **You should see** `Successfully deployed certificate`. If it fails with a DNS error, the domain doesn't point to the VPS yet: wait an hour and try again.
@@ -296,23 +296,23 @@ certbot renew --dry-run
 ```
 ✅ `Congratulations, all simulated renewals succeeded`.
 
-## Part 11: Daily backups (as `tours`)
+## Part 11: Daily backups (as `onit`)
 
 ```bash
-su - tours
+su - onit
 mkdir -p ~/backups
-(crontab -l 2>/dev/null; echo "30 2 * * * cd /var/www/tours/backend && npm run backup -- /home/tours/backups >> /home/tours/backups/backup.log 2>&1") | crontab -
+(crontab -l 2>/dev/null; echo "30 2 * * * cd /var/www/onit/backend && npm run backup -- /home/onit/backups >> /home/onit/backups/backup.log 2>&1") | crontab -
 crontab -l
 ```
 This makes a backup every day at 2:30 AM and keeps the newest 14. Test it once now:
 ```bash
-cd /var/www/tours/backend && npm run backup -- /home/tours/backups && ls -lh ~/backups
+cd /var/www/onit/backend && npm run backup -- /home/onit/backups && ls -lh ~/backups
 ```
-✅ **You should see** a file `tours-…sql` of a few hundred KB.
+✅ **You should see** a file `onit-…sql` of a few hundred KB.
 
 **Also keep copies off the server.** Every week or so, from PowerShell on your computer:
 ```powershell
-scp root@YOUR_VPS_IP:/home/tours/backups/*.sql D:\Backups\tours\
+scp root@YOUR_VPS_IP:/home/onit/backups/*.sql D:\Backups\onit\
 ```
 Also turn on Hostinger's own backups: in hPanel, open your VPS and look for **Backups** or **Snapshots**. Weekly backups are included, and you can take a manual snapshot before big changes.
 
@@ -331,8 +331,8 @@ Also turn on Hostinger's own backups: in hPanel, open your VPS and look for **Ba
 
 After you push changes to GitHub from your computer, open the terminal and run:
 ```bash
-su - tours
-bash /var/www/tours/deploy/update.sh
+su - onit
+bash /var/www/onit/deploy/update.sh
 ```
 It downloads the new code, builds, restarts, and shows the last log lines. Database changes are applied automatically during the restart.
 
@@ -342,9 +342,9 @@ It downloads the new code, builds, restarts, and shows the last log lines. Datab
 |---|---|---|
 | Monthly | Install security updates | `apt update && apt upgrade -y`, then `reboot` if it says a restart is required |
 | Weekly | Copy backups to your computer | `scp` command in Part 11 |
-| When something seems wrong | See the website's logs | `su - tours` then `pm2 logs tours --lines 100` |
-| When something seems wrong | Is it running? | `su - tours` then `pm2 status` (should say `online`) |
-| Rarely | Restart the website | `su - tours` then `pm2 restart tours` |
+| When something seems wrong | See the website's logs | `su - onit` then `pm2 logs onit --lines 100` |
+| When something seems wrong | Is it running? | `su - onit` then `pm2 status` (should say `online`) |
+| Rarely | Restart the website | `su - onit` then `pm2 restart onit` |
 
 Ubuntu installs most security updates by itself, and fail2ban blocks addresses that keep guessing passwords.
 
@@ -352,19 +352,19 @@ Ubuntu installs most security updates by itself, and fail2ban blocks addresses t
 
 | What you see | What to do |
 |---|---|
-| **502 Bad Gateway** | The Node server isn't running. Run `su - tours`, then `pm2 status` and `pm2 logs tours --lines 50`. |
-| Logs say `DATABASE_URL is required` or `Access denied for user 'tours'` | Check `DATABASE_URL` in `.env`: the password must match Part 4. |
+| **502 Bad Gateway** | The Node server isn't running. Run `su - onit`, then `pm2 status` and `pm2 logs onit --lines 50`. |
+| Logs say `DATABASE_URL is required` or `Access denied for user 'onit'` | Check `DATABASE_URL` in `.env`: the password must match Part 4. |
 | Logs say `JWT_SECRET must be at least 32 characters` | Make a new one with `openssl rand -hex 32` and paste it into `.env`. |
-| `[mailer] SMTP login FAILED` | Check `SMTP_USER` and `SMTP_PASS` (the 16-letter App Password). Test with `cd /var/www/tours/backend && node scripts/test-email.js you@example.com`. |
-| Photos won't upload | Check the three `CLOUDINARY_…` lines in `.env`, then `pm2 restart tours`. |
+| `[mailer] SMTP login FAILED` | Check `SMTP_USER` and `SMTP_PASS` (the 16-letter App Password). Test with `cd /var/www/onit/backend && node scripts/test-email.js you@example.com`. |
+| Photos won't upload | Check the three `CLOUDINARY_…` lines in `.env`, then `pm2 restart onit`. |
 | Logged out right after logging in | Use `https://` and check that `CLIENT_URL` matches the address in the browser. |
 | The site doesn't open at all | Check DNS (Part 1) and the firewall (`ufw status`), and whether the hPanel firewall allows 80 and 443. |
-| After changing `.env` nothing changes | Run `pm2 restart tours` (as `tours`). |
+| After changing `.env` nothing changes | Run `pm2 restart onit` (as `onit`). |
 
 ## What the project does on the server (for developers)
 
 - `npm run build` (project folder): `npm ci` in backend and frontend (including dev tools), `vite build` into `frontend/dist`, `prisma generate`.
-- `npm start` (run by pm2 as `tours`): `prisma migrate deploy`, then `backend/scripts/first-run.js` (seeds only when the database has no accounts), then `node server.js`.
+- `npm start` (run by pm2 as `onit`): `node start.js`, which runs `prisma migrate deploy`, then `backend/scripts/first-run.js` (seeds only when the database has no accounts), then `node server.js`.
 - In production, Express serves `frontend/dist` for every address that isn't `/api`. nginx only terminates HTTPS and passes every request to port 5000. `trust proxy` is 1 (one proxy).
 - The backend always reads `backend/.env`, whichever folder it was started from.
 - Reminder emails and the daily privacy clean-up run inside the Node process.

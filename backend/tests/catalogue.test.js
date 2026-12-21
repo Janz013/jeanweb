@@ -1,4 +1,5 @@
-const { request, app, prisma, seededPackage, newSchedule } = require('./helpers');
+const crypto = require('crypto');
+const { request, app, prisma, seededPackage, newSchedule, bookingBody, unique } = require('./helpers');
 
 afterAll(() => prisma.$disconnect());
 
@@ -47,7 +48,9 @@ describe('Public catalogue', () => {
 
   test('schedule price override is shown on the calendar', async () => {
     const sch = await newSchedule({ daysAhead: 40, price: '2999.00' });
-    const res = await request(app).get('/api/tours/underground-river-tour/schedules');
+    // Ask for that day only: the shared test tour has many departures from other tests.
+    const day = sch.departureDate.toISOString().slice(0, 10);
+    const res = await request(app).get('/api/tours/underground-river-tour/schedules').query({ from: day, to: day });
     const row = res.body.data.find((x) => x.id === sch.id);
     expect(row.price).toBe('2999.00');
   });
@@ -105,7 +108,35 @@ describe('Public catalogue', () => {
     expect(g.body.data).toHaveProperty('groups');
     const home = await request(app).get('/api/home');
     expect(home.body.data).toHaveProperty('featuredTours');
-    expect(home.body.data.settings.company.name).toMatch(/Your Travel Agency/);
+    expect(home.body.data.settings.company.name).toMatch(/On-It Palawan/);
+  });
+
+  test('popular tours are the most availed: rejected and cancelled reservations do not count, featured only breaks ties', async () => {
+    const base = await seededPackage();
+    const tour = (extra) =>
+      prisma.tourPackage.create({ data: { destinationId: base.destinationId, categoryId: base.categoryId, title: unique('Popular '), slug: unique('popular-'), price: '1000.00', durationDays: 1, status: 'ACTIVE', dailyDepartures: false, ...extra } });
+    const book = async (t, n) => {
+      const sch = await newSchedule({ packageId: t.id, daysAhead: 25 });
+      const ids = [];
+      for (let i = 0; i < n; i++) {
+        const res = await request(app).post('/api/bookings').set('Idempotency-Key', crypto.randomUUID()).send(bookingBody(sch, 1));
+        expect(res.status).toBe(201);
+        ids.push(res.body.data.booking.id);
+      }
+      return ids;
+    };
+    const booked = await tour({ isFeatured: false });
+    const cancelledOnly = await tour({ isFeatured: true });
+    await book(booked, 2);
+    const gone = await book(cancelledOnly, 3);
+    await prisma.booking.updateMany({ where: { id: { in: gone } }, data: { status: 'CANCELLED' } });
+
+    const order = (await request(app).get('/api/tours').query({ sort: 'popular', limit: 50 })).body.data.map((t) => t.id);
+    expect(order.indexOf(booked.id)).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf(booked.id)).toBeLessThan(order.indexOf(cancelledOnly.id));
+    const home = (await request(app).get('/api/home')).body.data.popularTours.map((t) => t.id);
+    expect(home.length).toBeLessThanOrEqual(8);
+    if (home.includes(cancelledOnly.id)) expect(home.indexOf(booked.id)).toBeLessThan(home.indexOf(cancelledOnly.id));
   });
 
   test('public settings expose only whitelisted keys', async () => {

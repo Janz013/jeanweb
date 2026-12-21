@@ -27,6 +27,7 @@ const AdminLayout = lazy(() => import('./components/admin/AdminLayout'))
 const OverviewPage = lazy(() => import('./pages/admin/OverviewPage'))
 const ReservationsPage = lazy(() => import('./pages/admin/ReservationsPage'))
 const ReservationDetailPage = lazy(() => import('./pages/admin/ReservationDetailPage'))
+const TripDetailPage = lazy(() => import('./pages/admin/TripDetailPage'))
 const PaymentsPage = lazy(() => import('./pages/admin/PaymentsPage'))
 const InquiriesPage = lazy(() => import('./pages/admin/InquiriesPage'))
 const InquiryDetailPage = lazy(() => import('./pages/admin/InquiryDetailPage'))
@@ -101,6 +102,7 @@ export default function App() {
         <Route index element={<OverviewPage />} />
         <Route path="reservations" element={<ReservationsPage />} />
         <Route path="reservations/:id" element={<ReservationDetailPage />} />
+        <Route path="trips/:id" element={<TripDetailPage />} />
         <Route path="schedules" element={<SchedulesPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="customers/detail" element={<CustomerDetailPage />} />

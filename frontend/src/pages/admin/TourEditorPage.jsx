@@ -18,12 +18,77 @@ import Photo from '../../components/ui/Photo'
 import { stagedCount, uploadStagedPhotos } from '../../lib/photoUpload'
 import { applyServerErrors } from '../../lib/formErrors'
 import Select from '../../components/ui/Select'
+import { useConfirm } from '../../context/confirm'
+
+const priceError = (val, label) => {
+  const t = String(val ?? '').trim()
+  if (!t) return `Enter the ${label}`
+  return PRICE_RE.test(t) || 'Enter an amount like 2500 or 2500.50'
+}
+
+function PesoInput({ id, error, ...rest }) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-400" aria-hidden>
+        ₱
+      </span>
+      <input id={id} inputMode="decimal" placeholder="2500" className={`${inputCls(error)} pl-7`} {...rest} />
+    </div>
+  )
+}
+
+/** Joiners (shared tour) and/or private (the group's own vehicle or boat), each with its price per person. */
+function TourTypeFields({ register, control, errors: e }) {
+  const [joiners, priv] = useWatch({ control, name: ['offersJoiners', 'offersPrivate'] })
+  const box = 'flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm'
+  return (
+    <div className="space-y-3 sm:col-span-2 lg:col-span-3">
+      <p className="text-sm font-medium text-slate-700">Tour types guests can choose</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className={box}>
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-sea-600" {...register('offersJoiners', { validate: (val, all) => val || all.offersPrivate || 'Offer at least joiners or private' })} />
+          <span>
+            <span className="block font-semibold text-brand-700">Joiners</span>
+            <span className="text-slate-500">Guests share the tour with other travelers.</span>
+          </span>
+        </label>
+        <label className={box}>
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-sea-600" {...register('offersPrivate')} />
+          <span>
+            <span className="block font-semibold text-brand-700">Private</span>
+            <span className="text-slate-500">Just the guest's group, with its own vehicle or boat. Never blocks joiners on the same date.</span>
+          </span>
+        </label>
+      </div>
+      {e.offersJoiners && (
+        <p className="text-sm text-rose-700" role="alert">
+          {e.offersJoiners.message}
+        </p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {joiners && (
+          <Field label={priv ? 'Joiners price per person (₱)' : 'Price per person (₱)'} htmlFor="t-price" error={e.price?.message} hint={priv ? 'A departure date can have its own joiners price.' : undefined}>
+            <PesoInput id="t-price" error={e.price} {...register('price', { validate: (val, all) => !all.offersJoiners || priceError(val, 'price') })} />
+          </Field>
+        )}
+        {priv && (
+          <Field label="Private price per person (₱)" htmlFor="t-pprice" error={e.privatePrice?.message} hint="The same on every date.">
+            <PesoInput id="t-pprice" error={e.privatePrice} {...register('privatePrice', { validate: (val, all) => !all.offersPrivate || priceError(val, 'private price') })} />
+          </Field>
+        )}
+      </div>
+    </div>
+  )
+}
 
 const toForm = (t) => ({
   title: t?.title ?? '',
   destinationId: t?.destinationId ?? t?.destination?.id ?? '',
   categoryId: t?.categoryId ?? t?.category?.id ?? '',
   price: t?.price ?? '',
+  offersJoiners: t?.offersJoiners ?? true,
+  offersPrivate: t?.offersPrivate ?? false,
+  privatePrice: t?.privatePrice ?? '',
   durationDays: t?.durationDays ?? 1,
   durationNights: t?.durationNights ?? 0,
   minTravelers: t?.minTravelers ?? 1,
@@ -42,11 +107,12 @@ const toForm = (t) => ({
   status: t?.status ?? 'INACTIVE',
   dailyDepartures: t?.dailyDepartures ?? true,
   dailyDepartureTime: t?.dailyDepartureTime ?? '',
-  bookAheadDays: t?.bookAheadDays ?? 90,
 })
 
-const FIELDS = ['title', 'destinationId', 'categoryId', 'price', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime', 'bookAheadDays']
+const FIELDS = ['title', 'destinationId', 'categoryId', 'price', 'offersJoiners', 'privatePrice', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime']
 const PRICE_RE = /^\d{1,10}(\.\d{1,2})?$/
+// The "from" price guests see: joiners if offered, otherwise the private price.
+const shownPrice = (v) => (v.offersJoiners === false ? v.privatePrice : v.price)
 const STATUS_OPTIONS = [
   { value: 'ACTIVE', label: 'Active', text: 'Shown on the website and bookable' },
   { value: 'INACTIVE', label: 'Inactive', text: 'Hidden from the website' },
@@ -60,7 +126,7 @@ function TourPreview({ v, destinations, cover, stagedCover, variant }) {
   const dest = destinations.find((d) => String(d.id) === String(v.destinationId))
   const days = Number(v.durationDays) || 1
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+    <div className="overflow-hidden admin-card">
       <p className="flex items-center gap-1.5 border-b border-slate-100 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
         <Eye size={14} aria-hidden /> Card preview
       </p>
@@ -81,7 +147,7 @@ function TourPreview({ v, destinations, cover, stagedCover, variant }) {
             </p>
             <div className="mt-3 border-t border-slate-100 pt-3">
               <span className="block text-xs text-slate-500">From</span>
-              <span className="font-display text-xl font-bold text-brand-700">{PRICE_RE.test(String(v.price ?? '')) ? peso(v.price) : '₱ —'}</span>
+              <span className="font-display text-xl font-bold text-brand-700">{PRICE_RE.test(String(shownPrice(v) ?? '')) ? peso(shownPrice(v)) : '₱ —'}</span>
               <span className="text-xs text-slate-500"> / person</span>
             </div>
           </div>
@@ -97,7 +163,7 @@ function DailyFields({ control, register, e }) {
   if (!on)
     return (
       <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">
-        Only the dates you add are bookable. Add them under <Link to="/admin/schedules?view=list" className="font-semibold text-sea-700 hover:underline">Schedules → Departure list</Link>.
+        Only the dates you add are bookable. Add them under <Link to="/admin/schedules" className="font-semibold text-sea-700 hover:underline">Schedules → Departure list</Link>.
       </p>
     )
   return (
@@ -105,9 +171,7 @@ function DailyFields({ control, register, e }) {
       <Field label="Pick-up time" htmlFor="t-dtime" optional error={e.dailyDepartureTime?.message}>
         <input id="t-dtime" type="time" className={inputCls(e.dailyDepartureTime)} {...register('dailyDepartureTime', { pattern: { value: /^([01]\d|2[0-3]):[0-5]\d$/, message: 'Use a time like 07:00' } })} />
       </Field>
-      <Field label="Bookable up to (days ahead)" htmlFor="t-ahead" error={e.bookAheadDays?.message} hint="How far ahead guests can pick a date.">
-        <input id="t-ahead" type="number" className={inputCls(e.bookAheadDays)} {...register('bookAheadDays', num('a number', 7, 366))} />
-      </Field>
+      <p className="self-end text-sm text-slate-500 sm:pb-2.5">Guests can pick any date: every day stays open until you switch it off under Schedules.</p>
     </div>
   )
 }
@@ -120,7 +184,7 @@ function TourSide({ control, destinations, current, staged }) {
     { label: 'Title', done: Boolean(v.title?.trim()), href: '#basics' },
     { label: 'Destination and category', done: Boolean(v.destinationId && v.categoryId), href: '#basics' },
     { label: 'Cover photo', done: editing ? Boolean(current.coverImageUrl) : Boolean(staged.cover), href: '#photos' },
-    { label: 'Price per person', done: PRICE_RE.test(String(v.price ?? '')), href: '#pricing' },
+    { label: 'Price per person', done: PRICE_RE.test(String(shownPrice(v) ?? '')) && (!v.offersPrivate || !v.offersJoiners || PRICE_RE.test(String(v.privatePrice ?? ''))), href: '#pricing' },
     { label: 'Short description', done: Boolean(v.shortDescription?.trim()), href: '#basics', optional: true },
     { label: "What's included", done: Boolean(v.inclusions?.trim()), href: '#included', optional: true },
     { label: 'Itinerary', done: (v.itinerary?.length ?? 0) > 0, href: '#itinerary', optional: true },
@@ -135,6 +199,7 @@ function TourSide({ control, destinations, current, staged }) {
 }
 
 function TourForm({ tour, destinations, categories }) {
+  const confirm = useConfirm()
   const editing = Boolean(tour)
   const navigate = useNavigate()
   const { notify } = useToast()
@@ -151,7 +216,11 @@ function TourForm({ tour, destinations, categories }) {
       title: v.title.trim(),
       destinationId: Number(v.destinationId),
       categoryId: Number(v.categoryId),
-      price: String(v.price).trim(),
+      // A private-only tour's base price is its private price (the server sets it).
+      price: v.offersJoiners ? String(v.price).trim() : String(v.privatePrice).trim(),
+      offersJoiners: v.offersJoiners,
+      offersPrivate: v.offersPrivate,
+      privatePrice: v.offersPrivate ? String(v.privatePrice).trim() : null,
       durationDays: Number(v.durationDays),
       durationNights: Number(v.durationNights),
       minTravelers: Number(v.minTravelers),
@@ -170,7 +239,6 @@ function TourForm({ tour, destinations, categories }) {
       status: v.status,
       dailyDepartures: v.dailyDepartures,
       dailyDepartureTime: v.dailyDepartureTime || null,
-      bookAheadDays: Number(v.bookAheadDays),
     }
     let saved
     try {
@@ -195,7 +263,7 @@ function TourForm({ tour, destinations, categories }) {
   }
 
   const onDelete = async () => {
-    if (!window.confirm(`Delete "${tour.title}"? Its departures without reservations are deleted too. This cannot be undone.`)) return
+    if (!(await confirm({ title: `Delete "${tour.title}"?`, message: 'Its departures without reservations are deleted too. This cannot be undone.', confirmLabel: 'Delete tour' }))) return
     try {
       await api.delete(`/admin/tours/${tour.id}`)
       notify('Tour deleted')
@@ -291,14 +359,7 @@ function TourForm({ tour, destinations, categories }) {
 
           <Section id="pricing" icon={Wallet} tone="accent" title="Price, length and group size" description="What guests pay, how long it takes and how many can book at once.">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label="Price per person (₱)" htmlFor="t-price" error={e.price?.message}>
-                <div className="relative">
-                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-semibold text-slate-400" aria-hidden>
-                    ₱
-                  </span>
-                  <input id="t-price" inputMode="decimal" placeholder="2500" className={`${inputCls(e.price)} pl-7`} {...register('price', { required: 'Enter the price', pattern: { value: PRICE_RE, message: 'Enter an amount like 2500 or 2500.50' } })} />
-                </div>
-              </Field>
+              <TourTypeFields register={register} control={control} errors={e} />
               <Field label="Days" htmlFor="t-days" error={e.durationDays?.message}>
                 <input id="t-days" type="number" className={inputCls(e.durationDays)} {...register('durationDays', num('the number of days', 1, 60))} />
               </Field>
@@ -478,7 +539,7 @@ function TourForm({ tour, destinations, categories }) {
           <Section id="visibility" icon={Eye} tone="accent" title="Visibility" description="Whether guests can see and book this tour.">
             <div className="space-y-4">
               <StatusPicker name="status" register={register} options={STATUS_OPTIONS} />
-              <FeatureToggle register={register} text="Show it in the Tour packages section of the home page." />
+              <FeatureToggle register={register} text="Popular tours on the home page are the most-booked ones. Featured tours come first among tours booked equally often (for example before any reservations)." />
             </div>
           </Section>
 

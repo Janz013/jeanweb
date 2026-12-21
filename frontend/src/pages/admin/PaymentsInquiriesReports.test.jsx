@@ -68,11 +68,11 @@ describe('Recording payments on a reservation', () => {
 
   it('staff can edit but not void; admins can void with a reason', async () => {
     const user = userEvent.setup()
-    const b = booking({ amountPaid: '1000.00', balance: '4000.00', payments: [payment(), payment({ id: 8, isVoided: true, voidedBy: { id: 1, name: 'Site Admin' }, voidReason: 'Typed twice' })] })
+    const b = booking({ amountPaid: '1000.00', balance: '4000.00', payments: [payment(), payment({ id: 8, isVoided: true, voidedBy: { id: 1, name: 'On-It Admin' }, voidReason: 'Typed twice' })] })
     const { unmount } = open(b, staffUser)
     expect(await screen.findByRole('button', { name: /Edit payment of ₱1,000/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Void/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Voided by Site Admin: Typed twice')).toBeInTheDocument()
+    expect(screen.getByText('Voided by On-It Admin: Typed twice')).toBeInTheDocument()
     expect(screen.getByText(/Only an admin can void/)).toBeInTheDocument()
     unmount()
 

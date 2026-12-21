@@ -18,6 +18,7 @@ import { ErrorState, Loading } from '../../components/ui/States'
 import AdminNotFound from './AdminNotFound'
 import { BOOKING_STATUS, GUEST_TYPES, PAYMENT_METHOD } from '../../lib/bookingStatus'
 import { formatDate, formatLongDate, formatTime, peso } from '../../lib/format'
+import { tourTypeLabel } from '../../lib/tourType'
 import { todayYmd } from '../../lib/dates'
 import { applyServerErrors } from '../../lib/formErrors'
 
@@ -158,8 +159,8 @@ export default function ReservationDetailPage() {
         {completeLater && <span className="text-xs text-slate-500">Can be marked completed from {formatDate(b.travelDate)}.</span>}
         {b.cancellationReason && <span className="text-sm text-slate-600">Reason: {b.cancellationReason}</span>}
         {b.trip && (
-          <Link to={`/admin/reservations?q=${encodeURIComponent(b.trip.referenceNo)}`} className="text-sm font-semibold text-sea-700 hover:underline">
-            Part of trip {b.trip.referenceNo}: see all its reservations
+          <Link to={`/admin/trips/${b.trip.id}`} className="text-sm font-semibold text-sea-700 hover:underline">
+            One tour of reservation {b.trip.referenceNo} ({b.trip.tours} tours): open the whole reservation
           </Link>
         )}
       </div>
@@ -185,7 +186,7 @@ export default function ReservationDetailPage() {
                 {b.schedule?.departureTime && ` · departs ${formatTime(b.schedule.departureTime)}`}
               </li>
               <li className="flex items-center gap-2">
-                <Users size={16} className="text-sea-600" aria-hidden /> {b.numTravelers} traveler(s) × {peso(b.unitPrice)}
+                <Users size={16} className="text-sea-600" aria-hidden /> {b.numTravelers} traveler(s) × {peso(b.unitPrice)} · <strong className="font-semibold">{tourTypeLabel(b.tourType, { long: true })}</strong>
               </li>
               {b.tourPackage?.meetingPoint && (
                 <li className="flex items-center gap-2 sm:col-span-2">
@@ -204,7 +205,7 @@ export default function ReservationDetailPage() {
                 onSave={async (meetingPlace) => {
                   const res = await api.patch(`/admin/bookings/${b.id}/meeting-place`, { meetingPlace })
                   setOverride(res.data.data)
-                  notify('Meeting place saved')
+                  notify('Pick-up location saved')
                 }}
               />
             </div>
@@ -227,9 +228,9 @@ export default function ReservationDetailPage() {
             </Panel>
           ) : (
             <Panel title={`Travelers (${b.travelers?.length ?? 0})`} padded={false}>
-              <div className="overflow-x-auto">
+              <div className="max-h-[max(22rem,calc(100dvh-15rem))] overflow-auto">
                 <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 shadow-[inset_0_-1px_0_#e2e8f0]">
                     <tr>
                       {['#', 'Full name', 'Type', 'Birth date', 'Sex', 'Nationality'].map((h) => (
                         <th key={h} scope="col" className="px-4 py-2 font-semibold">

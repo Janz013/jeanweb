@@ -227,6 +227,10 @@ describe('Reservation management', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toBe('application/pdf');
     expect(res.body.subarray(0, 4).toString()).toBe('%PDF');
+    const raw = res.body.toString('latin1');
+    // One page: the footer must not spill onto a second, blank page.
+    expect(raw.match(/\/Type \/Page\b(?!s)/g)).toHaveLength(1);
+    expect(raw).toContain('/Subtype /Image'); // the logo
   });
 });
 
@@ -373,6 +377,12 @@ describe('Customers & staff', () => {
     expect((await admin.patch(`/api/admin/staff/${me.id}`).send({ role: 'STAFF' })).status).toBe(409);
     expect((await admin.patch(`/api/admin/staff/${me.id}`).send({ status: 'INACTIVE' })).status).toBe(409);
   });
+
+  test('staff passwords need at least 10 characters with a letter and a number', async () => {
+    const send = (password) => admin.post('/api/admin/staff').send({ firstName: 'Short', lastName: 'Pass', email: `${unique('pw')}@test.local`, password, role: 'STAFF' });
+    for (const bad of ['Abc12345', 'Abcd12345', 'abcdefghij', '1234567890']) expect((await send(bad)).status).toBe(422);
+    expect((await send('Abcde12345')).status).toBe(201);
+  });
 });
 
 describe('Inquiries', () => {
@@ -452,11 +462,23 @@ describe('Settings, reports, activity log, dashboard', () => {
   test('admin updates settings (merge); unknown fields and online payments are refused', async () => {
     const res = await admin.put('/api/admin/settings/company').send({ phone: '0917 000 0000', businessHours: 'Mon–Sun 7AM–7PM' });
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ name: expect.stringMatching(/Your Travel Agency/), phone: '0917 000 0000' });
+    expect(res.body.data).toMatchObject({ name: expect.stringMatching(/On-It/), phone: '0917 000 0000' });
     expect((await request(app).get('/api/settings/public')).body.data.company.phone).toBe('0917 000 0000');
     expect((await admin.put('/api/admin/settings/company').send({ hackerField: 1 })).status).toBe(422);
     expect((await admin.put('/api/admin/settings/booking').send({ onlinePayments: true })).status).toBe(422);
     expect((await admin.put('/api/admin/settings/nope').send({ a: 1 })).status).toBe(422);
+  });
+
+  test('social links must be full https:// links', async () => {
+    for (const bad of ['javascript:alert(1)', 'http://facebook.com/onit', 'facebook.com/onit', 'https://', 'https://exa mple.com', 5]) {
+      const res = await admin.put('/api/admin/settings/social').send({ facebook: bad });
+      expect(res.status).toBe(422);
+      expect(res.body.errors[0].field).toBe('facebook');
+    }
+    expect((await admin.put('/api/admin/settings/social').send({ instagram: 'data:text/html,hi' })).status).toBe(422);
+    const ok = await admin.put('/api/admin/settings/social').send({ facebook: ' https://www.facebook.com/onitpalawan ', instagram: '', youtube: null });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.facebook).toBe('https://www.facebook.com/onitpalawan');
   });
 
   test('every report type works as JSON', async () => {
@@ -486,9 +508,27 @@ describe('Settings, reports, activity log, dashboard', () => {
     expect(xlsx.body.subarray(0, 2).toString()).toBe('PK');
     const pdf = await admin.get('/api/admin/reports/payments?format=pdf').buffer(true).parse(bin);
     expect(pdf.body.subarray(0, 4).toString()).toBe('%PDF');
+    expect(pdf.body.toString('latin1')).toMatch(/\/Subtype \/Image/); // the logo letterhead
     const { csvCell } = require('../src/services/reportService');
     expect(csvCell('=HYPERLINK("http://evil")')).toBe(`"'=HYPERLINK(""http://evil"")"`);
     expect(csvCell('-1500.00')).toBe('-1500.00');
+  });
+
+  test('PDF tables: codes read as words, and columns fit their content', () => {
+    const PDFDocument = require('pdfkit');
+    const { humanize, table } = require('../src/utils/pdf');
+    expect(['PARTIALLY_PAID', 'GCASH', 'BANK_TRANSFER', 'CANCELLED', 'OIP-1', 'Paid', 42].map(humanize)).toEqual(['Partly paid', 'GCash', 'Bank transfer', 'Cancelled', 'OIP-1', 'Paid', 42]);
+    // A long text column gives way; the money column keeps its single line.
+    const doc = new PDFDocument({ size: 'A4', margin: 40 });
+    const start = doc.y;
+    table(doc, [{ key: 'note', label: 'Note' }, { key: 'amount', label: 'Amount', type: 'money', align: 'right' }], [{ note: 'word '.repeat(200), amount: 'PHP 1,234,567.00' }], { fit: true });
+    const rowH = doc.y - start;
+    doc.font('Helvetica').fontSize(8.5);
+    const usable = doc.page.width - 80;
+    const amountW = doc.font('Helvetica-Bold').widthOfString('PHP 1,234,567.00') + 10;
+    const expected = doc.font('Helvetica').heightOfString('word '.repeat(200), { width: usable - amountW - 8 });
+    expect(rowH).toBeLessThan(expected + 40);
+    doc.end();
   });
 
   test('dashboard overview has the required figures', async () => {

@@ -5,6 +5,7 @@ import { imageUrl } from '../../lib/format'
 import { useToast } from '../../context/toast'
 import { DEFAULT_HERO_PHOTOS } from '../../lib/heroPhotos'
 import { Btn, Panel } from './ui'
+import { useConfirm } from '../../context/confirm'
 
 const ACCEPT = 'image/jpeg,image/png,image/webp'
 const MAX_MB = 5
@@ -15,6 +16,7 @@ const MAX_PHOTOS = 8
  * built-in Palawan photos are shown (and previewed here). Changes save straight away.
  */
 export default function HeroPhotosPanel({ value, onSaved }) {
+  const confirm = useConfirm()
   const { notify } = useToast()
   const input = useRef(null)
   const [photos, setPhotos] = useState(() => (value?.heroBackgrounds ?? []).filter((u) => typeof u === 'string'))
@@ -62,8 +64,8 @@ export default function HeroPhotosPanel({ value, onSaved }) {
     ;[next[i], next[i + by]] = [next[i + by], next[i]]
     save(next, 'Order saved')
   }
-  const remove = (i) => {
-    if (!window.confirm('Remove this photo from the home page background?')) return
+  const remove = async (i) => {
+    if (!(await confirm({ title: 'Remove this photo?', message: 'It is taken off the home page background. The photo itself stays in your uploads.', confirmLabel: 'Remove photo' }))) return
     save(photos.filter((_, j) => j !== i), 'Photo removed')
   }
 

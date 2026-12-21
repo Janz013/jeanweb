@@ -116,6 +116,7 @@ const TOUR_FIELDS = [
   'minTravelers', 'maxTravelersPerBooking', 'meetingPoint', 'cancellationCutoffDays', 'isFeatured', 'status',
   'destinationId', 'categoryId', 'whatToBring', 'faqs',
   'dailyDepartures', 'dailyDepartureTime', 'bookAheadDays', 'dailyCapacity',
+  'offersJoiners', 'offersPrivate', 'privatePrice',
 ];
 
 /** Prisma needs DbNull (not null) to empty a JSON column. */
@@ -192,6 +193,19 @@ async function writeLists(tx, tourPackageId, data) {
   }
 }
 
+/**
+ * Joiners and/or private: at least one, and private needs its own per-person price.
+ * A private-only tour's `price` follows the private price, so tour cards and price sorting stay right.
+ */
+function applyTourTypes(data, current = {}) {
+  const joiners = data.offersJoiners ?? current.offersJoiners ?? true;
+  const priv = data.offersPrivate ?? current.offersPrivate ?? false;
+  const privatePrice = data.privatePrice !== undefined ? data.privatePrice : current.privatePrice ?? null;
+  if (!joiners && !priv) throw ApiError.unprocessable('Offer this tour to joiners, as private, or both', [{ field: 'offersJoiners', message: 'Choose at least one' }]);
+  if (priv && privatePrice == null) throw ApiError.unprocessable('Enter the private tour price per person', [{ field: 'privatePrice', message: 'Required for private tours' }]);
+  if (!joiners) data.price = String(privatePrice);
+}
+
 function assertTravelerRange(minT, maxT) {
   if (minT !== undefined && maxT !== undefined && minT > maxT) {
     throw ApiError.unprocessable('Minimum travelers cannot be more than the maximum', [{ field: 'minTravelers', message: 'Must be ≤ max travelers per booking' }]);
@@ -210,6 +224,7 @@ async function syncDaily(id) {
 async function createTour(data, req) {
   await assertRefs(data);
   assertTravelerRange(data.minTravelers, data.maxTravelersPerBooking);
+  applyTourTypes(data);
   const slug = await uniqueSlug(prisma.tourPackage, data.title);
   const t = await prisma.$transaction(async (tx) => {
     const created = await tx.tourPackage.create({ data: { ...tourData(data), slug } });
@@ -226,6 +241,7 @@ async function updateTour(id, data, req) {
   if (!current) throw ApiError.notFound('Tour package not found');
   await assertRefs(data);
   assertTravelerRange(data.minTravelers ?? current.minTravelers, data.maxTravelersPerBooking ?? current.maxTravelersPerBooking);
+  applyTourTypes(data, current);
   const patch = tourData(data);
   if (data.title && data.title !== current.title) patch.slug = await uniqueSlug(prisma.tourPackage, data.title, id);
   await prisma.$transaction(async (tx) => {

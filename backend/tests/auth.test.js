@@ -123,11 +123,11 @@ describe('Auth (staff and admins only; the public books as guests)', () => {
       const stored = await prisma.user.findUnique({ where: { id: user.id } });
       expect(stored.resetTokenHash).not.toBe(token); // only the hash is stored
 
-      const reset = await request(app).post('/api/auth/reset-password').send({ token, password: 'Reset1234' });
+      const reset = await request(app).post('/api/auth/reset-password').send({ token, password: 'Reset12345' });
       expect(reset.status).toBe(200);
-      const again = await request(app).post('/api/auth/reset-password').send({ token, password: 'Reset5678' });
+      const again = await request(app).post('/api/auth/reset-password').send({ token, password: 'Reset56789' });
       expect(again.status).toBe(400);
-      expect((await request(app).post('/api/auth/login').send({ email: user.email, password: 'Reset1234' })).status).toBe(200);
+      expect((await request(app).post('/api/auth/login').send({ email: user.email, password: 'Reset12345' })).status).toBe(200);
     } finally {
       mail.restore();
     }
@@ -137,7 +137,7 @@ describe('Auth (staff and admins only; the public books as guests)', () => {
     const { user } = await createUser('STAFF');
     const { sha256 } = require('../src/utils/tokens');
     await prisma.user.update({ where: { id: user.id }, data: { resetTokenHash: sha256('expired-token-value-123456'), resetTokenExpiresAt: new Date(Date.now() - 1000) } });
-    const res = await request(app).post('/api/auth/reset-password').send({ token: 'expired-token-value-123456', password: 'Reset1234' });
+    const res = await request(app).post('/api/auth/reset-password').send({ token: 'expired-token-value-123456', password: 'Reset12345' });
     expect(res.status).toBe(400);
   });
 

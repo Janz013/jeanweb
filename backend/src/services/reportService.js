@@ -56,6 +56,7 @@ async function bookings(q) {
     email: b.contactEmail,
     type: b.customerId ? 'Registered' : 'Guest',
     tour: b.tourPackage.title,
+    tourType: b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
     travelDate: ymdOf(b.travelDate),
     travelers: b.numTravelers,
     total: m2(b.totalAmount),
@@ -74,6 +75,7 @@ async function bookings(q) {
       { key: 'customer', label: 'Customer', width: 1.3 },
       { key: 'type', label: 'Type', width: 0.8 },
       { key: 'tour', label: 'Tour', width: 1.5 },
+      { key: 'tourType', label: 'Tour type', width: 0.7 },
       { key: 'travelDate', label: 'Travel date', type: 'date' },
       { key: 'travelers', label: 'Pax', type: 'int', width: 0.5 },
       { key: 'total', label: 'Total', type: 'money' },
@@ -327,6 +329,8 @@ async function run(type, q) {
 
 // ─────────────────────────────── Exporters ───────────────────────────────
 
+const numeric = (c) => c?.type === 'money' || c?.type === 'int';
+
 const csvCell = (v) => {
   let s = String(v ?? '');
   if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`; // block spreadsheet formula injection
@@ -345,35 +349,73 @@ async function toXlsx(report, companyName) {
   wb.creator = companyName;
   const ws = wb.addWorksheet(report.title.slice(0, 31));
   ws.addRow([companyName]).font = { bold: true, size: 14, color: { argb: 'FF0E3D5C' } };
-  ws.addRow([report.title]).font = { bold: true, size: 12 };
-  if (report.subtitle) ws.addRow([report.subtitle]).font = { italic: true, color: { argb: 'FF64748B' } };
+  ws.addRow([report.title]).font = { bold: true, size: 12, color: { argb: 'FF0F172A' } };
+  if (report.subtitle) ws.addRow([report.subtitle]).font = { color: { argb: 'FF64748B' } };
+  ws.addRow([`Generated ${new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' })}`]).font = { size: 9, color: { argb: 'FF64748B' } };
   ws.addRow([]);
+  const line = { style: 'thin', color: { argb: 'FFE2E8F0' } };
   const header = ws.addRow(report.columns.map((c) => c.label));
-  header.eachCell((cell) => {
+  header.height = 20;
+  header.eachCell((cell, i) => {
     cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E3D5C' } };
+    cell.alignment = { vertical: 'middle', horizontal: numeric(report.columns[i - 1]) ? 'right' : 'left' };
   });
-  const cellValue = (c, v) => (c.type === 'money' || c.type === 'int' ? (v === '' || v == null ? null : Number(v)) : v);
-  for (const r of report.rows) ws.addRow(report.columns.map((c) => cellValue(c, r[c.key])));
-  if (report.totals) ws.addRow(report.columns.map((c) => cellValue(c, report.totals[c.key] ?? null))).font = { bold: true };
+  const cellValue = (c, v) => (numeric(c) ? (v === '' || v == null ? null : Number(v)) : v);
+  report.rows.forEach((r, idx) => {
+    const row = ws.addRow(report.columns.map((c) => cellValue(c, r[c.key])));
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      cell.border = { bottom: line };
+      if (idx % 2) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+    });
+  });
+  if (report.totals) {
+    const row = ws.addRow(report.columns.map((c) => cellValue(c, report.totals[c.key] ?? null)));
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      cell.font = { bold: true, color: { argb: 'FF0E3D5C' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+      cell.border = { top: { style: 'thin', color: { argb: 'FF0E3D5C' } } };
+    });
+  }
   report.columns.forEach((c, i) => {
     const col = ws.getColumn(i + 1);
     col.width = Math.max(10, Math.round((c.width ?? 1) * 14));
     if (c.type === 'money') col.numFmt = '#,##0.00';
+    if (c.type === 'int') col.numFmt = '#,##0';
   });
+  if (report.rows.length) ws.autoFilter = { from: { row: header.number, column: 1 }, to: { row: header.number, column: report.columns.length } };
   ws.views = [{ state: 'frozen', ySplit: header.number }];
+  ws.pageSetup = { orientation: report.landscape || report.columns.length > 7 ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
   return wb.xlsx.writeBuffer();
 }
 
-function toPdf(report, companyName, res, filename) {
+/**
+ * Headline figures for the top of a PDF report: the last three totalled money or count columns
+ * (e.g. Total / Paid / Balance, or Payments / Refunds / Net revenue). Reports without totals get none.
+ */
+function headlineFigures(report) {
+  if (!report.totals) return [];
+  const fmt = (c, v) => (c.type === 'money' ? pdf.php(v) : Number(v).toLocaleString('en-PH'));
+  return report.columns
+    .filter((c) => (c.type === 'money' || ['total', 'travelers'].includes(c.key)) && report.totals[c.key] !== undefined && report.totals[c.key] !== '' && report.totals[c.key] !== null)
+    .slice(-3)
+    .map((c) => ({ label: c.label.replace(/\*$/, ''), value: fmt(c, report.totals[c.key]), color: c.key === 'balance' && Number(report.totals[c.key]) > 0 ? '#9f1239' : undefined }));
+}
+
+// Columns holding codes such as PARTIALLY_PAID, shown as words in the PDF (the spreadsheet keeps the codes for filtering).
+const WORD_COLUMNS = ['status', 'paymentStatus', 'type', 'method'];
+
+function toPdf(report, company, res, filename) {
   const doc = pdf.startPdf(res, filename, { landscape: report.landscape || report.columns.length > 7 });
-  pdf.header(doc, companyName, report.title, report.subtitle);
-  const fmt = (c, v) => (c.type === 'money' && v !== '' && v != null ? pdf.php(v) : v);
+  pdf.letterhead(doc, company);
+  pdf.titleBlock(doc, { eyebrow: 'Report', title: report.title, subtitle: report.subtitle });
+  pdf.stats(doc, headlineFigures(report));
+  const fmt = (c, v) => (c.type === 'money' && v !== '' && v != null ? pdf.php(v) : WORD_COLUMNS.includes(c.key) ? pdf.humanize(v) : v);
   const rows = report.rows.map((r) => Object.fromEntries(report.columns.map((c) => [c.key, fmt(c, r[c.key])])));
   if (report.totals) rows.push(Object.fromEntries(report.columns.map((c) => [c.key, fmt(c, report.totals[c.key] ?? '')])));
-  if (!rows.length) doc.font('Helvetica').fontSize(10).text('No data for the selected period.');
-  else pdf.table(doc, report.columns.map((c) => ({ ...c, align: c.type === 'money' || c.type === 'int' ? 'right' : 'left' })), rows);
-  pdf.footer(doc);
+  if (!report.rows.length) pdf.emptyNote(doc, 'No data for the selected period.');
+  else pdf.table(doc, report.columns.map((c) => ({ ...c, align: numeric(c) ? 'right' : 'left' })), rows, { total: Boolean(report.totals), fit: true, fontSize: report.columns.length > 10 ? 8 : 8.5 });
+  pdf.footer(doc, `${company.name} · ${report.title}`);
   doc.end();
 }
 

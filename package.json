@@ -1,5 +1,5 @@
 {
-  "name": "travel-tours-booking-system",
+  "name": "onit-palawan-website",
   "private": true,
   "description": "Builds and starts the whole website (React site + Express API) as one service, e.g. on Railway. See docs/DEPLOY_RAILWAY.md.",
   "engines": {
@@ -7,6 +7,6 @@
   },
   "scripts": {
     "build": "npm ci --prefix backend --include=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend && npm run prisma:generate --prefix backend",
-    "start": "npm run prisma:deploy --prefix backend && node backend/scripts/first-run.js && npm start --prefix backend"
+    "start": "node start.js"
   }
 }

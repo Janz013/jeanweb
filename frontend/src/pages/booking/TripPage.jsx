@@ -14,6 +14,7 @@ import { clearTrip, removeFromTrip, updateTripItem } from '../../lib/tripCart'
 import { newIdempotencyKey } from '../../lib/bookingDraft'
 import { saveToken } from '../../lib/trackingToken'
 import { formatLongDate, formatTime, peso } from '../../lib/format'
+import { priceFor, resolveType, tourTypeLabel } from '../../lib/tourType'
 import ConsentText from '../../components/booking/ConsentText'
 import { EMAIL_RULES, PHONE_PATTERN, applyServerErrors } from '../../lib/formErrors'
 
@@ -42,8 +43,7 @@ function useFreshTours(items) {
   return { tours: state.slugs === slugs ? state.tours : {}, refresh: () => setVersion((v) => v + 1) }
 }
 
-function TripItem({ item, live, problem, error, meetingPoint }) {
-  const price = live?.price ?? item.price
+function TripItem({ item, price, problem, error, meetingPoint }) {
   const max = Math.max(item.minTravelers, item.maxTravelers)
   const set = (n) => updateTripItem(item.scheduleId, { numTravelers: Math.min(max, Math.max(item.minTravelers, n)) })
   const message = error || problem
@@ -60,6 +60,7 @@ function TripItem({ item, live, problem, error, meetingPoint }) {
           <CalendarDays size={14} className="text-sea-600" aria-hidden /> {formatLongDate(item.departureDate)}
           {item.departureTime && ` · ${formatTime(item.departureTime)}`}
         </p>
+        <p className="mt-0.5 text-sm text-slate-600">{tourTypeLabel(item.tourType, { long: true })}</p>
         {message && (
           <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-700" role="alert">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden /> {message}
@@ -67,7 +68,7 @@ function TripItem({ item, live, problem, error, meetingPoint }) {
         )}
         <div className="mt-3">
           <label htmlFor={`mp-${item.scheduleId}`} className="mb-1 block text-xs font-medium text-slate-600">
-            Meeting place <span className="font-normal text-slate-400">(optional)</span>
+            Pick-up location <span className="font-normal text-slate-400">(optional)</span>
           </label>
           <input
             id={`mp-${item.scheduleId}`}
@@ -119,7 +120,7 @@ export default function TripPage() {
 
   // One key per version of the trip: re-sending the same trip (lost response) is safe,
   // but a changed trip is a new request.
-  const sig = JSON.stringify(items.map((i) => [i.scheduleId, i.numTravelers, (i.meetingPlace ?? '').trim()]))
+  const sig = JSON.stringify(items.map((i) => [i.scheduleId, i.numTravelers, i.tourType ?? 'JOINERS', (i.meetingPlace ?? '').trim()]))
   const [idem, setIdem] = useState(() => ({ sig, key: newIdempotencyKey() }))
   if (idem.sig !== sig) setIdem({ sig, key: newIdempotencyKey() })
 
@@ -130,9 +131,12 @@ export default function TripPage() {
     if (!tour) return null // still loading, or could not check: the server checks again
     const live = liveOf(i)
     if (!live) return 'This date is no longer open. Please remove it and pick another date.'
+    if (resolveType(tour, i.tourType) !== (i.tourType ?? 'JOINERS')) return `This tour is no longer offered as ${tourTypeLabel(i.tourType).toLowerCase()}. Please remove it and add it again.`
     return null
   }
-  const total = items.reduce((sum, i) => sum + Number(liveOf(i)?.price ?? i.price) * i.numTravelers, 0)
+  // Latest price: private has the tour's private price; joiners pay the date's price.
+  const priceOf = (i) => (tours[i.slug] ? priceFor(tours[i.slug], liveOf(i), i.tourType ?? 'JOINERS') : i.price)
+  const total = items.reduce((sum, i) => sum + Number(priceOf(i)) * i.numTravelers, 0)
   const travelers = items.reduce((sum, i) => sum + i.numTravelers, 0)
   const cutoff = Math.max(0, ...items.map((i) => tours[i.slug]?.cancellationCutoffDays ?? 0))
 
@@ -144,7 +148,7 @@ export default function TripPage() {
       return
     }
     const body = {
-      items: items.map((i) => ({ scheduleId: i.scheduleId, numTravelers: i.numTravelers, ...(i.meetingPlace?.trim() && { meetingPlace: i.meetingPlace.trim() }) })),
+      items: items.map((i) => ({ scheduleId: i.scheduleId, numTravelers: i.numTravelers, tourType: i.tourType ?? 'JOINERS', ...(i.meetingPlace?.trim() && { meetingPlace: i.meetingPlace.trim() }) })),
       contact: { name: v.contact.name.trim(), email: v.contact.email.trim(), phone: v.contact.phone.trim() },
       ...(v.specialRequests.trim() && { specialRequests: v.specialRequests.trim() }),
       acceptTerms: true,
@@ -209,7 +213,7 @@ export default function TripPage() {
             </h2>
             <ul className="space-y-3">
               {items.map((i) => (
-                <TripItem key={i.scheduleId} item={i} live={liveOf(i)} problem={problemOf(i)} error={itemErrors[i.scheduleId]} meetingPoint={tours[i.slug]?.meetingPoint} />
+                <TripItem key={i.scheduleId} item={i} price={priceOf(i)} problem={problemOf(i)} error={itemErrors[i.scheduleId]} meetingPoint={tours[i.slug]?.meetingPoint} />
               ))}
             </ul>
             <Link to="/tours" className="mt-3 inline-block text-sm font-semibold text-sea-700 hover:underline">

@@ -48,16 +48,25 @@ const env = {
   SMTP_SECURE: bool('SMTP_SECURE', false),
   SMTP_USER: str('SMTP_USER'),
   SMTP_PASS: str('SMTP_PASS'),
-  MAIL_FROM: str('MAIL_FROM', 'Travel and Tours <no-reply@example.com>'),
+  MAIL_FROM: str('MAIL_FROM', 'On-It Palawan Travel and Tours <no-reply@example.com>'),
   // Where customer replies go (e.g. the office Gmail) when MAIL_FROM is a no-reply address.
   MAIL_REPLY_TO: str('MAIL_REPLY_TO'),
   // Resend (resend.com) sends email over HTTPS. Used instead of SMTP when set: hosts such as
   // Railway block SMTP ports on cheaper plans.
   RESEND_API_KEY: str('RESEND_API_KEY'),
+  // Gmail API: sends as your own Gmail over HTTPS (works on Railway's Hobby plan, no domain needed).
+  // Get these with `node scripts/gmail-setup.js` (see docs/EMAIL_SETUP.md).
+  GMAIL_USER: str('GMAIL_USER'),
+  GMAIL_CLIENT_ID: str('GMAIL_CLIENT_ID'),
+  GMAIL_CLIENT_SECRET: str('GMAIL_CLIENT_SECRET'),
+  GMAIL_REFRESH_TOKEN: str('GMAIL_REFRESH_TOKEN'),
   ADMIN_NOTIFY_EMAILS: str('ADMIN_NOTIFY_EMAILS', '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
+
+  // Secret for POST /api/cron/run (an outside cron job runs the timed jobs). Empty = that address is off.
+  CRON_SECRET: str('CRON_SECRET'),
 
   TEST_DATABASE_URL: str('TEST_DATABASE_URL'),
 };
@@ -78,6 +87,7 @@ if (!env.JWT_SECRET) errors.push('JWT_SECRET is required');
 if (env.isProduction && (env.JWT_SECRET || '').length < 32) {
   errors.push('JWT_SECRET must be at least 32 characters in production');
 }
+if (env.CRON_SECRET && env.CRON_SECRET.length < 32) errors.push('CRON_SECRET must be at least 32 characters (or leave it empty)');
 if (errors.length) {
   console.error(`Invalid environment configuration:\n  - ${errors.join('\n  - ')}`);
   process.exit(1);
@@ -92,7 +102,8 @@ env.UPLOAD_DIR = process.env.UPLOAD_DIR || require('path').join(__dirname, '..',
 env.localUploads = !env.cloudinaryConfigured && !env.isProduction;
 // Needs a host AND a user: the template ships with a Mailtrap host but no credentials.
 env.smtpConfigured = Boolean(env.SMTP_HOST && env.SMTP_USER);
-env.emailProvider = env.RESEND_API_KEY ? 'resend' : env.smtpConfigured ? 'smtp' : null;
+env.gmailConfigured = Boolean(env.GMAIL_USER && env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN);
+env.emailProvider = env.RESEND_API_KEY ? 'resend' : env.gmailConfigured ? 'gmail' : env.smtpConfigured ? 'smtp' : null;
 env.mailConfigured = env.emailProvider !== null;
 
 module.exports = Object.freeze(env);

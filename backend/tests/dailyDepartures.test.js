@@ -37,6 +37,16 @@ describe('Daily departures', () => {
     expect(await daily.fill([t.id])).toBe(0);
   });
 
+  test('a new daily tour can be booked on any day of the next two years', async () => {
+    const t = await dailyTour({ bookAheadDays: undefined }); // the default window
+    expect(t.bookAheadDays).toBe(730);
+    expect(await daily.fill([t.id])).toBe(730);
+    const res = await request(app).get(`/api/tours/${t.slug}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.schedules).toHaveLength(730);
+    expect(res.body.data.schedules.at(-1).departureDate).toBe(ymdIn(730));
+  });
+
   test('inactive tours and tours that are not daily are not filled', async () => {
     const off = await dailyTour({ dailyDepartures: false });
     const hidden = await dailyTour({ status: 'INACTIVE' });

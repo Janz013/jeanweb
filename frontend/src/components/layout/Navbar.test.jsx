@@ -56,34 +56,17 @@ describe('Navbar and accounts', () => {
   })
 })
 
-describe('Navbar branding', () => {
-  it('shows the placeholder mark and name until the agency sets its own', () => {
-    renderAt('/', <Route path="*" element={<Navbar />} />, { settings: {} })
-    expect(screen.getByRole('link', { name: 'Your Travel Agency home' })).toHaveTextContent('Your Travel Agency')
-  })
-
-  it("shows the agency's short name, then its uploaded logo", () => {
-    const company = { name: 'Sunrise Palawan Travel and Tours', shortName: 'Sunrise Palawan' }
-    const { unmount } = renderAt('/', <Route path="*" element={<Navbar />} />, { settings: { company } })
-    expect(screen.getByRole('link', { name: 'Sunrise Palawan Travel and Tours home' })).toHaveTextContent('Sunrise Palawan')
-    unmount()
-    renderAt('/', <Route path="*" element={<Navbar />} />, { settings: { company, branding: { logoUrl: 'https://res.cloudinary.com/demo/logo.png' } } })
-    expect(screen.getByRole('img', { name: 'Sunrise Palawan Travel and Tours' })).toHaveAttribute('src', 'https://res.cloudinary.com/demo/logo.png')
-  })
-})
-
 describe('Navbar over a photo banner', () => {
-  it('is see-through with white lettering at the top, and solid white once scrolled', async () => {
-    const { container } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />, { settings: {} })
+  it('is see-through with the white logo at the top, and solid white once scrolled', async () => {
+    const { container } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />)
     const header = container.querySelector('header')
-    const name = () => screen.getByRole('link', { name: 'Your Travel Agency home' }).querySelector('span')
     expect(header.className).toContain('to-transparent')
-    expect(name().className).toContain('text-white')
+    expect(screen.getByRole('img', { name: 'On-It Palawan Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-light.png')
 
     window.scrollY = 200
     await act(async () => window.dispatchEvent(new Event('scroll')))
     expect(header.className).toContain('bg-white/95')
-    expect(name().className).toContain('text-brand-800')
+    expect(screen.getByRole('img', { name: 'On-It Palawan Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-clear.png')
     window.scrollY = 0
   })
 
@@ -96,9 +79,9 @@ describe('Navbar over a photo banner', () => {
 describe('Staff account button on the see-through bar', () => {
   it('is white over the photo and navy on the white bar', () => {
     const { unmount } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />, { auth: fakeAuth(adminUser) })
-    expect(screen.getByRole('button', { name: /Site/ }).className).toContain('text-white')
+    expect(screen.getByRole('button', { name: /On-It/ }).className).toContain('text-white')
     unmount()
     renderAt('/bookings/track', <Route path="*" element={<Navbar />} />, { auth: fakeAuth(adminUser) })
-    expect(screen.getByRole('button', { name: /Site/ }).className).toContain('text-brand-700')
+    expect(screen.getByRole('button', { name: /On-It/ }).className).toContain('text-brand-700')
   })
 })

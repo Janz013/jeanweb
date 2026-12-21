@@ -69,7 +69,7 @@ async function replayIdempotent(existing, { contactEmail }) {
  * Reserve seats and create one booking inside the caller's transaction (used for a single
  * reservation and for each tour of a trip). Throws if the schedule cannot take the travelers.
  */
-async function createInTx(tx, { scheduleId, numTravelers, travelers, contact, specialRequests, meetingPlace = null, guestTokenHash, idempotencyKey = null, tripId = null }) {
+async function createInTx(tx, { scheduleId, numTravelers, tourType, travelers, contact, specialRequests, meetingPlace = null, guestTokenHash, idempotencyKey = null, tripId = null, referenceNo = null }) {
   const schedule = await tx.tourSchedule.findUnique({
     where: { id: scheduleId },
     include: { tourPackage: { include: { destination: true, category: true } } },
@@ -81,6 +81,11 @@ async function createInTx(tx, { scheduleId, numTravelers, travelers, contact, sp
   }
   if (schedule.status !== 'OPEN') throw ApiError.conflict('This schedule is no longer open for reservations');
   if (schedule.departureDate <= today()) throw ApiError.conflict('This departure date has already passed. Please choose another date.');
+
+  // Joiners share the tour; private is the group's own vehicle/boat. Default: what the tour offers.
+  const type = tourType ?? (pkg.offersJoiners ? 'JOINERS' : 'PRIVATE');
+  if (type === 'PRIVATE' && !(pkg.offersPrivate && pkg.privatePrice != null)) throw ApiError.unprocessable('This tour is not offered as a private tour', [{ field: 'tourType', message: 'Choose joiners for this tour' }]);
+  if (type === 'JOINERS' && !pkg.offersJoiners) throw ApiError.unprocessable('This tour is only offered as a private tour', [{ field: 'tourType', message: 'Choose private for this tour' }]);
 
   const n = numTravelers;
   if (n < pkg.minTravelers) throw ApiError.unprocessable(`This tour needs at least ${pkg.minTravelers} traveler(s)`);
@@ -94,17 +99,26 @@ async function createInTx(tx, { scheduleId, numTravelers, travelers, contact, sp
      WHERE id = ${schedule.id} AND status = 'OPEN'`;
   if (reserved === 0) throw ApiError.conflict('This schedule is no longer open for reservations');
 
-  // Prices are always computed here, never taken from the client.
-  const unitPrice = D(schedule.priceOverride ?? pkg.price);
+  // Prices are always computed here, never taken from the client. A date's special price is for joiners.
+  const unitPrice = D(type === 'PRIVATE' ? pkg.privatePrice : schedule.priceOverride ?? pkg.price);
   const totalAmount = unitPrice.mul(n);
+
+  // A cart's tours share its reference ("OIP-…-ABCDEF-1", "-2"…). A single reservation gets its own,
+  // never one already used by a cart (both use the same format).
+  let ref = referenceNo;
+  while (!ref) {
+    const candidate = generateReferenceNo();
+    if (!(await tx.trip.findUnique({ where: { referenceNo: candidate }, select: { id: true } }))) ref = candidate;
+  }
 
   return tx.booking.create({
     data: {
-      referenceNo: generateReferenceNo(),
+      referenceNo: ref,
       tourPackageId: pkg.id,
       scheduleId: schedule.id,
       travelDate: schedule.departureDate,
       numTravelers: n,
+      tourType: type,
       unitPrice,
       totalAmount,
       contactName: contact.name,
@@ -136,7 +150,7 @@ async function createInTx(tx, { scheduleId, numTravelers, travelers, contact, sp
 
 async function insertBooking({ input, contact, idempotencyKey, guestTokenHash }) {
   return prisma.$transaction((tx) =>
-    createInTx(tx, { scheduleId: input.scheduleId, numTravelers: input.numTravelers, travelers: input.travelers, contact, specialRequests: input.specialRequests, meetingPlace: input.meetingPlace, guestTokenHash, idempotencyKey })
+    createInTx(tx, { scheduleId: input.scheduleId, numTravelers: input.numTravelers, tourType: input.tourType, travelers: input.travelers, contact, specialRequests: input.specialRequests, meetingPlace: input.meetingPlace, guestTokenHash, idempotencyKey })
   );
 }
 
@@ -278,18 +292,18 @@ async function cancelByGuest(referenceNo, token, reason) {
   return cancelByOwner(b, { reason, actorId: null, by: 'guest' });
 }
 
-/** Meeting place can be changed by the customer while the reservation is active and the tour is still ahead. */
+/** Pick-up location can be changed by the customer while the reservation is active and the tour is still ahead. */
 async function setMeetingPlaceByGuest(referenceNo, token, meetingPlace) {
   const b = await getByGuestToken(referenceNo, token);
   if (!ACTIVE_STATUSES.includes(b.status)) throw ApiError.conflict(`This reservation is already ${b.status.toLowerCase()}`);
-  if (b.travelDate <= today()) throw ApiError.conflict('The meeting place can no longer be changed online. Please contact us.');
+  if (b.travelDate <= today()) throw ApiError.conflict('The pick-up location can no longer be changed online. Please contact us.');
   const value = meetingPlace || null;
   if ((b.meetingPlace ?? null) === value) return b;
   const booking = await prisma.booking.update({ where: { id: b.id }, data: { meetingPlace: value }, include: OWNER_INCLUDE });
   notify.notifyStaff({
     type: 'BOOKING',
-    title: 'Meeting place updated',
-    message: `${booking.referenceNo}: ${value ? `meet at ${value}` : 'meeting place removed'}`,
+    title: 'Pick-up location updated',
+    message: `${booking.referenceNo}: ${value ? `meet at ${value}` : 'pick-up location removed'}`,
     link: `/admin/reservations/${booking.id}`,
   });
   return booking;

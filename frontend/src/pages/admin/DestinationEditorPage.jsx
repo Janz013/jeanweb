@@ -16,6 +16,7 @@ import { inputCls } from '../../components/ui/inputCls'
 import { ErrorState, Loading } from '../../components/ui/States'
 import AdminNotFound from './AdminNotFound'
 import { applyServerErrors } from '../../lib/formErrors'
+import { useConfirm } from '../../context/confirm'
 
 const toForm = (d) => ({
   name: d?.name ?? '',
@@ -38,7 +39,7 @@ const FIELDS = ['name', 'country', 'region', 'city', 'shortDescription', 'descri
 /** How the destination will look as a card on the website, updated while typing. */
 function DestinationPreview({ v, cover, stagedCover, variant, count }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+    <div className="overflow-hidden admin-card">
       <p className="flex items-center gap-1.5 border-b border-slate-100 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
         <Eye size={14} aria-hidden /> Card preview
       </p>
@@ -80,6 +81,7 @@ function DestinationSide({ control, current, staged }) {
 }
 
 function DestinationForm({ destination }) {
+  const confirm = useConfirm()
   const editing = Boolean(destination)
   const navigate = useNavigate()
   const { notify } = useToast()
@@ -123,7 +125,7 @@ function DestinationForm({ destination }) {
   }
 
   const onDelete = async () => {
-    if (!window.confirm(`Delete "${current.name}"? This cannot be undone.`)) return
+    if (!(await confirm({ title: `Delete "${current.name}"?`, message: 'The destination and its photos are removed from the website. This cannot be undone.', confirmLabel: 'Delete destination' }))) return
     try {
       await api.delete(`/admin/destinations/${current.id}`)
       notify('Destination deleted')

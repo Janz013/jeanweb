@@ -18,7 +18,7 @@ export function applyServerErrors(err, setError, fields, messages = {}) {
 /** Mirrors the API's password rule. */
 export const PASSWORD_RULES = {
   required: 'Please enter a password',
-  minLength: { value: 8, message: 'Use at least 8 characters' },
+  minLength: { value: 10, message: 'Use at least 10 characters' },
   maxLength: { value: 72, message: 'Use 72 characters or fewer' },
   validate: {
     letter: (v) => /[A-Za-z]/.test(v) || 'Include at least one letter',

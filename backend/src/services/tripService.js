@@ -2,8 +2,10 @@
  * Trips: several tours reserved in one checkout ("batch reservation").
  * - All or nothing: every tour is reserved in ONE transaction, so if any date fills up meanwhile,
  *   nothing is booked and the customer is told which tour to change.
- * - Each tour is still its own reservation (own reference, confirmed and paid separately by staff).
- * - The customer gets one email and one private link for the whole trip. The same token also opens
+ * - ONE reference for the whole cart (OIP-261222-ABCDEF). Each tour is a line of it with its own
+ *   departure (OIP-261222-ABCDEF-1, -2…), so manifests and dates stay right. Staff confirm, take payment
+ *   for and print the whole reservation at once (adminTripService), or act on a single tour.
+ * - The customer gets one email and one private link for the whole reservation. The same token also opens
  *   each reservation's own page (its hash is stored on every booking of the trip).
  */
 const prisma = require('../config/prisma');
@@ -68,12 +70,16 @@ async function createTrip(input, { idempotencyKey }) {
     try {
       trip = await prisma.$transaction(
         async (tx) => {
+          // Never a reference a single reservation already has (same format).
+          let ref;
+          do ref = generateReferenceNo();
+          while (await tx.booking.findUnique({ where: { referenceNo: ref }, select: { id: true } }));
           const t = await tx.trip.create({
-            data: { referenceNo: generateReferenceNo('TRP'), contactName: contact.name, contactEmail: contact.email, contactPhone: contact.phone, guestAccessTokenHash: hash, idempotencyKey, termsAcceptedAt: new Date() },
+            data: { referenceNo: ref, contactName: contact.name, contactEmail: contact.email, contactPhone: contact.phone, guestAccessTokenHash: hash, idempotencyKey, termsAcceptedAt: new Date() },
           });
           for (const [i, it] of items.entries()) {
             try {
-              await bookings.createInTx(tx, { scheduleId: it.scheduleId, numTravelers: it.numTravelers, contact, specialRequests: input.specialRequests, meetingPlace: it.meetingPlace, guestTokenHash: hash, tripId: t.id });
+              await bookings.createInTx(tx, { scheduleId: it.scheduleId, numTravelers: it.numTravelers, tourType: it.tourType, contact, specialRequests: input.specialRequests, meetingPlace: it.meetingPlace, guestTokenHash: hash, tripId: t.id, referenceNo: `${ref}-${i + 1}` });
             } catch (err) {
               throw itemError(err, i, label(it.scheduleId));
             }
@@ -95,15 +101,13 @@ async function createTrip(input, { idempotencyKey }) {
 
   // After commit: notifications must never roll back a trip.
   emailService.tripReceived(trip, { guestToken });
-  for (const b of trip.bookings) {
-    emailService.adminNewBooking(b);
-    notify.notifyStaff({
-      type: 'BOOKING',
-      title: 'New reservation',
-      message: `${b.referenceNo}: ${b.tourPackage.title}, ${b.numTravelers} traveler(s) (trip ${trip.referenceNo})`,
-      link: `/admin/reservations/${b.id}`,
-    });
-  }
+  emailService.adminNewTrip(trip);
+  notify.notifyStaff({
+    type: 'BOOKING',
+    title: 'New reservation',
+    message: `${trip.referenceNo}: ${trip.bookings.length} tours (${trip.bookings.map((b) => b.tourPackage.title).join(', ')})`,
+    link: `/admin/trips/${trip.id}`,
+  });
   return { trip, guestToken, duplicate: false };
 }
 

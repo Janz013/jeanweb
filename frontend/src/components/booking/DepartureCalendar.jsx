@@ -33,8 +33,12 @@ export default function DepartureCalendar({ schedules, selectedId, onSelect, lab
     const out = Array.from({ length: start.getDay() }, () => null)
     const daysIn = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate()
     for (let d = 1; d <= daysIn; d++) out.push(`${month}-${String(d).padStart(2, '0')}`)
-    return out
-  }, [month])
+    // Weeks that are already over are dropped, so the calendar stays short.
+    const weeks = []
+    for (let i = 0; i < out.length; i += 7) weeks.push(out.slice(i, i + 7))
+    const firstLive = weeks.findIndex((w) => w.some((d) => d && d >= today))
+    return (firstLive > 0 ? weeks.slice(firstLive) : weeks).flat()
+  }, [month, today])
 
   if (!first) return null
   const canPrev = month > monthOf(first)
@@ -43,11 +47,11 @@ export default function DepartureCalendar({ schedules, selectedId, onSelect, lab
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-1 flex items-center justify-between">
         <button type="button" onClick={() => setMonth((m) => shiftMonth(m, -1))} disabled={!canPrev} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700 disabled:invisible" aria-label="Previous month">
           <ChevronLeft size={18} aria-hidden />
         </button>
-        <p className="text-sm font-semibold text-brand-800" aria-live="polite">
+        <p className="text-sm font-bold text-brand-800" aria-live="polite">
           {monthLabel(month)}
         </p>
         <button type="button" onClick={() => setMonth((m) => shiftMonth(m, 1))} disabled={!canNext} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700 disabled:invisible" aria-label="Next month">
@@ -56,7 +60,7 @@ export default function DepartureCalendar({ schedules, selectedId, onSelect, lab
       </div>
       <div className="grid grid-cols-7 gap-1" role="radiogroup" aria-label={label}>
         {WEEKDAYS.map((w) => (
-          <span key={w} className="pb-1 text-center text-[11px] font-semibold uppercase text-slate-400" aria-hidden>
+          <span key={w} className="pb-0.5 text-center text-xs font-semibold text-slate-500" aria-hidden>
             {w}
           </span>
         ))}
@@ -66,7 +70,7 @@ export default function DepartureCalendar({ schedules, selectedId, onSelect, lab
           const options = byDate.get(ymd)
           if (!options)
             return (
-              <span key={ymd} className={`grid aspect-square place-items-center rounded-lg text-sm ${ymd < today ? 'text-slate-300' : 'text-slate-300 line-through decoration-slate-300/70'}`} aria-hidden>
+              <span key={ymd} className={`grid h-9 place-items-center rounded-lg text-sm ${ymd < today ? 'text-slate-400' : 'text-slate-400 line-through decoration-slate-400'}`} aria-hidden>
                 {day}
               </span>
             )
@@ -79,7 +83,7 @@ export default function DepartureCalendar({ schedules, selectedId, onSelect, lab
               aria-checked={isSel}
               aria-label={`${longDate(ymd)}${options[0].departureTime ? `, pick-up ${formatTime(options[0].departureTime)}` : ''}`}
               onClick={() => onSelect((isSel ? selected : options[0]).id)}
-              className={`grid aspect-square place-items-center rounded-lg text-sm font-semibold transition ${
+              className={`grid h-9 place-items-center rounded-lg text-sm font-semibold transition ${
                 isSel ? 'bg-sea-600 text-white shadow-md shadow-sea-600/30' : 'bg-sea-50 text-brand-700 ring-1 ring-sea-100 hover:bg-sea-100 hover:ring-sea-300'
               }`}
             >
@@ -88,9 +92,9 @@ export default function DepartureCalendar({ schedules, selectedId, onSelect, lab
           )
         })}
       </div>
-      <p className="mt-2 flex items-center gap-3 text-[11px] text-slate-500">
-        <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-sea-100 ring-1 ring-sea-200" aria-hidden /> Available</span>
-        <span className="flex items-center gap-1"><span className="text-slate-300 line-through">12</span> Not available</span>
+      <p className="mt-2 flex items-center gap-4 text-xs text-slate-600">
+        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-sea-50 ring-1 ring-sea-300" aria-hidden /> Available</span>
+        <span className="flex items-center gap-1.5"><span className="text-slate-400 line-through decoration-slate-400">12</span> Not available</span>
       </p>
       {sameDay.length > 1 && (
         <div className="mt-3">

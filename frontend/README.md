@@ -1,6 +1,6 @@
-# Your Agency: frontend
+# On-It Palawan: frontend
 
-React 19 + Vite + Tailwind CSS v4 website for Your Travel Agency.
+React 19 + Vite + Tailwind CSS v4 website for On-It Palawan Travel and Tours Services.
 It talks to the Express API in `../backend` (see `../backend/README.md`).
 
 ## Run

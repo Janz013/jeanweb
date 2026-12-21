@@ -22,11 +22,11 @@ On your computer, uploaded photos are saved in `backend/uploads/`. On hosting su
 
 The database holds every reservation and payment. Back it up regularly.
 
-- **On your computer:** `cd backend` then `npm run backup`. It writes `backend/backups/tours-<date>_<time>.sql` and keeps the newest 14. To save to another folder (an external drive or a Google Drive folder): `npm run backup -- "D:\Backups\tours"`.
+- **On your computer:** `cd backend` then `npm run backup`. It writes `backend/backups/onit-<date>_<time>.sql` and keeps the newest 14. To save to another folder (an external drive or a Google Drive folder): `npm run backup -- "D:\Backups\onit"`.
   - It needs MySQL's own `mysqldump`. `backend/.env` has `MYSQLDUMP_PATH` set to the MySQL 8.3 one. (XAMPP's `mysqldump` cannot log in to MySQL 8.)
-  - To run it every day automatically: Windows **Task Scheduler** → Create Basic Task → Daily → Start a program: `npm`, arguments `run backup`, start in `C:\path\to\travel-tours-system\backend`.
+  - To run it every day automatically: Windows **Task Scheduler** → Create Basic Task → Daily → Start a program: `npm`, arguments `run backup`, start in `C:\Users\Admin\Desktop\onit\backend`.
 - **On the hosting service:** turn on the provider's automatic MySQL backups (Railway: the database service's **Backups** tab), and download a copy now and then.
-- **Restore:** `mysql -u USER -p DATABASE < tours-<date>.sql`. Try a restore once into a test database so you know it works.
+- **Restore:** `mysql -u USER -p DATABASE < onit-<date>.sql`. Try a restore once into a test database so you know it works.
 - Backup files contain customer data: keep them private. The `backups/` folder is excluded from Git.
 
 ## 3. Email (required)

@@ -13,6 +13,7 @@ import { ErrorState, Loading } from '../../components/ui/States'
 import { STATUS_TONE, titleCase } from '../../lib/adminStatus'
 import { applyServerErrors } from '../../lib/formErrors'
 import Select from '../../components/ui/Select'
+import { useConfirm } from '../../context/confirm'
 
 function CategoryForm({ category, onClose, onSaved }) {
   const editing = Boolean(category)
@@ -67,9 +68,10 @@ export default function CategoriesPage() {
   usePageTitle('Categories')
   const { notify } = useToast()
   const { data, loading, error, reload } = useApi('/admin/categories')
+  const confirm = useConfirm()
   const [modal, setModal] = useState(null)
   const remove = async (c) => {
-    if (!window.confirm(`Delete the "${c.name}" category?`)) return
+    if (!(await confirm({ title: `Delete the "${c.name}" category?`, message: 'It is removed from the website. Tours in it are not deleted.', confirmLabel: 'Delete category' }))) return
     try {
       await api.delete(`/admin/categories/${c.id}`)
       notify('Category deleted')

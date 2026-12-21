@@ -1,4 +1,4 @@
-# Your Agency: API (backend)
+# On-It Palawan: API (backend)
 
 Express 5 + Prisma 6 + MySQL 8. The architecture, rules and full endpoint list are in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
@@ -51,7 +51,7 @@ The suite covers:
 Until email sending (SMTP) is set up, "Forgot password" cannot deliver its link. From this folder:
 
 ```
-npm run set-password -- youragency@gmail.com
+npm run set-password -- on.it.palawan.travelanstours@gmail.com
 ```
 
 It asks for the new password twice (hidden), checks the rules (8+ characters with a letter and a

@@ -22,6 +22,7 @@ const daily = require('../services/dailyDepartureService');
 const bookings = require('../services/bookingService');
 const adminBookings = require('../services/adminBookingService');
 const payments = require('../services/paymentService');
+const adminTrips = require('../services/adminTripService');
 const users = require('../services/userAdminService');
 const inquiries = require('../services/inquiryService');
 const reviews = require('../services/reviewService');
@@ -141,6 +142,19 @@ r.post('/bookings/:id/cancel-request', validate(v.bookingCancelRequest), async (
   ok(res, data, { message: req.data.approve ? 'Reservation cancelled' : 'Request declined; the customer was told' });
 });
 
+// ── Cart reservations (several tours, one reference): act on the whole reservation ──
+r.get('/trips/:id', validate(v.id), async (req, res) => ok(res, await adminTrips.get(req.data.id)));
+r.patch('/trips/:id/status', validate(v.bookingStatus), async (req, res) => {
+  const { trip, changed, skipped } = await adminTrips.changeStatus(req.data.id, req.data.status, { req, remarks: req.data.remarks });
+  const word = req.data.status.toLowerCase();
+  ok(res, trip, { message: skipped ? `${changed} tour(s) ${word}; ${skipped} left as they were` : `Reservation ${word}` });
+});
+r.post('/trips/:id/payments', validate(v.paymentCreate), async (req, res) => {
+  const { trip } = await adminTrips.recordPayment(req.data.id, req.data, req);
+  created(res, trip, { message: 'Payment recorded' });
+});
+r.get('/trips/:id/print', validate(v.id), async (req, res) => adminTrips.printSlip(req.data.id, res));
+
 // ── Manual payments ──
 r.get('/payments', validate(v.paymentList), async (req, res) => {
   const { items, meta } = await payments.list(req.data);
@@ -208,7 +222,8 @@ r.get('/reports/:type', adminOnly, validate(v.report), async (req, res) => {
   const report = await reports.run(req.data.type, req.data);
   const format = req.data.format ?? 'json';
   if (format === 'json') return ok(res, report);
-  const company = (await prisma.websiteSetting.findUnique({ where: { key: 'company' } }))?.value?.name ?? 'Your Travel Agency';
+  const companyInfo = (await prisma.websiteSetting.findUnique({ where: { key: 'company' } }))?.value ?? {};
+  const company = companyInfo.name ?? 'On-It Palawan Travel and Tours';
   const filename = `${req.data.type}-${localYmd()}.${format}`;
   await prisma.activityLog.create({ data: { userId: req.user.id, action: 'REPORT_EXPORTED', entityType: 'Report', details: { type: req.data.type, format }, ipAddress: req.ip?.slice(0, 45) } });
   if (format === 'csv') {
@@ -221,7 +236,7 @@ r.get('/reports/:type', adminOnly, validate(v.report), async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     return res.send(Buffer.from(await reports.toXlsx(report, company)));
   }
-  reports.toPdf(report, company, res, filename);
+  reports.toPdf(report, { ...companyInfo, name: company }, res, filename);
 });
 
 // ── Activity log (ADMIN) ──

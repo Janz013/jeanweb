@@ -1,4 +1,4 @@
-# Your Travel Agency: Website with Online Reservations
+# On-It Palawan Travel and Tours: Website with Online Reservations
 ## Architecture v2 (no online payments)
 
 Status: **v2, replaces v1.** v1 assumed customers would upload payment proofs and a payment gateway would come later. v2 removes all online payment processing. Customers **reserve** online and **pay the agency directly**, and staff record those payments by hand.
@@ -245,7 +245,7 @@ Response envelope: `{ success, data, meta?, message?, errors? }`.
 ## 8. Folder structure (✅ exists · ✏️ modify · ➕ create)
 
 ```
-tours/
+onit/
 ├── docs/ARCHITECTURE.md                         ✏️ this document
 ├── backend/
 │   ├── prisma/

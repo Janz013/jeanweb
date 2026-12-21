@@ -79,7 +79,7 @@ export default function ResetPasswordPage() {
               </>
             )}
           </FormAlert>
-          <Field label="New password" htmlFor="reset-password" error={errors.password?.message} hint="At least 8 characters, with a letter and a number">
+          <Field label="New password" htmlFor="reset-password" error={errors.password?.message} hint="At least 10 characters, with a letter and a number">
             <PasswordInput id="reset-password" autoComplete="new-password" invalid={!!errors.password} {...register('password', PASSWORD_RULES)} />
           </Field>
           <Field label="Confirm new password" htmlFor="reset-confirm" error={errors.confirmPassword?.message}>

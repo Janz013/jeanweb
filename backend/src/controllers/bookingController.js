@@ -25,7 +25,7 @@ module.exports = {
 
   async trackMeetingPlace(req, res) {
     const b = await svc.setMeetingPlaceByGuest(req.data.referenceNo, req.data['x-booking-token'], req.data.meetingPlace);
-    ok(res, s.booking(b), { message: 'Meeting place saved' });
+    ok(res, s.booking(b), { message: 'Pick-up location saved' });
   },
 
   async trackPaymentClaim(req, res) {

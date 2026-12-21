@@ -13,7 +13,7 @@ const book = async (sch, extra = {}) => {
 };
 const setPlace = (ref, token, meetingPlace) => request(app).patch(`/api/bookings/track/${ref}/meeting-place`).set('X-Booking-Token', token).send({ meetingPlace });
 
-describe('Customer meeting place', () => {
+describe('Customer pick-up location', () => {
   test('is saved with the reservation and appears in the email', async () => {
     const sch = await newSchedule();
     const mail = captureEmails();
@@ -54,7 +54,7 @@ describe('Customer meeting place', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.meetingPlace).toBe('Canvas Hotel');
     await flush();
-    expect(await prisma.notification.count({ where: { title: 'Meeting place updated', message: { contains: booking.referenceNo } } })).toBeGreaterThan(0);
+    expect(await prisma.notification.count({ where: { title: 'Pick-up location updated', message: { contains: booking.referenceNo } } })).toBeGreaterThan(0);
     const cleared = await setPlace(booking.referenceNo, guestAccessToken, null);
     expect(cleared.body.data.meetingPlace).toBeNull();
     expect((await setPlace(booking.referenceNo, guestAccessToken, 'y'.repeat(256))).status).toBe(422);

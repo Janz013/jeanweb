@@ -62,9 +62,9 @@ describe('ProfilePage', () => {
 
   it('refuses reusing the current password', async () => {
     const { user } = setup()
-    await user.type(screen.getByLabelText('Current password'), 'Same12345')
-    await user.type(screen.getByLabelText('New password'), 'Same12345')
-    await user.type(screen.getByLabelText('Confirm new password'), 'Same12345')
+    await user.type(screen.getByLabelText('Current password'), 'Same123456')
+    await user.type(screen.getByLabelText('New password'), 'Same123456')
+    await user.type(screen.getByLabelText('Confirm new password'), 'Same123456')
     await user.click(screen.getByRole('button', { name: 'Update password' }))
     expect(await screen.findByText(/different from your current one/)).toBeInTheDocument()
     expect(api.patch).not.toHaveBeenCalled()

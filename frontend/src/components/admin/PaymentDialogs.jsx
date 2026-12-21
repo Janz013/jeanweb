@@ -18,7 +18,8 @@ const MONEY = /^\d{1,8}(\.\d{1,2})?$/
  * Money is received outside the website (cash, GCash, bank…); this only records it.
  * The API re-checks every rule (amount vs balance, no future dates, no edits to voided rows).
  */
-export function PaymentDialog({ booking, type = 'PAYMENT', payment, prefill, onClose, onDone }) {
+/** `endpoint` records against something else than one reservation (a whole cart reservation). */
+export function PaymentDialog({ booking, type = 'PAYMENT', payment, prefill, endpoint, onClose, onDone }) {
   const editing = Boolean(payment)
   const kind = editing ? payment.type : type
   const refund = kind === 'REFUND'
@@ -37,7 +38,7 @@ export function PaymentDialog({ booking, type = 'PAYMENT', payment, prefill, onC
   const onSubmit = async (v) => {
     const body = { amount: v.amount.trim(), method: v.method, paymentDate: v.paymentDate, transactionReference: v.transactionReference.trim() || null, notes: v.notes.trim() || null }
     try {
-      const res = editing ? await api.patch(`/admin/payments/${payment.id}`, body) : await api.post(`/admin/bookings/${booking.id}/payments`, { type: kind, ...body })
+      const res = editing ? await api.patch(`/admin/payments/${payment.id}`, body) : await api.post(endpoint ?? `/admin/bookings/${booking.id}/payments`, { type: kind, ...body })
       onDone(res.data.data, res.data.message)
     } catch (err) {
       applyServerErrors(err, setError, FIELDS)

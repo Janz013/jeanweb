@@ -54,3 +54,22 @@ describe('DepartureCalendar', () => {
     expect(screen.getByRole('radio', { name: new RegExp(longDate(day(70))) })).toBeInTheDocument()
   })
 })
+
+describe('DepartureCalendar, weeks already over', () => {
+  it('drops past weeks of the month so the calendar stays short', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-20T09:00:00+08:00')) // a Sunday
+    try {
+      const dates = ['2026-12-21', '2026-12-22', '2026-12-31']
+      render(<DepartureCalendar schedules={dates.map((d, i) => ({ id: i + 1, departureDate: d, departureTime: '07:00', price: '1000.00' }))} selectedId={1} onSelect={() => {}} />)
+      const grid = screen.getByRole('radiogroup')
+      const shown = [...grid.querySelectorAll('span[aria-hidden], button')].map((el) => el.textContent).filter((t) => /^\d+$/.test(t))
+      expect(shown).not.toContain('5') // Dec 1–19 are in weeks that are over
+      expect(shown).not.toContain('19')
+      expect(shown.slice(0, 3)).toEqual(['20', '21', '22']) // the current week stays, with today shown as past
+      expect(screen.getByRole('radio', { name: /Monday, December 21/ })).toBeChecked()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

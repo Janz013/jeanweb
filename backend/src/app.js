@@ -73,6 +73,8 @@ const serveWebsite = env.NODE_ENV !== 'test' && (env.isProduction || process.env
 if (serveWebsite) {
   // Built files have a content hash in their name, so they can be cached for a long time.
   app.use('/assets', express.static(path.join(WEB_DIST, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+  // The logos are shown inside emails, which mail apps open from their own address.
+  app.use('/brand', helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }));
   app.use(express.static(WEB_DIST, { index: false, maxAge: '1h' }));
   // Any other page (/tours/…, /admin/…) is handled by the React app; index.html is never cached
   // so visitors get a new version right after a deploy.

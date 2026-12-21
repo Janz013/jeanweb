@@ -1,6 +1,6 @@
 const { body, query, param } = require('express-validator');
 
-const PASSWORD_RULE = 'Password must be at least 8 characters and include a letter and a number';
+const PASSWORD_RULE = 'Password must be at least 10 characters and include a letter and a number';
 
 const email = (field = 'email', loc = body) =>
   loc(field).trim().notEmpty().withMessage('Email is required').bail().isEmail().withMessage('Enter a valid email address').bail().isLength({ max: 191 }).normalizeEmail({ gmail_remove_dots: false, gmail_remove_subaddress: false, gmail_convert_googlemaildotcom: false, outlookdotcom_remove_subaddress: false, yahoo_remove_subaddress: false, icloud_remove_subaddress: false });
@@ -8,7 +8,7 @@ const email = (field = 'email', loc = body) =>
 const password = (field = 'password') =>
   body(field)
     .isString()
-    .isLength({ min: 8, max: 72 })
+    .isLength({ min: 10, max: 72 })
     .withMessage(PASSWORD_RULE)
     .bail()
     .matches(/[A-Za-z]/)

@@ -63,7 +63,7 @@ export const removeFromTrip = (scheduleId) => write(read().filter((i) => i.sched
 export const clearTrip = () => write([])
 
 /** Snapshot of a tour departure for the cart. */
-export function tripItemFrom(tour, schedule, numTravelers) {
+export function tripItemFrom(tour, schedule, numTravelers, tourType = 'JOINERS') {
   return {
     scheduleId: schedule.id,
     slug: tour.slug,
@@ -72,7 +72,8 @@ export function tripItemFrom(tour, schedule, numTravelers) {
     coverImageUrl: tour.coverImageUrl ?? null,
     departureDate: schedule.departureDate,
     departureTime: schedule.departureTime ?? null,
-    price: schedule.price ?? tour.price,
+    tourType,
+    price: tourType === 'PRIVATE' ? tour.privatePrice : schedule.price ?? tour.price,
     minTravelers: Math.max(1, tour.minTravelers ?? 1),
     maxTravelers: Math.max(1, Math.min(tour.maxTravelersPerBooking ?? 50, 50)),
     numTravelers,

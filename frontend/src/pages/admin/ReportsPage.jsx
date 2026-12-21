@@ -102,7 +102,7 @@ export default function ReportsPage() {
       <AdminHeader title="Reports" subtitle="Preview a report on screen, then download it as CSV, Excel or PDF. Money figures come from payments recorded by staff." />
       <div className="grid gap-6 lg:grid-cols-4">
         <nav aria-label="Reports" className="min-w-0 lg:col-span-1">
-          <ul className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:flex-col lg:overflow-visible">
+          <ul className="no-scrollbar flex gap-1 overflow-x-auto admin-card p-1.5 lg:flex-col lg:overflow-visible">
             {REPORTS.map((r) => {
               const on = r.id === report.id
               return (
@@ -111,11 +111,10 @@ export default function ReportsPage() {
                     type="button"
                     aria-current={on ? 'page' : undefined}
                     onClick={() => setFilters({ type: r.id === REPORTS[0].id ? '' : r.id, status: '', tourPackageId: '', method: '', includeVoided: '', year: '' })}
-                    className={`relative w-full whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition lg:whitespace-normal ${on ? 'bg-sea-50 text-brand-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                    className={`relative w-full whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition lg:whitespace-normal ${on ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
                   >
-                    {on && <span className="absolute inset-y-2 left-0 hidden w-1 rounded-r-full bg-sea-500 lg:block" aria-hidden />}
-                    <span className={`block ${on ? 'font-semibold' : 'font-medium'}`}>{r.label}</span>
-                    {on && <span className="mt-0.5 hidden text-xs leading-snug text-sea-800/70 lg:block">{r.help}</span>}
+                                        <span className={`block ${on ? 'font-semibold' : 'font-medium'}`}>{r.label}</span>
+                    {on && <span className="mt-0.5 hidden text-xs leading-snug text-brand-100 lg:block">{r.help}</span>}
                   </button>
                 </li>
               )
@@ -175,7 +174,7 @@ export default function ReportsPage() {
                 {empty ? (
                   <p className="p-8 text-center text-sm text-slate-500">Nothing to show for this period.</p>
                 ) : (
-                  <div className="max-h-[65vh] overflow-auto">
+                  <div className="max-h-[max(22rem,calc(100dvh-15rem))] overflow-auto">
                     <table className="w-full min-w-[640px] text-left text-sm">
                       <caption className="sr-only">{data.title}</caption>
                       <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">

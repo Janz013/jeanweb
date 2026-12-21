@@ -213,4 +213,53 @@ async function outstanding(q) {
   return { items: rows.map((b) => s.booking(b, { admin: true })), meta: pageMeta(pg, total) };
 }
 
-module.exports = { record, update, voidPayment, list, outstanding, recompute, netOf, statusFor };
+/**
+ * One payment for a whole cart reservation (several tours, one reference). It is split over the tours
+ * that are still active, earliest travel date first, filling each balance: every tour keeps its own
+ * payment rows, so balances, receipts and reports stay per tour. Refunds are recorded per tour.
+ */
+async function recordForTrip(tripId, data, req) {
+  if (data.type === 'REFUND') throw ApiError.unprocessable('Record a refund on the tour it is for', [{ field: 'type', message: 'Refunds are recorded per tour' }]);
+  const paymentDate = assertPaymentDate(data.paymentDate);
+  const amount = D(data.amount);
+  if (amount.lte(0)) throw ApiError.unprocessable('Amount must be more than zero', [{ field: 'amount', message: 'Must be more than 0' }]);
+
+  const { trip, rows } = await prisma.$transaction(async (tx) => {
+    const t = await tx.trip.findUnique({ where: { id: tripId }, select: { id: true, referenceNo: true } });
+    if (!t) throw ApiError.notFound('Reservation not found');
+    await tx.$queryRaw`SELECT id FROM bookings WHERE trip_id = ${tripId} ORDER BY id FOR UPDATE`;
+    const bookings = await tx.booking.findMany({ where: { tripId }, include: { payments: true }, orderBy: [{ travelDate: 'asc' }, { id: 'asc' }] });
+    const open = bookings
+      .filter((b) => !['REJECTED', 'CANCELLED'].includes(b.status))
+      .map((b) => ({ b, due: D(b.totalAmount).sub(netOf(b.payments).net) }))
+      .filter((x) => x.due.gt(0));
+    const due = open.reduce((sum, x) => sum.add(x.due), ZERO);
+    if (amount.gt(due)) {
+      throw ApiError.unprocessable(`Amount is more than the outstanding balance of ₱${due.toFixed(2)}`, [{ field: 'amount', message: `Max ₱${due.toFixed(2)}` }]);
+    }
+    const split = open.length > 1 && amount.gt(open[0].due);
+    const notes = [data.notes, split ? `Part of one ₱${amount.toFixed(2)} payment for ${t.referenceNo}` : null].filter(Boolean).join(' · ').slice(0, 500) || null;
+    let left = amount;
+    const created = [];
+    for (const { b, due: owed } of open) {
+      if (left.lte(0)) break;
+      const part = left.gt(owed) ? owed : left;
+      left = left.sub(part);
+      const p = await tx.manualPayment.create({
+        data: { bookingId: b.id, type: 'PAYMENT', amount: part, method: data.method, paymentDate, transactionReference: data.transactionReference || null, notes, recordedById: req.user.id },
+      });
+      if (b.paymentClaimedAt) {
+        await tx.booking.update({ where: { id: b.id }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null } });
+      }
+      await recompute(tx, b.id);
+      created.push({ payment: p, referenceNo: b.referenceNo });
+    }
+    return { trip: t, rows: created };
+  });
+  await activity.log(req, 'PAYMENT_RECORDED', 'Trip', trip.id, {
+    referenceNo: trip.referenceNo, amount: amount.toFixed(2), method: data.method, split: rows.map((r) => ({ referenceNo: r.referenceNo, amount: r.payment.amount.toFixed(2) })),
+  });
+  return { trip, amount: amount.toFixed(2), method: data.method, parts: rows.length };
+}
+
+module.exports = { record, recordForTrip, update, voidPayment, list, outstanding, recompute, netOf, statusFor };

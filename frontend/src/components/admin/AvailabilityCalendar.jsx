@@ -9,6 +9,7 @@ import { formatTime } from '../../lib/format'
 import { ErrorState } from '../ui/States'
 import { Btn } from './ui'
 import FilterSelect from './FilterSelect'
+import { useConfirm } from '../../context/confirm'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const monthLabel = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
@@ -44,6 +45,7 @@ const LABEL = { open: 'Open', closed: 'Closed', cancelled: 'Cancelled', complete
  * With "All tours" the change applies to every active tour (e.g. a typhoon or a holiday).
  */
 export default function AvailabilityCalendar({ tours }) {
+  const confirm = useConfirm()
   const { notify } = useToast()
   const today = todayYmd()
   const [tourId, setTourId] = useState('')
@@ -102,7 +104,7 @@ export default function AvailabilityCalendar({ tours }) {
   const apply = async (available) => {
     if (!selected.length) return
     const scope = tourId ? activeTours.find((t) => String(t.id) === tourId)?.title ?? 'this tour' : 'every active tour'
-    if (!available && !tourId && !window.confirm(`Close ${selected.length} date(s) for ${scope}? Existing reservations stay; no new ones can be made on those days.`)) return
+    if (!available && !tourId && !(await confirm({ title: `Close ${selected.length} date(s) for ${scope}?`, message: 'Existing reservations stay; no new ones can be made on those days.', confirmLabel: 'Close dates', cancelLabel: 'Keep open' }))) return
     setBusy(true)
     try {
       const res = await api.post('/admin/schedules/availability', { tourPackageId: tourId ? Number(tourId) : null, dates: selected, available })

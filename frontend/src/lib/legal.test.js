@@ -13,9 +13,9 @@ describe('legal texts', () => {
   })
 
   it('fills the drafts with the business details and retention period', () => {
-    const settings = { company: { name: 'Sunrise Palawan', email: 'hello@example.com', address: 'Rizal Ave' }, legal: { privacyEmail: 'privacy@example.com', retentionYears: 3 } }
+    const settings = { company: { name: 'On-It Palawan', email: 'hello@example.com', address: 'Rizal Ave' }, legal: { privacyEmail: 'privacy@example.com', retentionYears: 3 } }
     const privacy = defaultPrivacyPolicy(settings)
-    expect(privacy).toContain('Sunrise Palawan')
+    expect(privacy).toContain('On-It Palawan')
     expect(privacy).toContain('privacy@example.com')
     expect(privacy).toContain('for 3 years after your tour')
     expect(privacy).toContain('Data Privacy Act of 2012')

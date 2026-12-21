@@ -13,20 +13,14 @@ const server = app.listen(env.PORT, () => {
       .then(() => console.log(`[mailer] SMTP ready (${env.SMTP_HOST}): booking emails will be sent.`))
       .catch((err) => console.error(`[mailer] SMTP login FAILED (${err.code ?? 'error'}): emails will not arrive. Run: node scripts/test-email.js you@example.com`));
   }
-  // Reminder emails (day-before trip reminder, payment reminder). Set REMINDERS_ENABLED=false to turn off.
-  if (env.NODE_ENV !== 'test' && process.env.REMINDERS_ENABLED !== 'false') {
-    require('./src/services/reminderService').start();
-    console.log('[reminders] checking every 30 minutes for trip and payment reminders.');
-  }
-  // Tours offered every day: keep their departures filled in for the coming weeks.
-  if (env.NODE_ENV !== 'test' && process.env.DAILY_DEPARTURES_ENABLED !== 'false') {
-    require('./src/services/dailyDepartureService').start();
-  }
-  // Data Privacy Act: erase personal details of reservations older than the retention period (daily).
-  if (env.NODE_ENV !== 'test' && process.env.RETENTION_ENABLED !== 'false') {
-    require('./src/services/privacyService').start();
-    // Old staff notifications and activity-log entries (see storageService).
-    require('./src/services/storageService').start();
+  // Timed jobs (see src/services/scheduledTasks.js): reminder emails every 30 minutes, daily-tour
+  // departures every 6 hours, privacy and storage clean-up once a day. Each can be turned off with
+  // REMINDERS_ENABLED / DAILY_DEPARTURES_ENABLED / RETENTION_ENABLED=false. A host that pauses the app
+  // can also run them from a cron job: POST /api/cron/run with CRON_SECRET.
+  if (env.NODE_ENV !== 'test') {
+    require('./src/services/scheduledTasks').start();
+    if (process.env.REMINDERS_ENABLED !== 'false') console.log('[reminders] checking every 30 minutes for trip and payment reminders.');
+    if (env.CRON_SECRET) console.log('[cron] POST /api/cron/run is on (CRON_SECRET is set).');
   }
 });
 

@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 
 /*
- * Theme colours. Change them here to match an agency's logo:
- *   brand  navy      #0e3d5c                 → headings, navbar text, dark sections
+ * Theme colours:
+ *   brand  navy      #0e3d5c (logo wordmark) → headings, navbar text, dark sections
  *   sea    sky blue  #0ea5e9                 → highlights, icons, links, success states
  *   accent lime      #4d7c0f (600)           → buttons, "Featured" badges, active menu item
  * Errors, warnings, cancellations and delete actions use Tailwind's built-in red (`rose-*`), never accent.
@@ -62,6 +62,16 @@
   h3,
   h4 {
     @apply font-display text-brand-700;
+  }
+}
+
+/* Admin cards: white, with a hairline edge and a faint shadow. In the
+ * components layer so a page can still add its own utilities. */
+@layer components {
+  .admin-card {
+    border-radius: 0.75rem;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(15 23 42 / 0.07), 0 1px 2px rgb(15 23 42 / 0.04);
   }
 }
 
@@ -200,5 +210,9 @@
     text-align: left;
   }
   .rtable tbody > tr > td[data-label='']::before { content: none; }
+  .rtable tbody > tr > td:empty { display: none; }
+  /* The first cell (reference, name or tour) is the card's title: no column label, left-aligned. */
+  .rtable tbody > tr > td:first-child { justify-content: flex-start; text-align: left; padding-bottom: 0.5rem !important; }
+  .rtable tbody > tr > td:first-child::before { content: none; }
   .rtable tbody > tr > td:first-child { padding-top: 0 !important; }
 }

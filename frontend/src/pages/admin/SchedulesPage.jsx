@@ -7,8 +7,9 @@ import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
 import { useToast } from '../../context/toast'
-import { AdminHeader, Badge, Btn, Modal, Panel, Table } from '../../components/admin/ui'
+import { AdminHeader, Badge, Btn, Modal, Panel, Table, NoResults } from '../../components/admin/ui'
 import FilterSelect from '../../components/admin/FilterSelect'
+import FilterBar from '../../components/admin/FilterBar'
 import Pagination from '../../components/ui/Pagination'
 import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
@@ -20,6 +21,7 @@ import { applyServerErrors } from '../../lib/formErrors'
 import Select from '../../components/ui/Select'
 import DateInput from '../../components/ui/DateInput'
 import AvailabilityCalendar from '../../components/admin/AvailabilityCalendar'
+import { useConfirm } from '../../context/confirm'
 
 const STATUSES = ['OPEN', 'CLOSED', 'CANCELLED', 'COMPLETED'].map((v) => ({ value: v, label: titleCase(v) }))
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -274,11 +276,12 @@ function RowMenu({ s, onEdit, onCancel, onComplete, onDelete }) {
 }
 
 export default function SchedulesPage() {
+  const confirm = useConfirm()
   usePageTitle('Schedules')
   const { notify } = useToast()
   const [filters, setFilters] = useUrlFilters(['view', 'tourPackageId', 'status', 'from', 'to', 'past', 'all'])
   const { data: tours } = useApi('/admin/tours', { limit: 100, status: 'ACTIVE' })
-  const listView = filters.view === 'list'
+  const listView = filters.view !== 'calendar' // the departure list is the landing view
   const params = { limit: 31, ...filters, ...(filters.past ? {} : { upcoming: true }), ...(filters.all ? { all: true } : {}) }
   delete params.past
   delete params.view
@@ -316,40 +319,45 @@ export default function SchedulesPage() {
             </Btn>
           </>
         }
+        toolbar={
+          <div className="admin-card inline-flex gap-1 p-1.5" role="tablist" aria-label="Schedules view">
+            {[
+              ['', 'Departure list', List],
+              ['calendar', 'Calendar', CalendarDays],
+            ].map(([v, label, Icon]) => (
+              <button
+                key={label}
+                type="button"
+                role="tab"
+                aria-selected={(listView ? '' : 'calendar') === v}
+                onClick={() => setFilters({ view: v })}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${(listView ? '' : 'calendar') === v ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+              >
+                <Icon size={16} aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
+        }
       />
-      <div className="mb-4 inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Schedules view">
-        {[
-          ['', 'Calendar', CalendarDays],
-          ['list', 'Departure list', List],
-        ].map(([v, label, Icon]) => (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            aria-selected={(filters.view ?? '') === v}
-            onClick={() => setFilters({ view: v })}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${(filters.view ?? '') === v ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-          >
-            <Icon size={16} aria-hidden /> {label}
-          </button>
-        ))}
-      </div>
       {!listView ? (
-        <div className="max-w-5xl overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="max-w-5xl overflow-hidden admin-card">
           <AvailabilityCalendar tours={tours} />
         </div>
       ) : (
       <>
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-          <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />
-          <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={STATUSES} />
+        <FilterBar
+          activeCount={['tourPackageId', 'status', 'from', 'to', 'past', 'all'].filter((k) => filters[k]).length}
+          moreActive={['from', 'to', 'past', 'all'].filter((k) => filters[k]).length}
+          onClear={() => setFilters({ tourPackageId: '', status: '', from: '', to: '', past: '', all: '' })}
+          more={
+            <>
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-slate-500">From</span>
+            <span className="text-xs font-medium text-slate-500">From</span>
             <DateInput className={dateInput} value={filters.from ?? ''} onChange={(e) => setFilters({ from: e.target.value })} />
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-slate-500">to</span>
+            <span className="text-xs font-medium text-slate-500">to</span>
             <DateInput className={dateInput} value={filters.to ?? ''} onChange={(e) => setFilters({ to: e.target.value })} />
           </label>
           <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -358,7 +366,12 @@ export default function SchedulesPage() {
           <label className="flex items-center gap-2 text-sm text-slate-600" title="Daily tours have a departure every day; normally only the ones with reservations are listed.">
             <input type="checkbox" className="accent-sea-600" checked={Boolean(filters.all)} onChange={(e) => setFilters({ all: e.target.checked ? '1' : '' })} /> Show every daily departure
           </label>
-        </div>
+            </>
+          }
+        >
+          <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />
+          <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={STATUSES} />
+        </FilterBar>
         {loading ? (
           <Loading />
         ) : error ? (
@@ -367,7 +380,7 @@ export default function SchedulesPage() {
           <Table
             caption="Departures"
             head={['Date', 'Tour', { label: 'Travelers', className: 'text-right' }, { label: 'Price', className: 'text-right' }, 'Status', { label: <span className="sr-only">Actions</span> }]}
-            empty={data?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No departures match these filters. Daily departures without reservations are hidden unless you tick “Show every daily departure”.</p>}
+            empty={data?.length === 0 && <NoResults keep={['tab', 'view']}>No departures match these filters. Daily departures without reservations are hidden unless you tick “Show every daily departure”.</NoResults>}
           >
             {data?.map((s) => {
               return (
@@ -395,7 +408,7 @@ export default function SchedulesPage() {
                       onEdit={(x) => setModal({ type: 'edit', schedule: x })}
                       onCancel={(x) => setModal({ type: 'cancel', schedule: x })}
                       onComplete={(x) => act(() => api.post(`/admin/schedules/${x.id}/complete`), 'Departure marked completed')}
-                      onDelete={(x) => window.confirm(`Delete the ${formatDate(x.departureDate)} departure?`) && act(() => api.delete(`/admin/schedules/${x.id}`), 'Departure deleted')}
+                      onDelete={async (x) => (await confirm({ title: `Delete the ${formatDate(x.departureDate)} departure?`, message: 'It is removed from the calendar. This cannot be undone.', confirmLabel: 'Delete departure' })) && act(() => api.delete(`/admin/schedules/${x.id}`), 'Departure deleted')}
                     />
                   </td>
                 </tr>

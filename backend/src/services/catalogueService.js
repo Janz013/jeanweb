@@ -47,8 +47,28 @@ const TOUR_SORTS = {
   duration_asc: [{ durationDays: 'asc' }, { price: 'asc' }],
   duration_desc: [{ durationDays: 'desc' }, { price: 'asc' }],
   featured: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-  popular: [{ bookings: { _count: 'desc' } }, { isFeatured: 'desc' }],
 };
+
+/** Reservations that count towards a tour's popularity (not rejected or cancelled). */
+const AVAILED = ['PENDING', 'CONFIRMED', 'COMPLETED'];
+
+/**
+ * Tours matching `where`, most availed first (featured, then newest, break ties).
+ * Few tours exist, so they are ranked here; then one page is returned.
+ */
+async function popularPage(where, { skip = 0, take }) {
+  const [tours, counts] = await Promise.all([
+    prisma.tourPackage.findMany({ where, select: { id: true, isFeatured: true, createdAt: true } }),
+    prisma.booking.groupBy({ by: ['tourPackageId'], where: { status: { in: AVAILED } }, _count: { _all: true } }),
+  ]);
+  const n = new Map(counts.map((c) => [c.tourPackageId, c._count._all]));
+  const ids = tours
+    .sort((a, b) => (n.get(b.id) ?? 0) - (n.get(a.id) ?? 0) || Number(b.isFeatured) - Number(a.isFeatured) || b.createdAt - a.createdAt)
+    .slice(skip, skip + take)
+    .map((t) => t.id);
+  const rows = await prisma.tourPackage.findMany({ where: { id: { in: ids } }, include: cardInclude });
+  return { rows: ids.map((id) => rows.find((r) => r.id === id)), total: tours.length };
+}
 
 async function listTours(q) {
   const pg = paginate(q, 12);
@@ -65,6 +85,10 @@ async function listTours(q) {
     and.push({ schedules: { some: bookableSchedule() } });
   }
   const where = { AND: and };
+  if (q.sort === 'popular') {
+    const { rows, total } = await popularPage(where, pg);
+    return { items: await decorateCards(rows), meta: pageMeta(pg, total) };
+  }
   const [rows, total] = await Promise.all([
     prisma.tourPackage.findMany({ where, include: cardInclude, orderBy: TOUR_SORTS[q.sort] ?? TOUR_SORTS.featured, skip: pg.skip, take: pg.take }),
     prisma.tourPackage.count({ where }),
@@ -86,7 +110,7 @@ async function getTour(slug) {
   });
   if (!t) throw ApiError.notFound('Tour not found');
   const [schedules, reviews, agg] = await Promise.all([
-    upcomingSchedules(t.id, { limit: 370 }), // daily tours: up to a year of dates (shown as a calendar)
+    upcomingSchedules(t.id, { limit: 1500 }), // daily tours: two years of dates (shown as a calendar)
     prisma.review.findMany({ where: { tourPackageId: t.id, status: 'APPROVED' }, orderBy: { createdAt: 'desc' }, take: 10 }),
     prisma.review.aggregate({ where: { tourPackageId: t.id, status: 'APPROVED' }, _avg: { rating: true }, _count: { _all: true } }),
   ]);
@@ -215,7 +239,8 @@ async function homepage() {
     publicSettings(),
     listDestinations({ featured: true, limit: 6 }),
     listTours({ featured: true, sort: 'featured', limit: 6 }),
-    listTours({ sort: 'popular', limit: 6 }),
+    // "Popular tours" on the home page: the most-availed tours (featured ones first among equals).
+    listTours({ sort: 'popular', limit: 8 }),
     featuredReviews(6),
   ]);
   return {

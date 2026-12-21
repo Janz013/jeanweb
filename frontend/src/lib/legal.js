@@ -1,5 +1,3 @@
-import { DEFAULT_NAME } from './brand'
-
 /**
  * Privacy Policy and Terms of Booking.
  *
@@ -18,7 +16,7 @@ export const DEFAULT_RETENTION_YEARS = 5
 function details(settings) {
   const company = settings?.company ?? {}
   const legal = settings?.legal ?? {}
-  const name = legal.businessName || company.name || DEFAULT_NAME
+  const name = legal.businessName || company.name || 'On-It Palawan Travel and Tours Services'
   const email = legal.privacyEmail || company.email || 'our email address shown on the Contact page'
   // The saved address often already includes the city and country: add them only when missing.
   const base = company.address?.trim() ?? ''
@@ -53,7 +51,7 @@ We do not ask for passport numbers or payment card details, and no payment is ma
 We use your information because you asked us to arrange a tour (a contract), because the law requires certain records, and for our legitimate interest in running a safe service. We do not sell your information and we do not send you marketing emails.
 
 ## Who we share it with
-- Our staff, tour guides and drivers, only what they need for your tour (for example your name, number of travelers and pick-up place).
+- Our staff, tour guides and drivers, only what they need for your tour (for example your name, number of travelers and pick-up location).
 - A partner travel agency, if your group is moved to one of our sister agencies for a departure. We tell you when this happens.
 - Service providers that run this website for us: our web hosting, our email service (Google Gmail) and our photo storage (Cloudinary). They only process the information to provide their service to us.
 - Government authorities, when the law requires it.
@@ -98,7 +96,7 @@ export function defaultTerms(settings) {
 - If a departure has more travelers than we can take, we may arrange for you to join the same tour with one of our partner agencies at no extra cost. We tell you before the tour.
 
 ## Your responsibilities
-- Be at the agreed pick-up place on time, and bring any ID, permits or items listed on the tour page.
+- Be at the agreed pick-up location on time, and bring any ID, permits or items listed on the tour page.
 - Tell us about any health condition, pregnancy, disability or dietary need that may affect your participation.
 - Follow the instructions of our guides, boat crew and park rangers, and the rules of the places you visit.
 - You are responsible for your own personal belongings. We recommend that you have travel insurance.

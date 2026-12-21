@@ -8,6 +8,7 @@ const create = [
   header('idempotency-key').isString().trim().matches(/^[A-Za-z0-9_-]{8,64}$/).withMessage('Missing or invalid Idempotency-Key header'),
   body('scheduleId').isInt({ min: 1 }).withMessage('Please choose a schedule').toInt(),
   body('numTravelers').isInt({ min: 1, max: 50 }).withMessage('Number of travelers must be between 1 and 50').toInt(),
+  body('tourType').optional().isIn(['JOINERS', 'PRIVATE']).withMessage('Choose joiners or private'),
   // Only the lead traveler's details are needed; when `travelers` is left out the lead is the contact person.
   body('travelers').optional().isArray({ min: 1, max: 50 }).withMessage('Traveler details must be a list'),
   body('travelers.*.fullName').isString().trim().notEmpty().withMessage('Traveler name is required').bail().isLength({ max: 200 }),
@@ -34,6 +35,7 @@ const tripCreate = [
   body('items').isArray({ min: 1, max: 5 }).withMessage('Add between 1 and 5 tours to your trip'),
   body('items.*.scheduleId').isInt({ min: 1 }).withMessage('Please choose a schedule').toInt(),
   body('items.*.numTravelers').isInt({ min: 1, max: 50 }).withMessage('Number of travelers must be between 1 and 50').toInt(),
+  body('items.*.tourType').optional().isIn(['JOINERS', 'PRIVATE']).withMessage('Choose joiners or private'),
   c.optionalText('items.*.meetingPlace', 255),
   body('contact').optional().isObject(),
   body('contact.name').optional({ values: 'falsy' }).isString().trim().isLength({ max: 200 }),
@@ -64,6 +66,6 @@ module.exports = {
   trackMeetingPlace: [
     reference(),
     header('x-booking-token').isString().trim().isLength({ min: 20, max: 200 }).withMessage('Missing access token'),
-    body('meetingPlace').exists().withMessage('Enter a meeting place, or leave it empty').bail().optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Must be 255 characters or fewer'),
+    body('meetingPlace').exists().withMessage('Enter a pick-up location, or leave it empty').bail().optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Must be 255 characters or fewer'),
   ],
 };

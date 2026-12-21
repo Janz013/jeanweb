@@ -10,7 +10,7 @@ import usePageTitle from '../../hooks/usePageTitle'
 import { formatLongDate, formatTime, peso } from '../../lib/format'
 import { forgetToken, getToken, saveToken } from '../../lib/trackingToken'
 
-/** /trips/:ref: every reservation sent together in one trip, opened with the private trip link. */
+/** /trips/:ref: a reservation of several tours (sent together from the cart), opened with its private link. */
 export default function TripTrackPage() {
   const params = useParams()
   const referenceNo = String(params.referenceNo || '').toUpperCase()
@@ -20,7 +20,7 @@ export default function TripTrackPage() {
   const urlToken = searchParams.get('t')
   const [token, setToken] = useState(() => urlToken || getToken(referenceNo))
   const [state, setState] = useState({ trip: null, error: null })
-  usePageTitle(`Trip ${referenceNo}`)
+  usePageTitle(`Reservation ${referenceNo}`)
 
   // Keep the token from the emailed link for this tab, and take it out of the address bar.
   useEffect(() => {
@@ -57,8 +57,8 @@ export default function TripTrackPage() {
     const expired = state.error?.status === 404 || state.error?.status === 422
     return (
       <Container className="max-w-xl py-16">
-        <h1 className="text-3xl font-extrabold">Trip {referenceNo}</h1>
-        <p className="mt-3 text-slate-600">{expired ? 'This link is not valid any more. ' : ''}Enter your trip reference and email and we will send you a new private link.</p>
+        <h1 className="text-3xl font-extrabold">Reservation {referenceNo}</h1>
+        <p className="mt-3 text-slate-600">{expired ? 'This link is not valid any more. ' : ''}Enter your reference number and email and we will send you a new private link.</p>
         <div className="mt-6">
           <LookupForm defaultReference={referenceNo} />
         </div>
@@ -81,12 +81,12 @@ export default function TripTrackPage() {
         <div className="mb-6 flex items-start gap-3 rounded-2xl bg-sea-50 p-5 text-sea-900 ring-1 ring-sea-200" role="status">
           <CheckCircle2 size={24} className="shrink-0 text-sea-600" aria-hidden />
           <div>
-            <p className="font-semibold">Your trip was sent: {t.bookings.length} reservation(s).</p>
-            <p className="mt-1 text-sm">We emailed the details and your private link to {t.contactEmail}. Our team confirms each tour separately; you pay us directly after it is confirmed.</p>
+            <p className="font-semibold">Your reservation was sent: {t.bookings.length} tours.</p>
+            <p className="mt-1 text-sm">We emailed the details and your private link to {t.contactEmail}. Our team reviews it and emails you once it is confirmed; then you pay us directly.</p>
           </div>
         </div>
       )}
-      <p className="text-sm font-semibold uppercase tracking-wider text-sea-700">Your trip</p>
+      <p className="text-sm font-semibold uppercase tracking-wider text-sea-700">Your reservation</p>
       <h1 className="mt-1 font-mono text-3xl font-extrabold sm:text-4xl">{t.referenceNo}</h1>
       <p className="mt-2 text-slate-600">
         Lead traveler: <span className="font-medium text-slate-800">{t.contactName}</span> · Estimated total <strong className="text-brand-700">{peso(t.totalAmount)}</strong>
@@ -123,7 +123,7 @@ export default function TripTrackPage() {
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-sm text-slate-500">Keep the email we sent you: its link is your private access to this trip. Each reservation can be cancelled on its own page.</p>
+      <p className="mt-6 text-sm text-slate-500">Keep the email we sent you: its link is your private access to this reservation. Open a tour for its details, to tell us you paid, or to cancel just that tour.</p>
     </Container>
   )
 }

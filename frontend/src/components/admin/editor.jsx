@@ -45,7 +45,7 @@ export function EditorHero({ icon: Icon, eyebrow, title, subtitle, back, actions
 /** A form section: coloured icon, title, one-line explanation. `id` lets the checklist link to it. */
 export function Section({ id, icon: Icon, tone = 'brand', title, description, actions, children }) {
   return (
-    <section id={id} className="scroll-mt-20 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+    <section id={id} className="scroll-mt-20 overflow-hidden admin-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white px-5 py-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
@@ -86,7 +86,7 @@ export function EditorChecklist({ items }) {
   const done = items.filter((i) => i.done).length
   const pct = Math.round((done / items.length) * 100)
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+    <div className="admin-card p-5">
       <div className="flex items-baseline justify-between">
         <p className="text-sm font-semibold text-slate-900">Checklist</p>
         <p className="text-xs font-semibold tabular-nums text-slate-500">

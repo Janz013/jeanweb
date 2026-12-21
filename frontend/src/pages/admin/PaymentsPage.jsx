@@ -6,9 +6,10 @@ import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
 import { useAuth } from '../../context/auth'
 import { useToast } from '../../context/toast'
-import { AdminHeader, Badge, Panel, Table } from '../../components/admin/ui'
+import { AdminHeader, Badge, Panel, Table, NoResults } from '../../components/admin/ui'
 import FilterSelect from '../../components/admin/FilterSelect'
 import SearchBox from '../../components/admin/SearchBox'
+import FilterBar from '../../components/admin/FilterBar'
 import { VoidDialog } from '../../components/admin/PaymentDialogs'
 import StatusBadge from '../../components/booking/StatusBadge'
 import Pagination from '../../components/ui/Pagination'
@@ -28,11 +29,11 @@ function DateRange({ filters, setFilters, label }) {
   return (
     <>
       <label className="flex items-center gap-2 text-sm">
-        <span className="text-slate-500">{label} from</span>
+        <span className="text-xs font-medium text-slate-500">{label} from</span>
         <DateInput className={dateInput} value={filters.from ?? ''} onChange={(e) => setFilters({ from: e.target.value })} />
       </label>
       <label className="flex items-center gap-2 text-sm">
-        <span className="text-slate-500">to</span>
+        <span className="text-xs font-medium text-slate-500">to</span>
         <DateInput className={dateInput} value={filters.to ?? ''} onChange={(e) => setFilters({ to: e.target.value })} />
       </label>
     </>
@@ -51,16 +52,24 @@ function Received({ filters, setFilters }) {
   return (
     <>
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-          <SearchBox value={filters.reference ?? ''} onChange={(reference) => setFilters({ reference })} placeholder="Reservation reference" label="Search by reference" />
+        <FilterBar
+          search={<SearchBox value={filters.reference ?? ''} onChange={(reference) => setFilters({ reference })} placeholder="Reservation reference" label="Search by reference" />}
+          activeCount={['method', 'type', 'from', 'to', 'includeVoided'].filter((k) => filters[k]).length}
+          moreActive={['from', 'to', 'includeVoided'].filter((k) => filters[k]).length}
+          onClear={() => setFilters({ method: '', type: '', from: '', to: '', includeVoided: '' })}
+          more={
+            <>
+              <DateRange filters={filters} setFilters={setFilters} label="Paid" />
+              <label className="flex items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" className="h-4 w-4 accent-sea-600" checked={filters.includeVoided === 'true'} onChange={(e) => setFilters({ includeVoided: e.target.checked ? 'true' : '' })} />
+                Show voided
+              </label>
+            </>
+          }
+        >
           <FilterSelect label="Method" value={filters.method} onChange={(method) => setFilters({ method })} options={Object.entries(PAYMENT_METHOD).map(([value, label]) => ({ value, label }))} />
           <FilterSelect label="Type" value={filters.type} onChange={(type) => setFilters({ type })} options={TYPES} allLabel="Payments and refunds" />
-          <DateRange filters={filters} setFilters={setFilters} label="Paid" />
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" className="h-4 w-4 accent-sea-600" checked={filters.includeVoided === 'true'} onChange={(e) => setFilters({ includeVoided: e.target.checked ? 'true' : '' })} />
-            Show voided
-          </label>
-        </div>
+        </FilterBar>
         {totals && (
           <dl className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 text-center">
             <div className="p-4">
@@ -85,7 +94,7 @@ function Received({ filters, setFilters }) {
           <Table
             caption="Payments"
             head={['Date', 'Reservation', 'Type', 'Method', { label: 'Amount', className: 'text-right' }, 'Reference no.', 'Recorded by', ...(isAdmin ? [{ label: <span className="sr-only">Actions</span> }] : [])]}
-            empty={data?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No payments match these filters.</p>}
+            empty={data?.length === 0 && <NoResults>No payments match these filters.</NoResults>}
           >
             {data?.map((p) => (
               <tr key={p.id} className={p.isVoided ? 'bg-slate-50 text-slate-400' : 'hover:bg-slate-50'}>
@@ -203,21 +212,24 @@ export default function PaymentsPage() {
   const switchTo = (id) => setFilters(Object.fromEntries([...KEYS.map((k) => [k, '']), ['tab', id === 'due' ? 'due' : '']]))
   return (
     <>
-      <AdminHeader title="Payments" subtitle="Money received outside the website (cash, GCash, Maya, bank). To record a payment, open the reservation." />
-      <div role="tablist" aria-label="Payments view" className="mb-4 flex gap-1 rounded-xl bg-slate-100 p-1 sm:inline-flex">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => tab !== t.id && switchTo(t.id)}
-            className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === t.id ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-brand-700'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <AdminHeader title="Payments" subtitle="Money received outside the website (cash, GCash, Maya, bank). To record a payment, open the reservation."
+        toolbar={
+          <div role="tablist" aria-label="Payments view" className="admin-card flex gap-1 p-1.5 sm:inline-flex">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => tab !== t.id && switchTo(t.id)}
+                className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === t.id ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-brand-700'}`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        }
+      />
       {tab === 'due' ? <Outstanding filters={filters} setFilters={setFilters} /> : <Received filters={filters} setFilters={setFilters} />}
     </>
   )

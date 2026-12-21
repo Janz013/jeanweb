@@ -3,12 +3,14 @@ import { Trash2 } from 'lucide-react'
 import api from '../../lib/api'
 import Photo from '../ui/Photo'
 import { useToast } from '../../context/toast'
+import { useConfirm } from '../../context/confirm'
 
 /**
  * One gallery image with its alt text, caption and "show in gallery" switch. Text saves when the
  * field loses focus; nothing is sent if it did not change.
  */
 export default function ImageTile({ type, image, label, onChanged, onDeleted }) {
+  const confirm = useConfirm()
   const { notify } = useToast()
   const [busy, setBusy] = useState(false)
   const save = async (patch) => {
@@ -23,7 +25,7 @@ export default function ImageTile({ type, image, label, onChanged, onDeleted }) 
     }
   }
   const remove = async () => {
-    if (!window.confirm('Delete this photo? It is removed from the website.')) return
+    if (!(await confirm({ title: 'Delete this photo?', message: 'It is removed from the website. This cannot be undone.', confirmLabel: 'Delete photo' }))) return
     setBusy(true)
     try {
       await api.delete(`/admin/images/${type}/${image.id}`)

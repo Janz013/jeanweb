@@ -1,5 +1,6 @@
 import { ShieldAlert } from 'lucide-react'
 import { useSettings } from '../../context/settings'
+import PolicyText from './PolicyText'
 
 /** Refund / cancellation policy from Website Settings, plus the tour's online-cancellation cutoff. */
 export default function CancellationPolicy({ cutoffDays, className = '' }) {
@@ -10,14 +11,9 @@ export default function CancellationPolicy({ cutoffDays, className = '' }) {
       <p className="flex items-center gap-2 font-semibold">
         <ShieldAlert size={16} aria-hidden /> Cancellation and refund policy
       </p>
-      <p className="mt-1">{p?.summary || 'All bookings are non-refundable, except in the cases listed below.'}</p>
-      {p?.refundableCases?.length > 0 && (
-        <ul className="mt-1 list-disc space-y-0.5 pl-5">
-          {p.refundableCases.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
-      )}
+      <div className="mt-1">
+        <PolicyText policy={{ ...p, notes: undefined }} summaryClass="" fallback="All bookings are non-refundable, except in the cases listed below." />
+      </div>
       {cutoffDays > 0 && (
         <p className="mt-2">
           You can cancel online while your reservation is pending, or up to {cutoffDays} day{cutoffDays === 1 ? '' : 's'} before the departure once it is confirmed.

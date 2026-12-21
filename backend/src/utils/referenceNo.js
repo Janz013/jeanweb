@@ -5,7 +5,10 @@ const { localYmd } = require('./dates');
 // No 0/O/1/I/L: easy to read out over the phone.
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
-/** e.g. OIP-261215-7KQ4MZ (reservations) or TRP-261215-7KQ4MZ (trips: several tours sent together). */
+/**
+ * e.g. OIP-261215-7KQ4MZ. Tours reserved together from the cart share one reference with a line
+ * number (OIP-261215-7KQ4MZ-1, -2…). Older carts used a TRP- prefix.
+ */
 function generateReferenceNo(prefix = env.BOOKING_REF_PREFIX) {
   const ymd = localYmd().replace(/-/g, '').slice(2);
   let suffix = '';

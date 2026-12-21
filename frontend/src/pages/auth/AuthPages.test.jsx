@@ -60,18 +60,18 @@ describe('Staff login', () => {
   it('logs in with remember-me and returns to the page in ?next=', async () => {
     api.post.mockResolvedValue(ok(staffUser))
     const user = setup('/admin/login?next=%2Fadmin%2Freservations%3Fstatus%3DPENDING')
-    await user.type(await screen.findByLabelText('Email'), 'ana@agency.test')
+    await user.type(await screen.findByLabelText('Email'), 'ana@onit.test')
     await user.type(screen.getByLabelText('Password'), 'Secret123')
     await user.click(screen.getByLabelText('Keep me logged in'))
     await user.click(screen.getByRole('button', { name: 'Log in' }))
     await waitFor(() => expect(loc()).toBe('/admin/reservations?status=PENDING'))
-    expect(api.post).toHaveBeenCalledWith('/auth/login', { email: 'ana@agency.test', password: 'Secret123', rememberMe: true })
+    expect(api.post).toHaveBeenCalledWith('/auth/login', { email: 'ana@onit.test', password: 'Secret123', rememberMe: true })
   })
 
   it('ignores an off-site ?next= and goes to the admin dashboard', async () => {
     api.post.mockResolvedValue(ok(adminUser))
     const user = setup('/admin/login?next=%2F%2Fevil.com')
-    await user.type(await screen.findByLabelText('Email'), 'ana@agency.test')
+    await user.type(await screen.findByLabelText('Email'), 'ana@onit.test')
     await user.type(screen.getByLabelText('Password'), 'Secret123')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
     await waitFor(() => expect(loc()).toBe('/admin'))
@@ -80,7 +80,7 @@ describe('Staff login', () => {
   it('shows wrong-password and suspended-account messages from the API', async () => {
     api.post.mockRejectedValueOnce(apiError(401, 'Incorrect email or password'))
     const user = setup('/admin/login')
-    await user.type(await screen.findByLabelText('Email'), 'ana@agency.test')
+    await user.type(await screen.findByLabelText('Email'), 'ana@onit.test')
     await user.type(screen.getByLabelText('Password'), 'wrong1234')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
     expect(await screen.findByText('Incorrect email or password')).toBeInTheDocument()
@@ -93,7 +93,7 @@ describe('Staff login', () => {
   it('explains rate limiting and network errors', async () => {
     api.post.mockRejectedValueOnce(apiError(429, 'Too many requests'))
     const user = setup('/admin/login')
-    await user.type(await screen.findByLabelText('Email'), 'ana@agency.test')
+    await user.type(await screen.findByLabelText('Email'), 'ana@onit.test')
     await user.type(screen.getByLabelText('Password'), 'x')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
     expect(await screen.findByText(/Too many attempts/)).toBeInTheDocument()

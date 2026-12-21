@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import api from '../../lib/api'
@@ -169,8 +169,8 @@ describe('TrackReservationPage', () => {
     })
   })
 
-  describe('Meeting place', () => {
-    it('lets the customer add their meeting place and shows it', async () => {
+  describe('Pick-up location', () => {
+    it('lets the customer add their pick-up location and shows it', async () => {
       const user = userEvent.setup()
       saveToken(REF, TOKEN)
       const booking = trackedBooking({ travelDate: inDays(30), meetingPlace: null })
@@ -179,11 +179,11 @@ describe('TrackReservationPage', () => {
       renderAt(`/bookings/track/${REF}`, routes)
       expect(await screen.findByText('Not given yet')).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Add' }))
-      await user.type(screen.getByLabelText(/^Meeting place/), ' Hotel Centro ')
-      await user.click(screen.getByRole('button', { name: 'Save meeting place' }))
+      await user.type(screen.getByLabelText(/^Pick-up location/), ' Hotel Centro ')
+      await user.click(screen.getByRole('button', { name: 'Save pick-up location' }))
       expect(await screen.findByText('Hotel Centro')).toBeInTheDocument()
       expect(api.patch).toHaveBeenCalledWith(`/bookings/track/${REF}/meeting-place`, { meetingPlace: 'Hotel Centro' }, { headers: { 'X-Booking-Token': TOKEN } })
-      expect(screen.getByText(/Meeting place saved/)).toBeInTheDocument()
+      expect(screen.getByText(/Pick-up location saved/)).toBeInTheDocument()
     })
 
     it('cannot be changed once the reservation is cancelled', async () => {
@@ -196,7 +196,7 @@ describe('TrackReservationPage', () => {
   })
 
   describe('Pay with Wise', () => {
-    const WISE = 'https://wise.com/pay/business/sunrisetours'
+    const WISE = 'https://wise.com/pay/business/onitpalawan'
     const withWise = (option = {}) => ({ ...settings, payment_instructions: { intro: null, options: [{ method: 'GCASH', label: 'GCash' }, { method: 'WISE', label: 'Wise', paymentLink: WISE, prefillAmount: true, ...option }] } })
     const confirmed = (extra = {}) => trackedBooking({ status: 'CONFIRMED', travelDate: inDays(30), amountPaid: '1500.00', balance: '3500.00', ...extra })
 
@@ -228,6 +228,43 @@ describe('TrackReservationPage', () => {
       renderAt(`/bookings/track/${REF}`, routes, { settings: withWise({ paymentLink: 'javascript:alert(1)' }) })
       expect(await screen.findByRole('heading', { name: 'How to pay' })).toBeInTheDocument()
       expect(screen.queryByRole('link', { name: /Pay with Wise/ })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('GCash QR code and bank details', () => {
+    const QR = 'https://res.cloudinary.com/demo/image/upload/v1/site/gcash-qr.png'
+    const local = { ...settings, payment_instructions: { intro: null, options: [
+      { method: 'GCASH', label: 'GCash', accountName: 'Juan Dela Cruz', accountNumber: '0917 123 4567', qrUrl: QR, logoUrl: 'https://res.cloudinary.com/demo/image/upload/v1/site/gcash-logo.png' },
+      { method: 'BANK_TRANSFER', label: 'BPI', bankName: 'BPI', accountName: 'Juan Dela Cruz', accountNumber: '1234-5678-90' },
+      { method: 'CASH', label: 'Cash', details: 'Pay at our office.', qrUrl: QR },
+    ] } }
+
+    it('shows each QR code only when asked, and lets the customer copy the numbers', async () => {
+      const user = userEvent.setup()
+      const writeText = vi.fn().mockResolvedValue()
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      saveToken(REF, TOKEN)
+      respond(trackedBooking({ status: 'CONFIRMED', travelDate: inDays(30), amountPaid: '0.00', balance: '5000.00' }))
+      renderAt(`/bookings/track/${REF}`, routes, { settings: local })
+      // Codes are hidden until the customer opens the one they want.
+      expect(await screen.findByText('1234-5678-90')).toBeInTheDocument()
+      expect(screen.queryByRole('img', { name: 'GCash QR code' })).not.toBeInTheDocument()
+      // The uploaded GCash logo sits beside its name; options without one get an icon instead.
+      expect(document.querySelectorAll('img[src*="gcash-logo.png"]')).toHaveLength(1)
+      const buttons = screen.getAllByRole('button', { name: 'Show QR code' })
+      expect(buttons).toHaveLength(1) // only GCash has one: cash never shows a code
+      await user.click(buttons[0])
+      const dialog = await screen.findByRole('dialog', { name: 'GCash' })
+      expect(within(dialog).getByRole('img', { name: 'GCash QR code' })).toHaveAttribute('src', 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_800,c_limit/v1/site/gcash-qr.png')
+      expect(within(dialog).getByRole('link', { name: /Save picture/ })).toHaveAttribute('href', 'https://res.cloudinary.com/demo/image/upload/f_png,w_1000,c_limit,fl_attachment:gcash-qr-code/v1/site/gcash-qr.png')
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText('1234-5678-90')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Copy mobile number' }))
+      expect(writeText).toHaveBeenCalledWith('09171234567')
+      expect(await screen.findByRole('button', { name: 'mobile number copied' })).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Copy account number' }))
+      expect(writeText).toHaveBeenLastCalledWith('1234-5678-90')
     })
   })
 

@@ -35,7 +35,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Staff login"
-      subtitle="For staff and administrators."
+      subtitle="For On-It Palawan staff and administrators."
       footer={
         <>
           Booked a tour?{' '}

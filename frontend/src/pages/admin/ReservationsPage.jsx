@@ -11,9 +11,10 @@ import { inputCls } from '../../components/ui/inputCls'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
-import { AdminHeader, Btn, Modal, Panel, Table } from '../../components/admin/ui'
+import { AdminHeader, Btn, Modal, Panel, Table, NoResults } from '../../components/admin/ui'
 import SearchBox from '../../components/admin/SearchBox'
 import FilterSelect from '../../components/admin/FilterSelect'
+import FilterBar from '../../components/admin/FilterBar'
 import StatusBadge from '../../components/booking/StatusBadge'
 import Pagination from '../../components/ui/Pagination'
 import { ErrorState, Loading } from '../../components/ui/States'
@@ -95,6 +96,149 @@ function QuickActions({ booking, onDone }) {
     </div>
   )
 }
+/** One reservation row. Inside a cart reservation (`line`), it is indented and links to that tour. */
+function BookingRow({ b, onDone, line = false }) {
+  return (
+    <tr className={line ? 'bg-sea-50/20 text-[13px] hover:bg-slate-50' : 'hover:bg-slate-50'}>
+      <td className={line ? 'py-2 pl-8 pr-4' : 'px-4 py-3'}>
+        <Link to={`/admin/reservations/${b.id}`} className="whitespace-nowrap font-mono text-[13px] font-semibold text-brand-700 hover:underline">
+          {line && b.trip && b.referenceNo.startsWith(`${b.trip.referenceNo}-`) ? `└ ${b.referenceNo.slice(b.trip.referenceNo.length)}` : b.referenceNo}
+        </Link>
+        {!line && <span className="block text-xs text-slate-500">{formatDate(b.createdAt?.slice(0, 10))}</span>}
+        <span className="mt-1 flex flex-wrap gap-1">
+          {b.paymentClaim && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-sea-50 px-2 py-0.5 text-[11px] font-semibold text-sea-800 ring-1 ring-sea-200">
+              <BadgeCheck size={12} aria-hidden /> Says paid
+            </span>
+          )}
+          {b.cancelRequest && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
+              <MessageSquareWarning size={12} aria-hidden /> Asks to cancel
+            </span>
+          )}
+        </span>
+      </td>
+      <td className="px-4 py-3">
+        {!line && (
+          <>
+            <span className="block font-medium text-slate-800">{b.contactName}</span>
+            <span className="block text-xs text-slate-500">{b.contactPhone}</span>
+          </>
+        )}
+      </td>
+      <td className="px-4 py-3 text-slate-700">{b.tourPackage?.title}</td>
+      <td className="whitespace-nowrap px-4 py-3">{formatDate(b.travelDate)}</td>
+      <td className="px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
+      <td className="px-4 py-3 text-right">
+        <Amount total={b.totalAmount} balance={b.balance} />
+      </td>
+      <td className="px-4 py-3">
+        <span className="flex flex-col items-end gap-1 sm:items-start">
+          <StatusBadge status={b.status} />
+          <StatusBadge status={b.paymentStatus} kind="payment" />
+        </span>
+      </td>
+      <td className="px-4 py-3">
+        {!line && <QuickActions booking={b} onDone={onDone} />}
+      </td>
+    </tr>
+  )
+}
+
+/** Tours reserved together that sit next to each other on this page, kept as one group. */
+function groupByTrip(rows) {
+  const groups = []
+  for (const b of rows) {
+    const last = groups.at(-1)
+    if (b.trip && last?.trip?.id === b.trip.id) last.rows.push(b)
+    else groups.push({ trip: b.trip ?? null, rows: [b] })
+  }
+  return groups
+}
+
+const sum = (rows, key) => rows.reduce((n, b) => n + Number(b[key] ?? 0), 0)
+
+/** Total, with what is still owed under it (or "Paid in full"). */
+function Amount({ total, balance, strong = false }) {
+  const owed = Number(balance) > 0
+  return (
+    <span className="inline-block whitespace-nowrap text-right tabular-nums">
+      <span className={`block ${strong ? 'font-semibold' : ''} text-slate-800`}>{peso(total)}</span>
+      <span className={`block text-xs ${owed ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>{owed ? `${peso(balance)} due` : 'Paid in full'}</span>
+    </span>
+  )
+}
+
+/** A cart reservation: one row for the whole reservation, then its tours. */
+function TripRows({ trip, rows, onDone }) {
+  const { notify } = useToast()
+  const [busy, setBusy] = useState(false)
+  const first = rows[0]
+  const active = rows.filter((b) => !['REJECTED', 'CANCELLED'].includes(b.status))
+  const statuses = [...new Set(rows.map((b) => b.status))]
+  const pays = [...new Set(rows.map((b) => b.paymentStatus))]
+  const dates = rows.map((b) => b.travelDate).sort()
+  const canConfirm = rows.some((b) => b.status === 'PENDING' && b.travelDate >= todayYmd())
+  const confirmAll = async () => {
+    setBusy(true)
+    try {
+      const res = await api.patch(`/admin/trips/${trip.id}/status`, { status: 'CONFIRMED' })
+      notify(res.data.message || 'Reservation confirmed')
+      onDone()
+    } catch (err) {
+      notify(err.message || 'Could not confirm', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <tr className="bg-sea-50/60 hover:bg-sea-50">
+        <td className="px-4 py-3">
+          <Link to={`/admin/trips/${trip.id}`} className="whitespace-nowrap font-mono text-[13px] font-semibold text-brand-700 hover:underline">
+            {trip.referenceNo}
+          </Link>
+          <span className="block text-xs text-slate-500">{formatDate(first.createdAt?.slice(0, 10))}</span>
+        </td>
+        <td className="px-4 py-3">
+          <span className="block font-medium text-slate-800">{first.contactName}</span>
+          <span className="block text-xs text-slate-500">{first.contactPhone}</span>
+        </td>
+        <td className="px-4 py-3 font-semibold text-brand-700">
+          {trip.tours ?? rows.length} tours
+          {(trip.tours ?? rows.length) > rows.length && <span className="block text-xs font-normal text-slate-500">{rows.length} shown here</span>}
+        </td>
+        <td className="whitespace-nowrap px-4 py-3">
+          {formatDate(dates[0])}
+          {dates.at(-1) !== dates[0] && <span className="block text-xs text-slate-500">to {formatDate(dates.at(-1))}</span>}
+        </td>
+        <td className="px-4 py-3 text-right tabular-nums">{sum(active, 'numTravelers')}</td>
+        <td className="px-4 py-3 text-right">
+          <Amount total={sum(active, 'totalAmount')} balance={sum(active, 'balance')} strong />
+        </td>
+        <td className="px-4 py-3">
+          <span className="flex flex-col items-end gap-1 sm:items-start">
+            {statuses.length === 1 ? <StatusBadge status={statuses[0]} /> : <span className="text-xs text-slate-500">Mixed statuses</span>}
+            {pays.length === 1 ? <StatusBadge status={pays[0]} kind="payment" /> : <span className="text-xs text-slate-500">Mixed payments</span>}
+          </span>
+        </td>
+        <td className="px-4 py-3">
+          <div className="flex justify-end gap-1.5">
+            {canConfirm && (
+              <Btn variant="sea" size="sm" className="whitespace-nowrap" onClick={confirmAll} disabled={busy} aria-label={`Confirm all of ${trip.referenceNo}`}>
+                <Check size={14} aria-hidden /> Confirm all
+              </Btn>
+            )}
+          </div>
+        </td>
+      </tr>
+      {rows.map((b) => (
+        <BookingRow key={b.id} b={b} onDone={onDone} line />
+      ))}
+    </>
+  )
+}
+
 const toOptions = (map) => Object.entries(map).map(([value, v]) => ({ value, label: v.label }))
 const SORTS = [
   { value: 'newest', label: 'Newest first' },
@@ -109,37 +253,50 @@ export default function ReservationsPage() {
   const { data: tours } = useApi('/admin/tours', { limit: 100 })
   const { data, meta, loading, error, reload } = useApi('/admin/bookings', { limit: 20, sort: 'newest', ...filters })
   const dateInput = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sea-400 focus:ring-2 focus:ring-sea-100'
+  const moreActive = ['paymentStatus', 'tourPackageId', 'travelFrom', 'travelTo'].filter((k) => filters[k]).length + (filters.sort && filters.sort !== 'newest' ? 1 : 0)
+  const activeCount = moreActive + ['status', 'flag'].filter((k) => filters[k]).length
+  const clearAll = () => setFilters(Object.fromEntries(KEYS.filter((k) => k !== 'q' && k !== 'scheduleId').map((k) => [k, ''])))
 
   return (
     <>
       <AdminHeader title="Reservations" subtitle="Every reservation made on the website. Open one to confirm, reject, complete or cancel it." />
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-          <SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Reference, name, email or phone" label="Search reservations" />
+        <FilterBar
+          search={<SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Reference, name, email or phone" label="Search reservations" />}
+          activeCount={activeCount}
+          moreActive={moreActive}
+          onClear={clearAll}
+          more={
+            <>
+              <FilterSelect label="Payment" value={filters.paymentStatus} onChange={(paymentStatus) => setFilters({ paymentStatus })} options={toOptions(PAYMENT_STATUS)} />
+              <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-xs font-medium text-slate-500">Travel from</span>
+                <DateInput className={dateInput} value={filters.travelFrom ?? ''} onChange={(e) => setFilters({ travelFrom: e.target.value })} />
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-xs font-medium text-slate-500">to</span>
+                <DateInput className={dateInput} value={filters.travelTo ?? ''} onChange={(e) => setFilters({ travelTo: e.target.value })} />
+              </label>
+              <FilterSelect label="Sort" value={filters.sort ?? 'newest'} onChange={(sort) => setFilters({ sort })} options={SORTS} allLabel="Newest first" />
+            </>
+          }
+          extra={
+            filters.scheduleId && (
+              <>
+                <button type="button" onClick={() => setFilters({ scheduleId: '' })} className="inline-flex items-center gap-1 rounded-full bg-sea-50 px-3 py-1 text-xs font-semibold text-sea-800 ring-1 ring-sea-200">
+                  One departure only <X size={14} aria-label="Show all departures" />
+                </button>
+                <a href={`${api.defaults.baseURL ?? '/api'}/admin/schedules/${encodeURIComponent(filters.scheduleId)}/manifest`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-800">
+                  <Printer size={14} aria-hidden /> Print manifest
+                </a>
+              </>
+            )
+          }
+        >
           <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={toOptions(BOOKING_STATUS)} />
-          <FilterSelect label="Payment" value={filters.paymentStatus} onChange={(paymentStatus) => setFilters({ paymentStatus })} options={toOptions(PAYMENT_STATUS)} />
-          <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-slate-500">Travel from</span>
-            <DateInput className={dateInput} value={filters.travelFrom ?? ''} onChange={(e) => setFilters({ travelFrom: e.target.value })} />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-slate-500">to</span>
-            <DateInput className={dateInput} value={filters.travelTo ?? ''} onChange={(e) => setFilters({ travelTo: e.target.value })} />
-          </label>
-          <FilterSelect label="Sort" value={filters.sort ?? 'newest'} onChange={(sort) => setFilters({ sort })} options={SORTS} allLabel="Newest first" />
           <FilterSelect label="Needs" value={filters.flag} onChange={(flag) => setFilters({ flag })} options={FLAGS} allLabel="Anything" />
-          {filters.scheduleId && (
-            <button type="button" onClick={() => setFilters({ scheduleId: '' })} className="inline-flex items-center gap-1 rounded-full bg-sea-50 px-3 py-1 text-xs font-semibold text-sea-800 ring-1 ring-sea-200">
-              One departure only <X size={14} aria-label="Show all departures" />
-            </button>
-          )}
-          {filters.scheduleId && (
-            <a href={`${api.defaults.baseURL ?? '/api'}/admin/schedules/${encodeURIComponent(filters.scheduleId)}/manifest`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-800">
-              <Printer size={14} aria-hidden /> Print manifest
-            </a>
-          )}
-        </div>
+        </FilterBar>
         {loading ? (
           <Loading />
         ) : error ? (
@@ -147,49 +304,12 @@ export default function ReservationsPage() {
         ) : (
           <Table
             caption="Reservations"
-            head={['Reference', 'Booked by', 'Tour', 'Travel date', { label: 'Pax', className: 'text-right' }, { label: 'Total', className: 'text-right' }, { label: 'Balance', className: 'text-right' }, 'Status', 'Payment', { label: 'Actions', className: 'text-right' }]}
-            empty={data?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No reservations match these filters.</p>}
+            head={['Reference', 'Booked by', 'Tour', 'Travel date', { label: 'Pax', className: 'text-right' }, { label: 'Amount', className: 'text-right' }, 'Status', { label: 'Actions', className: 'text-right' }]}
+            empty={data?.length === 0 && <NoResults>No reservations match these filters.</NoResults>}
           >
-            {data?.map((b) => (
-              <tr key={b.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3">
-                  <Link to={`/admin/reservations/${b.id}`} className="whitespace-nowrap font-mono text-[13px] font-semibold text-brand-700 hover:underline">
-                    {b.referenceNo}
-                  </Link>
-                  <span className="block text-xs text-slate-500">{formatDate(b.createdAt?.slice(0, 10))}</span>
-                  <span className="mt-1 flex flex-wrap gap-1">
-                    {b.paymentClaim && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-sea-50 px-2 py-0.5 text-[11px] font-semibold text-sea-800 ring-1 ring-sea-200">
-                        <BadgeCheck size={12} aria-hidden /> Says paid
-                      </span>
-                    )}
-                    {b.cancelRequest && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
-                        <MessageSquareWarning size={12} aria-hidden /> Asks to cancel
-                      </span>
-                    )}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <span className="block font-medium text-slate-800">{b.contactName}</span>
-                  <span className="block text-xs text-slate-500">{b.contactPhone}</span>
-                </td>
-                <td className="px-4 py-3 text-slate-700">{b.tourPackage?.title}</td>
-                <td className="whitespace-nowrap px-4 py-3">{formatDate(b.travelDate)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{peso(b.totalAmount)}</td>
-                <td className={`px-4 py-3 text-right tabular-nums ${Number(b.balance) > 0 ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>{peso(b.balance)}</td>
-                <td className="px-4 py-3">
-                  <StatusBadge status={b.status} />
-                </td>
-                <td className="px-4 py-3">
-                  <StatusBadge status={b.paymentStatus} kind="payment" />
-                </td>
-                <td className="px-4 py-3">
-                  <QuickActions booking={b} onDone={reload} />
-                </td>
-              </tr>
-            ))}
+            {groupByTrip(data ?? []).map((g) =>
+              g.trip ? <TripRows key={`trip-${g.trip.id}`} trip={g.trip} rows={g.rows} onDone={reload} /> : <BookingRow key={g.rows[0].id} b={g.rows[0]} onDone={reload} />,
+            )}
           </Table>
         )}
       </Panel>

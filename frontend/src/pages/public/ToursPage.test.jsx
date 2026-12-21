@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import api from '../../lib/api'
 import ToursPage from './ToursPage'
-import { toApiParams } from '../../lib/tourFilters'
+import { groupByDestination, toApiParams } from '../../lib/tourFilters'
 import { renderAt, Route } from '../../test/renderWithRouter'
 import { mockGet } from '../../test/mockApi'
 import { destination, tourCard } from '../../test/fixtures'
@@ -21,7 +21,26 @@ const tourCalls = () => api.get.mock.calls.filter(([p]) => p === '/tours').map((
 describe('toApiParams', () => {
   it('keeps valid filters and drops junk', () => {
     const sp = new URLSearchParams('q=river&destination=puerto-princesa&sort=bogus&available=yes&minPrice=-5&maxPrice=3000&page=2&extra=1')
-    expect(toApiParams(sp)).toEqual({ limit: 9, q: 'river', destination: 'puerto-princesa', maxPrice: '3000', page: 2 })
+    expect(toApiParams(sp)).toEqual({ limit: 100, q: 'river', destination: 'puerto-princesa', maxPrice: '3000', page: 2 })
+  })
+})
+
+describe('groupByDestination', () => {
+  const pp = { name: 'Puerto Princesa', slug: 'puerto-princesa' }
+  const en = { name: 'El Nido', slug: 'el-nido' }
+  it('groups by destination in the destination list order, keeping tour order, with no-destination tours last', () => {
+    const tours = [
+      { id: 1, destination: pp },
+      { id: 2, destination: null },
+      { id: 3, destination: en },
+      { id: 4, destination: pp },
+    ]
+    const groups = groupByDestination(tours, [en, pp])
+    expect(groups.map((g) => [g.destination?.slug ?? null, g.tours.map((t) => t.id)])).toEqual([
+      ['el-nido', [3]],
+      ['puerto-princesa', [1, 4]],
+      [null, [2]],
+    ])
   })
 })
 
@@ -36,6 +55,21 @@ describe('ToursPage', () => {
     expect(await screen.findByRole('heading', { name: 'Underground River Tour' })).toBeInTheDocument()
     expect(screen.getByText('1 tour found')).toBeInTheDocument()
     expect(screen.getByText('₱2,500')).toBeInTheDocument()
+  })
+
+  it('shows tours under a heading for each destination', async () => {
+    const elNido = { id: 2, name: 'El Nido', slug: 'el-nido' }
+    mockGet(api, {
+      ...routes([tourCard, { ...tourCard, id: 99, slug: 'tour-a', title: 'El Nido Tour A', destination: elNido }]),
+      '/destinations': { data: [{ ...destination, id: 2, name: 'El Nido', slug: 'el-nido' }, destination], meta: {} },
+    })
+    renderTours()
+    const headings = await screen.findAllByRole('heading', { level: 2 })
+    expect(headings.map((h) => h.textContent)).toEqual(['El Nido(1 tour)', 'Puerto Princesa(1 tour)'])
+    const elNidoSection = screen.getByRole('region', { name: /El Nido/ })
+    expect(elNidoSection).toHaveTextContent('El Nido Tour A')
+    expect(elNidoSection).not.toHaveTextContent('Underground River Tour')
+    expect(screen.getByRole('link', { name: /About Puerto Princesa/ })).toHaveAttribute('href', '/destinations/puerto-princesa')
   })
 
   it('passes URL filters to the API (e.g. from the homepage search)', async () => {

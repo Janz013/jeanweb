@@ -86,8 +86,8 @@ function StaffForm({ member, isSelf, onClose, onSaved }) {
           </Field>
         )}
         <div className="sm:col-span-2">
-          <Field label={editing ? 'Set a new password' : 'Password'} htmlFor="st-pass" optional={editing} error={e.password?.message} hint={editing ? 'Leave empty to keep the current password. Setting one logs them out everywhere.' : 'At least 8 characters with a letter and a number.'}>
-            <PasswordInput id="st-pass" autoComplete="new-password" invalid={Boolean(e.password)} {...register('password', editing ? { validate: (v) => !v || (v.length >= 8 && v.length <= 72 && /[A-Za-z]/.test(v) && /\d/.test(v)) || 'Use 8–72 characters with a letter and a number' } : PASSWORD_RULES)} />
+          <Field label={editing ? 'Set a new password' : 'Password'} htmlFor="st-pass" optional={editing} error={e.password?.message} hint={editing ? 'Leave empty to keep the current password. Setting one logs them out everywhere.' : 'At least 10 characters with a letter and a number.'}>
+            <PasswordInput id="st-pass" autoComplete="new-password" invalid={Boolean(e.password)} {...register('password', editing ? { validate: (v) => !v || (v.length >= 10 && v.length <= 72 && /[A-Za-z]/.test(v) && /\d/.test(v)) || 'Use 10–72 characters with a letter and a number' } : PASSWORD_RULES)} />
           </Field>
         </div>
       </form>

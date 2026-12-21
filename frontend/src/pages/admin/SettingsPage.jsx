@@ -1,4 +1,4 @@
-import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { Plus, Trash2 } from 'lucide-react'
 import api from '../../lib/api'
@@ -17,7 +17,8 @@ import { EMAIL_RULES, PHONE_PATTERN } from '../../lib/formErrors'
 import Select from '../../components/ui/Select'
 import StoragePanel from '../../components/admin/StoragePanel'
 import HeroPhotosPanel from '../../components/admin/HeroPhotosPanel'
-import LogoPanel from '../../components/admin/LogoPanel'
+import QrUpload from '../../components/admin/QrUpload'
+import LogoUpload from '../../components/admin/LogoUpload'
 import { CURRENCIES, approxPrices } from '../../lib/currency'
 import { DEFAULT_RETENTION_YEARS, defaultPrivacyPolicy, defaultTerms } from '../../lib/legal'
 
@@ -165,11 +166,18 @@ const METHODS = [
   { value: 'WISE', label: 'Wise' },
   { value: 'OTHER', label: 'Other' },
 ]
+/** Methods customers can pay by scanning a QR code. */
+const QR_METHODS = ['GCASH', 'MAYA', 'BANK_TRANSFER', 'OTHER']
+const QR_HINT = {
+  GCASH: 'Save your receive-money QR code from the GCash app (a screenshot is fine).',
+  MAYA: 'Save your receive-money QR code from the Maya app (a screenshot is fine).',
+  BANK_TRANSFER: "Your bank's QR Ph code, from its app.",
+}
 
 function PaymentInstructionsForm({ value, onSaved }) {
   const toForm = (v) => ({
     intro: v?.intro ?? '',
-    options: (v?.options ?? []).map((o) => ({ method: o.method, label: o.label ?? '', details: o.details ?? '', bankName: o.bankName ?? '', accountName: o.accountName ?? '', accountNumber: o.accountNumber ?? '', paymentLink: o.paymentLink ?? '', prefillAmount: o.prefillAmount !== false })),
+    options: (v?.options ?? []).map((o) => ({ method: o.method, label: o.label ?? '', details: o.details ?? '', bankName: o.bankName ?? '', accountName: o.accountName ?? '', accountNumber: o.accountNumber ?? '', qrUrl: o.qrUrl ?? null, logoUrl: o.logoUrl ?? null, paymentLink: o.paymentLink ?? '', prefillAmount: o.prefillAmount !== false })),
   })
   const { register, control, handleSubmit, setError, reset, formState } = useForm({ defaultValues: toForm(value) })
   const options = useWatch({ control, name: 'options' })
@@ -184,9 +192,9 @@ function PaymentInstructionsForm({ value, onSaved }) {
         intro: v.intro.trim() || null,
         options: v.options.map((o) => {
           const clean = (x) => x.trim() || null
-          const base = { method: o.method, label: o.label.trim() || METHODS.find((m) => m.value === o.method)?.label, details: clean(o.details) }
+          const base = { method: o.method, label: o.label.trim() || METHODS.find((m) => m.value === o.method)?.label, details: clean(o.details), logoUrl: o.logoUrl || null }
           if (o.method === 'WISE') return { ...base, paymentLink: clean(o.paymentLink), prefillAmount: o.prefillAmount }
-          return { ...base, ...(o.method !== 'CASH' && { bankName: clean(o.bankName), accountName: clean(o.accountName), accountNumber: clean(o.accountNumber) }) }
+          return { ...base, ...(o.method !== 'CASH' && { bankName: clean(o.bankName), accountName: clean(o.accountName), accountNumber: clean(o.accountNumber), qrUrl: QR_METHODS.includes(o.method) ? o.qrUrl || null : null }) }
         }),
       },
       setError,
@@ -194,7 +202,7 @@ function PaymentInstructionsForm({ value, onSaved }) {
   const e = formState.errors
   return (
     <Panel title="How travelers pay">
-      <p className="mb-4 text-sm text-slate-600">The website never takes a payment itself. These instructions appear on the confirmation and tracking pages and in emails. With a Wise payment link, customers abroad can pay on Wise's website once their reservation is confirmed. Staff record each payment by hand when it arrives, Wise included.</p>
+      <p className="mb-4 text-sm text-slate-600">The website never takes a payment itself. These instructions, account numbers and QR codes appear on the customer's reservation page and in the confirmation and reminder emails. With a Wise payment link, customers abroad can pay on Wise's website once their reservation is confirmed. Staff record each payment by hand when it arrives, Wise included.</p>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <FormAlert>{e.root?.message}</FormAlert>
         <Field label="Introduction" htmlFor="pi-intro" optional>
@@ -250,6 +258,26 @@ function PaymentInstructionsForm({ value, onSaved }) {
                     </>
                   )}
                   <div className="md:col-span-3">
+                    <Controller
+                      control={control}
+                      name={`options.${i}.logoUrl`}
+                      render={({ field }) => (
+                        <LogoUpload value={field.value} onChange={(url) => field.onChange(url)} label={`${METHODS.find((m) => m.value === method)?.label ?? 'Payment'} logo`} error={e.options?.[i]?.logoUrl?.message} />
+                      )}
+                    />
+                  </div>
+                  {QR_METHODS.includes(method) && (
+                    <div className="md:col-span-3">
+                      <Controller
+                        control={control}
+                        name={`options.${i}.qrUrl`}
+                        render={({ field }) => (
+                          <QrUpload value={field.value} onChange={(url) => field.onChange(url)} label={`${METHODS.find((m) => m.value === method)?.label ?? 'Payment'} QR code`} hint={QR_HINT[method]} error={e.options?.[i]?.qrUrl?.message} />
+                        )}
+                      />
+                    </div>
+                  )}
+                  <div className="md:col-span-3">
                     <Field label="Instructions" htmlFor={id('details')} optional>
                       <input id={id('details')} className={inputCls(false)} {...register(`options.${i}.details`, { maxLength: 500 })} />
                     </Field>
@@ -260,7 +288,7 @@ function PaymentInstructionsForm({ value, onSaved }) {
           })}
         </ul>
         <div className="flex flex-wrap gap-3">
-          <Btn variant="outline" onClick={() => append({ method: 'OTHER', label: '', details: '', bankName: '', accountName: '', accountNumber: '', paymentLink: '', prefillAmount: true })}>
+          <Btn variant="outline" onClick={() => append({ method: 'OTHER', label: '', details: '', bankName: '', accountName: '', accountNumber: '', qrUrl: null, logoUrl: null, paymentLink: '', prefillAmount: true })}>
             <Plus size={16} aria-hidden /> Add a payment option
           </Btn>
           <Btn type="submit" disabled={formState.isSubmitting || !formState.isDirty}>
@@ -444,14 +472,17 @@ export default function SettingsPage() {
   }
   return (
     <>
-      <AdminHeader title="Website settings" subtitle="Text and details shown on the public website." />
-      <div className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]" role="tablist" aria-label="Settings sections">
-        {TABS.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setFilters({ tab: k })} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm transition ${tab === k ? 'bg-sea-50 font-semibold text-brand-800 ring-1 ring-inset ring-sea-200' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <AdminHeader title="Website settings" subtitle="Text and details shown on the public website."
+        toolbar={
+          <div className="no-scrollbar flex gap-1 overflow-x-auto admin-card p-1.5" role="tablist" aria-label="Settings sections">
+            {TABS.map(([k, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setFilters({ tab: k })} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm transition ${tab === k ? 'font-semibold bg-brand-700 text-white' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        }
+      />
       {loading && !data ? (
         <Loading />
       ) : error ? (
@@ -473,7 +504,6 @@ export default function SettingsPage() {
           ) : (
             <SectionForm key={tab} sectionKey={tab} value={data[tab]?.value} onSaved={onSaved} />
           )}
-          {tab === 'company' && <LogoPanel key="logo" value={data.branding?.value} onSaved={onSaved} />}
           {tab === 'company' && <ExchangeRatesForm key="fx" value={data.company?.value} onSaved={onSaved} />}
           {tab === 'homepage' && <HeroPhotosPanel key="hero-photos" value={data.homepage?.value} onSaved={onSaved} />}
         </div>

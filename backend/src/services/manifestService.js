@@ -22,47 +22,76 @@ async function data(scheduleId) {
   return { schedule, bookings };
 }
 
+const STATUS = { PENDING: ['Pending', '#92400e'], CONFIRMED: ['Confirmed', '#065f46'], COMPLETED: ['Completed', '#334155'] };
+const longDate = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** The manifest PDF: letterhead, the day's figures, then one row per reservation with a tick box for roll call. */
 async function print(scheduleId, res) {
   const { schedule, bookings } = await data(scheduleId);
-  const company = (await prisma.websiteSetting.findUnique({ where: { key: 'company' } }))?.value ?? { name: 'Your Travel Agency' };
+  const company = (await prisma.websiteSetting.findUnique({ where: { key: 'company' } }))?.value ?? {};
+  if (!company.name) company.name = 'On-It Palawan Travel and Tours Services';
   const date = ymdOf(schedule.departureDate);
-  const doc = pdf.startPdf(res, `manifest-${date}-${schedule.tourPackage.slug}.pdf`, { landscape: true });
+  const tour = schedule.tourPackage;
+  const doc = pdf.startPdf(res, `manifest-${date}-${tour.slug}.pdf`, { landscape: true });
   const ours = bookings.reduce((n, b) => n + b.numTravelers - (b.transferredTravelers ?? 0), 0);
-  const transferred = bookings.reduce((n, b) => n + (b.transferredTravelers ?? 0), 0);
-  pdf.header(doc, company.name, `Manifest: ${schedule.tourPackage.title}`, `${date}${schedule.departureTime ? ` · departs ${to12h(schedule.departureTime)}` : ''} · ${ours} traveler(s) with us${transferred ? ` · ${transferred} with partner agencies` : ''}`);
-  pdf.table(
-    doc,
-    [
-      { key: 'n', label: '#', width: 0.3 },
-      { key: 'time', label: 'Pick-up', width: 0.7 },
-      { key: 'place', label: 'Meeting place', width: 2.2 },
-      { key: 'name', label: 'Lead traveler', width: 1.6 },
-      { key: 'phone', label: 'Phone', width: 1.1 },
-      { key: 'pax', label: 'Pax', width: 0.4, align: 'right' },
-      { key: 'ref', label: 'Reference', width: 1.3 },
-      { key: 'status', label: 'Status', width: 0.9 },
-      { key: 'balance', label: 'To collect', width: 0.9, align: 'right' },
-      { key: 'notes', label: 'Notes', width: 1.8 },
-    ],
-    bookings.map((b, i) => {
-      const balance = Math.max(0, Number(b.totalAmount) - Number(b.amountPaid));
-      const notes = [b.transferredTo && `${b.transferredTravelers ?? b.numTravelers} with ${b.transferredTo}`, b.specialRequests].filter(Boolean).join(' · ');
-      return {
-        n: i + 1,
-        time: to12h(b.pickupTime ?? schedule.departureTime),
-        place: b.meetingPlace || schedule.tourPackage.meetingPoint || '—',
-        name: b.guests[0]?.fullName ?? b.contactName,
-        phone: b.contactPhone,
-        pax: b.numTravelers,
-        ref: b.referenceNo,
-        status: b.status === 'PENDING' ? 'Pending' : b.status === 'CONFIRMED' ? 'Confirmed' : 'Completed',
-        balance: balance > 0 ? pdf.php(balance) : 'Paid',
-        notes,
-      };
-    })
-  );
-  if (!bookings.length) doc.moveDown().font('Helvetica').fontSize(10).fillColor('#64748b').text('No reservations for this departure.');
-  pdf.footer(doc);
+  const balance = (b) => Math.max(0, Number(b.totalAmount) - Number(b.amountPaid));
+  const toCollect = bookings.reduce((n, b) => n + balance(b), 0);
+  const pending = bookings.filter((b) => b.status === 'PENDING').length;
+
+  pdf.letterhead(doc, company);
+  pdf.titleBlock(doc, {
+    eyebrow: 'Passenger manifest',
+    title: tour.title,
+    subtitle: [longDate(date), schedule.departureTime && `departs ${to12h(schedule.departureTime)}`, tour.meetingPoint && `meeting point: ${tour.meetingPoint}`].filter(Boolean).join('  ·  '),
+  });
+  pdf.stats(doc, [
+    { label: 'Reservations', value: bookings.length },
+    { label: 'Travelers', value: ours },
+    { label: 'Awaiting confirmation', value: pending, color: pending ? '#92400e' : undefined },
+    { label: 'To collect on the day', value: pdf.php(toCollect), color: toCollect ? '#9f1239' : '#065f46' },
+  ]);
+
+  if (!bookings.length) pdf.emptyNote(doc, 'No reservations for this departure.');
+  else
+    pdf.table(
+      doc,
+      [
+        { key: 'n', label: '#', width: 0.3 },
+        { key: 'here', label: 'Here', width: 0.45, type: 'check', align: 'center' },
+        { key: 'time', label: 'Pick-up', width: 0.75 },
+        { key: 'place', label: 'Pick-up location', width: 1.9 },
+        { key: 'name', label: 'Lead traveler', width: 1.6 },
+        { key: 'phone', label: 'Phone', width: 1 },
+        { key: 'pax', label: 'Pax', width: 0.4, align: 'right' },
+        { key: 'type', label: 'Type', width: 0.7 },
+        { key: 'ref', label: 'Reference', width: 1.6 },
+        { key: 'status', label: 'Status', width: 0.85, color: (r) => r.statusColor },
+        { key: 'balance', label: 'To collect', width: 1, align: 'right', color: (r) => (r.owes ? '#9f1239' : '#065f46') },
+        { key: 'notes', label: 'Notes', width: 1.55 },
+      ],
+      bookings.map((b, i) => {
+        const owes = balance(b);
+        const notes = [b.transferredTo && `${b.transferredTravelers ?? b.numTravelers} with ${b.transferredTo}`, b.specialRequests].filter(Boolean).join(' · ');
+        const [status, statusColor] = STATUS[b.status] ?? [b.status, '#334155'];
+        return {
+          n: i + 1,
+          time: to12h(b.pickupTime ?? schedule.departureTime) || '—',
+          place: b.meetingPlace || tour.meetingPoint || '—',
+          name: b.guests[0]?.fullName ?? b.contactName,
+          phone: b.contactPhone,
+          pax: b.numTravelers,
+          type: b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
+          ref: b.referenceNo,
+          status,
+          statusColor,
+          owes,
+          balance: owes > 0 ? pdf.php(owes) : 'Paid',
+          notes,
+        };
+      }),
+      { fontSize: 9, fit: true }
+    );
+  pdf.footer(doc, `${company.name} · Manifest ${date}`);
   doc.end();
 }
 

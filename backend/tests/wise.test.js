@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { request, app, prisma, ADMIN, loginAs, newSchedule, bookingBody, captureEmails, flush, ymdOf, today } = require('./helpers');
 
-const WISE = 'https://wise.com/pay/business/sunrisetours';
+const WISE = 'https://wise.com/pay/business/onitpalawan';
 let admin;
 let original;
 
@@ -82,5 +82,56 @@ describe('Wise payment link', () => {
     const rep = await admin.get('/api/admin/reports/revenue');
     expect(rep.body.data.columns.map((c) => c.key)).toContain('wise');
     expect(Number(rep.body.data.totals.wise)).toBeGreaterThanOrEqual(2500);
+  });
+});
+
+describe('GCash QR code and bank details', () => {
+  const QR = '/api/uploads/site/gcash-qr.png';
+  const LOCAL = [
+    { method: 'GCASH', label: 'GCash', accountName: 'Juan Dela Cruz', accountNumber: '0917 123 4567', qrUrl: QR },
+    { method: 'BANK_TRANSFER', label: 'BPI', bankName: 'BPI', accountName: 'Juan Dela Cruz', accountNumber: '1234-5678-90' },
+  ];
+
+  test('a QR code must be an uploaded image, on a method that can be scanned', async () => {
+    for (const bad of ['javascript:alert(1)', 'http://example.com/qr.png', '/etc/passwd', 'data:image/png;base64,AAAA']) {
+      const res = await admin.put('/api/admin/settings/payment_instructions').send({ options: [{ method: 'GCASH', label: 'GCash', qrUrl: bad }] });
+      expect(res.status).toBe(422);
+      expect(res.body.errors[0].field).toBe('options[0].qrUrl');
+    }
+    expect((await admin.put('/api/admin/settings/payment_instructions').send({ options: [{ method: 'CASH', label: 'Cash', qrUrl: QR }] })).status).toBe(422);
+    const ok = await admin.put('/api/admin/settings/payment_instructions').send({ options: LOCAL });
+    expect(ok.status).toBe(200);
+    expect((await request(app).get('/api/settings/public')).body.data.payment_instructions.options[0]).toMatchObject({ qrUrl: QR, accountNumber: '0917 123 4567' });
+  });
+
+  test('a payment logo must be an uploaded image and is shown to customers', async () => {
+    const LOGO = 'https://res.cloudinary.com/demo/image/upload/v1/site/gcash-logo.png';
+    for (const bad of ['javascript:alert(1)', 'http://example.com/logo.png', 'data:image/png;base64,AAAA']) {
+      const res = await admin.put('/api/admin/settings/payment_instructions').send({ options: [{ method: 'CASH', label: 'Cash', logoUrl: bad }] });
+      expect(res.status).toBe(422);
+      expect(res.body.errors[0].field).toBe('options[0].logoUrl');
+    }
+    const ok = await admin.put('/api/admin/settings/payment_instructions').send({ options: [{ ...LOCAL[0], logoUrl: LOGO }, { method: 'CASH', label: 'Cash', logoUrl: null }] });
+    expect(ok.status).toBe(200);
+    expect((await request(app).get('/api/settings/public')).body.data.payment_instructions.options[0]).toMatchObject({ logoUrl: LOGO });
+  });
+
+  test('the confirmation email lists the GCash and bank details', async () => {
+    await admin.put('/api/admin/settings/payment_instructions').send({ options: LOCAL });
+    const sch = await newSchedule({ price: '1500.00' });
+    const booking = await book(sch, 1, 'anna.gcash@example.com');
+    const mail = captureEmails();
+    try {
+      await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CONFIRMED' });
+      await flush();
+      const html = mail.sent.find((m) => m.to === 'anna.gcash@example.com' && /confirmed/i.test(m.subject)).html;
+      expect(html).toContain('Ways to pay');
+      expect(html).toContain('0917 123 4567');
+      expect(html).toContain('1234-5678-90');
+      expect(html).toContain('₱1,500.00');
+      expect(html).not.toContain('Pay with Wise');
+    } finally {
+      mail.restore();
+    }
   });
 });

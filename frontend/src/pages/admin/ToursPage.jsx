@@ -3,9 +3,10 @@ import { Plus } from 'lucide-react'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
-import { AdminHeader, Badge, BtnLink, Panel, Table } from '../../components/admin/ui'
+import { AdminHeader, Badge, BtnLink, Panel, Table, NoResults } from '../../components/admin/ui'
 import SearchBox from '../../components/admin/SearchBox'
 import FilterSelect from '../../components/admin/FilterSelect'
+import FilterBar from '../../components/admin/FilterBar'
 import Photo from '../../components/ui/Photo'
 import Pagination from '../../components/ui/Pagination'
 import { ErrorState, Loading } from '../../components/ui/States'
@@ -31,18 +32,21 @@ export default function ToursPage() {
         }
       />
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-          <SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Search by title" label="Search tours" />
+        <FilterBar
+          search={<SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Search by title" label="Search tours" />}
+          activeCount={['status', 'destinationId', 'categoryId'].filter((k) => filters[k]).length}
+          onClear={() => setFilters({ status: '', destinationId: '', categoryId: '' })}
+        >
           <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={CATALOGUE_STATUSES} />
           <FilterSelect label="Destination" value={filters.destinationId} onChange={(destinationId) => setFilters({ destinationId })} options={(destinations ?? []).map((d) => ({ value: String(d.id), label: d.name }))} />
           <FilterSelect label="Category" value={filters.categoryId} onChange={(categoryId) => setFilters({ categoryId })} options={(categories ?? []).map((c) => ({ value: String(c.id), label: c.name }))} />
-        </div>
+        </FilterBar>
         {loading ? (
           <Loading />
         ) : error ? (
           <ErrorState error={error} onRetry={reload} className="my-8" />
         ) : (
-          <Table caption="Tour packages" head={['Tour', 'Destination', 'Length', { label: 'Price', className: 'text-right' }, { label: 'Departures', className: 'text-right' }, { label: 'Reservations', className: 'text-right' }, 'Status']} empty={data?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No tours match these filters.</p>}>
+          <Table caption="Tour packages" head={['Tour', 'Destination', 'Length', { label: 'Price', className: 'text-right' }, { label: 'Departures', className: 'text-right' }, { label: 'Reservations', className: 'text-right' }, 'Status']} empty={data?.length === 0 && <NoResults>No tours match these filters.</NoResults>}>
             {data?.map((t) => (
               <tr key={t.id} className="hover:bg-slate-50">
                 <td className="px-4 py-3">

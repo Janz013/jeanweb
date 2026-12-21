@@ -1,30 +1,55 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import { ChevronLeft, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ChevronLeft, SearchX, X } from 'lucide-react'
+import { useAdminTitleSlot } from '../../context/adminHeader'
 
-export function AdminHeader({ title, subtitle, back, actions }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+/**
+ * A page's title and main buttons. Inside the admin the title sits in the top bar (with a back
+ * arrow on detail pages), and `toolbar` (e.g. tabs) shares one row with the buttons, so the
+ * page's content starts higher. Without the layout the title shows in place.
+ */
+export function AdminHeader({ title, subtitle, back, actions, toolbar }) {
+  const slot = useAdminTitleSlot()
+  const heading = (
+    <div className="flex min-w-0 items-center gap-2">
+      {back && (
+        <Link to={back.to} className="-ml-1.5 shrink-0 rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-brand-700" title={back.label}>
+          <ChevronLeft size={20} aria-hidden />
+          <span className="sr-only">{back.label}</span>
+        </Link>
+      )}
       <div className="min-w-0">
-        {back && (
-          <Link to={back.to} className="mb-2 inline-flex items-center gap-1 rounded-md text-xs font-semibold text-slate-500 transition hover:text-sea-700">
-            <ChevronLeft size={15} aria-hidden /> {back.label}
-          </Link>
+        <h1 className="truncate font-sans text-lg font-semibold leading-tight tracking-tight text-slate-900">{title}</h1>
+        {subtitle && (
+          <p className="hidden truncate text-xs text-slate-500 md:block" title={typeof subtitle === 'string' ? subtitle : undefined}>
+            {subtitle}
+          </p>
         )}
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
-        {subtitle && <p className="mt-1 max-w-3xl text-sm text-slate-500">{subtitle}</p>}
       </div>
+    </div>
+  )
+  const bar = (toolbar || actions) && (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 max-w-full">{toolbar}</div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
+  )
+  if (slot) return <>{createPortal(heading, slot)}{bar}</>
+  return (
+    <>
+      <div className="mb-4">{heading}</div>
+      {bar}
+    </>
   )
 }
 
 export function Panel({ title, actions, children, className = '', padded = true }) {
   return (
-    <section className={`overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}>
+    <section className={`admin-card overflow-hidden ${className}`}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
-          {title && <h2 className="font-sans text-sm font-semibold text-slate-800">{title}</h2>}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+          {title && <h2 className="font-sans text-[15px] font-semibold text-slate-900">{title}</h2>}
           {actions}
         </div>
       )}
@@ -51,43 +76,37 @@ export function Badge({ tone = 'slate', children }) {
 }
 
 
-const SOLID = {
-  amber: 'from-amber-400 to-orange-500 shadow-orange-500/30',
-  sea: 'from-sea-400 to-sea-600 shadow-sea-600/30',
-  red: 'from-rose-400 to-rose-600 shadow-rose-600/30',
-  brand: 'from-brand-500 to-brand-700 shadow-brand-700/30',
-  slate: 'from-slate-400 to-slate-600 shadow-slate-600/30',
+/** Stat icon colours: a soft tint behind a coloured icon. */
+const ICON_TONE = {
+  amber: 'bg-amber-50 text-amber-600',
+  sea: 'bg-sea-50 text-sea-700',
+  red: 'bg-rose-50 text-rose-600',
+  brand: 'bg-brand-50 text-brand-600',
+  slate: 'bg-slate-100 text-slate-500',
 }
-const GLOW = { amber: 'bg-amber-400/15', sea: 'bg-sea-400/15', red: 'bg-rose-400/15', brand: 'bg-brand-400/15', slate: 'bg-slate-400/15' }
-const BAR = { amber: 'from-amber-400 to-orange-500', sea: 'from-sea-400 to-sea-600', red: 'from-rose-400 to-rose-600', brand: 'from-brand-500 to-brand-700', slate: 'from-slate-300 to-slate-500' }
 
+/** A key number: label, value and a short note. Links somewhere when `to` is given. */
 export function Stat({ label, value, hint, icon: Icon, tone = 'brand', to }) {
   const body = (
-    <div className={`relative flex h-full items-start gap-4 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition ${to ? 'hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-200/70' : ''}`}>
-      <span className={`pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full ${GLOW[tone]}`} aria-hidden />
-      <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${BAR[tone]}`} aria-hidden />
-      {Icon && (
-        <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-lg ${SOLID[tone]}`}>
-          <Icon size={20} aria-hidden />
-        </span>
-      )}
-      <div className="relative min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-        <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-slate-900">{value}</p>
-        {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+    <div className={`admin-card flex h-full flex-col p-5 transition ${to ? 'group-hover:shadow-md' : ''}`}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-slate-500">{label}</p>
+        {Icon && (
+          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${ICON_TONE[tone] ?? ICON_TONE.slate}`}>
+            <Icon size={16} aria-hidden />
+          </span>
+        )}
       </div>
+      <p className="mt-2 text-[1.75rem] font-semibold leading-none tracking-tight text-slate-900 tabular-nums">{value}</p>
+      {hint && <p className="mt-2 text-xs text-slate-500">{hint}</p>}
     </div>
   )
-  return to ? <Link to={to} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-sea-500">{body}</Link> : body
+  return to ? <Link to={to} className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-sea-500">{body}</Link> : body
 }
 
-/** Small coloured icon for a panel heading. */
-export function PanelIcon({ icon: Icon, tone = 'sea' }) {
-  return (
-    <span className={`mr-2 inline-grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br align-middle text-white shadow-sm ${SOLID[tone]}`}>
-      <Icon size={15} aria-hidden />
-    </span>
-  )
+/** Small icon before a panel heading. */
+export function PanelIcon({ icon: Icon }) {
+  return <Icon size={16} className="mr-2 inline-block align-[-3px] text-slate-400" aria-hidden />
 }
 
 /** Accessible modal: focus moves in, Escape closes, focus returns to the opener. */
@@ -131,11 +150,12 @@ export function Modal({ title, onClose, children, footer, size = 'md' }) {
 
 export function Btn({ variant = 'primary', size = 'md', className = '', type = 'button', ...props }) {
   const v = {
-    primary: 'bg-brand-700 text-white shadow-sm hover:bg-brand-800',
+    primary: 'bg-brand-700 text-white hover:bg-brand-800',
     accent: 'bg-accent-600 text-white shadow-sm hover:bg-accent-700',
     sea: 'bg-sea-600 text-white shadow-sm hover:bg-sea-700',
     outline: 'border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50',
     danger: 'border border-rose-200 bg-white text-rose-700 shadow-sm hover:bg-rose-50',
+    dangerSolid: 'bg-rose-600 text-white shadow-sm hover:bg-rose-700',
     ghost: 'text-brand-700 hover:bg-slate-100',
   }[variant]
   const s = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm' }[size]
@@ -143,11 +163,32 @@ export function Btn({ variant = 'primary', size = 'md', className = '', type = '
 }
 
 export function BtnLink({ to, variant = 'primary', className = '', children }) {
-  const v = { primary: 'bg-brand-700 text-white shadow-sm hover:bg-brand-800', outline: 'border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50' }[variant]
+  const v = { primary: 'bg-brand-700 text-white hover:bg-brand-800', outline: 'border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50' }[variant]
   return (
     <Link to={to} className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${v} ${className}`}>
       {children}
     </Link>
+  )
+}
+
+/**
+ * "Nothing found" under a filtered list, with a way out: when a search or filter is on, a button
+ * clears them (everything in the address except the tab). `keep`: other address values to keep.
+ */
+export function NoResults({ children, keep = ['tab'] }) {
+  const [sp, setSp] = useSearchParams()
+  const filtered = [...sp.entries()].some(([k, v]) => v && !keep.includes(k) && k !== 'page')
+  const clear = () => setSp((prev) => new URLSearchParams([...prev.entries()].filter(([k]) => keep.includes(k))))
+  return (
+    <div className="flex flex-col items-center gap-3 p-8 text-center">
+      <SearchX size={28} className="text-slate-300" aria-hidden />
+      <p className="max-w-md text-sm text-slate-500">{children}</p>
+      {filtered && (
+        <Btn variant="outline" size="sm" onClick={clear}>
+          <X size={14} aria-hidden /> Clear search and filters
+        </Btn>
+      )}
+    </div>
   )
 }
 
@@ -177,19 +218,20 @@ export function Table({ head, children, empty, caption }) {
     })
   })
   return (
-    <div className="overflow-x-auto">
+    // On computers the rows scroll inside the box (headings stay put) instead of the whole page.
+    <div className="overflow-x-auto sm:max-h-[max(22rem,calc(100dvh-15rem))] sm:overflow-y-auto">
       <table ref={ref} onClick={openRow} className="rtable w-full text-left text-sm sm:min-w-[640px]">
         {caption && <caption className="sr-only">{caption}</caption>}
-        <thead className="border-y border-slate-200/80 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500">
+        <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] shadow-[inset_0_-1px_0_#e2e8f0,inset_0_1px_0_#e2e8f0] uppercase tracking-wider text-slate-500">
           <tr>
             {head.map((h, i) => (
-              <th key={i} scope="col" className={`px-4 py-2.5 font-semibold ${h?.className ?? ''}`}>
+              <th key={i} scope="col" className={`px-4 py-3 font-semibold ${h?.className ?? ''}`}>
                 {h?.label ?? h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/80">{children}</tbody>
+        <tbody className="divide-y divide-slate-100 [&>tr]:transition-colors [&>tr:hover]:bg-slate-50">{children}</tbody>
       </table>
       {empty}
     </div>

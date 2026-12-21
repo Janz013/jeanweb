@@ -1,6 +1,6 @@
 /** Data shaped like real API responses (copied from the dev API). */
 export const settings = {
-  company: { name: 'Sunrise Palawan Travel and Tours', shortName: 'Sunrise Palawan', email: 'agency@test.local', phone: null, address: 'Puerto Princesa City, Palawan, Philippines', businessHours: null, tagline: null, currency: 'PHP', currencySymbol: '₱' },
+  company: { name: 'On-It Palawan Travel and Tours Services', shortName: 'On-It Palawan', email: 'agency@test.local', phone: null, address: 'Puerto Princesa City, Palawan, Philippines', businessHours: null, tagline: null, currency: 'PHP', currencySymbol: '₱' },
   social: { facebook: null },
   about: { mission: null, vision: null, history: null, background: null, services: ['Underground River tours'], whyChooseUs: ['Licensed tour guides, boatmen and drivers'] },
   cancellation_policy: { summary: 'All bookings are non-refundable, except in the cases listed below.', refundableCases: ['Physical emergency', 'Bad weather'], notes: 'Refunds are processed manually.' },
@@ -13,6 +13,9 @@ export const tourCard = {
   slug: 'underground-river-tour',
   shortDescription: 'Paddle into the Puerto Princesa Underground River.',
   price: '2500.00',
+  offersJoiners: true,
+  offersPrivate: false,
+  privatePrice: null,
   durationDays: 1,
   durationNights: 0,
   coverImageUrl: null,
@@ -58,7 +61,7 @@ export const staffUser = {
   firstName: 'Ana',
   lastName: 'Reyes',
   fullName: 'Ana Reyes',
-  email: 'ana@agency.test',
+  email: 'ana@onit.test',
   phone: '0917 123 4567',
   avatarUrl: null,
   role: 'STAFF',
@@ -66,7 +69,7 @@ export const staffUser = {
   createdAt: '2026-12-01T02:00:00.000Z',
 }
 
-export const adminUser = { ...staffUser, id: 1, firstName: 'Site', lastName: 'Admin', fullName: 'Site Admin', email: 'admin@agency.test', role: 'ADMIN' }
+export const adminUser = { ...staffUser, id: 1, firstName: 'On-It', lastName: 'Admin', fullName: 'On-It Admin', email: 'admin@onit.test', role: 'ADMIN' }
 
 /** A reservation as GET /bookings/track/:ref returns it. Pass a travel date relative to today. */
 export const trackedBooking = (overrides = {}) => ({

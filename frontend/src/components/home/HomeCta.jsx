@@ -19,7 +19,7 @@ export default function HomeCta() {
         <div className="mb-10 text-center">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-sea-300">Plan your trip</p>
           <h2 className="text-2xl font-bold text-white sm:text-3xl">Ready for the Underground River?</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-brand-100">Pick a date, reserve your seats, and we will take care of the rest.</p>
+          <p className="mx-auto mt-3 max-w-2xl text-brand-100">Pick a date, reserve your tour, and we will take care of the rest.</p>
         </div>
         <ul className="grid gap-3 sm:gap-6 md:grid-cols-3">
           {ACTIONS.map((a) => (

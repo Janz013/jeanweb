@@ -6,7 +6,7 @@
  *
  * Needs `mysqldump` (comes with MySQL and XAMPP). If it is not on PATH, set MYSQLDUMP_PATH in .env,
  * e.g. MYSQLDUMP_PATH=C:\xampp\mysql\bin\mysqldump.exe
- * Restore with: mysql -u USER -p DATABASE < backups/tours-YYYY-MM-DD_HHMM.sql
+ * Restore with: mysql -u USER -p DATABASE < backups/onit-YYYY-MM-DD_HHMM.sql
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const fs = require('fs');
@@ -31,7 +31,7 @@ async function main() {
   const db = parseUrl(process.env.DATABASE_URL);
   const dir = path.resolve(process.argv[2] || path.join(__dirname, '..', 'backups'));
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `tours-${stamp()}.sql`);
+  const file = path.join(dir, `onit-${stamp()}.sql`);
   const bin = process.env.MYSQLDUMP_PATH || 'mysqldump';
   const args = ['-h', db.host, '-P', db.port, '-u', db.user, '--single-transaction', '--routines', '--triggers', '--default-character-set=utf8mb4', db.database];
 
@@ -51,7 +51,7 @@ async function main() {
 
   const size = fs.statSync(file).size;
   if (size < 1000) throw new Error(`Backup looks empty (${size} bytes): ${file}`);
-  const old = fs.readdirSync(dir).filter((f) => /^tours-.*\.sql$/.test(f)).sort().reverse().slice(KEEP);
+  const old = fs.readdirSync(dir).filter((f) => /^onit-.*\.sql$/.test(f)).sort().reverse().slice(KEEP);
   old.forEach((f) => fs.rmSync(path.join(dir, f)));
   console.log(`Backup saved: ${file} (${(size / 1024).toFixed(0)} KB)${old.length ? `; removed ${old.length} older backup(s)` : ''}`);
 }

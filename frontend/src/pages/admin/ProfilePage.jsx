@@ -98,7 +98,7 @@ function PasswordForm() {
           <PasswordInput id="pw-current" autoComplete="current-password" invalid={!!errors.currentPassword} {...register('currentPassword', { required: 'Please enter your current password' })} />
         </Field>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="New password" htmlFor="pw-new" error={errors.newPassword?.message} hint="At least 8 characters, with a letter and a number">
+          <Field label="New password" htmlFor="pw-new" error={errors.newPassword?.message} hint="At least 10 characters, with a letter and a number">
             <PasswordInput
               id="pw-new"
               autoComplete="new-password"

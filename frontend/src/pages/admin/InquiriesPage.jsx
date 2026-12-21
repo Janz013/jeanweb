@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
-import { AdminHeader, Badge, Panel, Table } from '../../components/admin/ui'
+import { AdminHeader, Badge, Panel, Table, NoResults } from '../../components/admin/ui'
 import SearchBox from '../../components/admin/SearchBox'
 import FilterSelect from '../../components/admin/FilterSelect'
+import FilterBar from '../../components/admin/FilterBar'
 import Pagination from '../../components/ui/Pagination'
 import { ErrorState, Loading } from '../../components/ui/States'
 import { INQUIRY_STATUS } from '../../lib/adminStatus'
@@ -39,15 +40,18 @@ export default function InquiriesPage() {
         </div>
       )}
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
-          <SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Name, email, subject or message" label="Search inquiries" />
+        <FilterBar
+          search={<SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Name, email, subject or message" label="Search inquiries" />}
+          activeCount={['status', 'assignedToId', 'archived'].filter((k) => filters[k]).length}
+          onClear={() => setFilters({ status: '', assignedToId: '', archived: '' })}
+        >
           <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={Object.entries(INQUIRY_STATUS).map(([value, s]) => ({ value, label: s.label }))} />
           <FilterSelect label="Assigned to" value={filters.assignedToId} onChange={(assignedToId) => setFilters({ assignedToId })} options={(staff ?? []).map((u) => ({ value: String(u.id), label: u.fullName }))} allLabel="Anyone" />
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input type="checkbox" className="h-4 w-4 accent-sea-600" checked={archived} onChange={(e) => setFilters({ archived: e.target.checked ? 'true' : '' })} />
             Show archived only
           </label>
-        </div>
+        </FilterBar>
         {loading ? (
           <Loading />
         ) : error ? (
@@ -56,7 +60,7 @@ export default function InquiriesPage() {
           <Table
             caption="Inquiries"
             head={['From', 'Subject', 'Received', 'Assigned to', 'Status']}
-            empty={data?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">{archived ? 'No archived inquiries.' : 'No inquiries match these filters.'}</p>}
+            empty={data?.length === 0 && <NoResults>{archived ? 'No archived inquiries.' : 'No inquiries match these filters.'}</NoResults>}
           >
             {data?.map((i) => (
               <tr key={i.id} className={`hover:bg-slate-50 ${i.status === 'NEW' ? 'font-semibold' : ''}`}>

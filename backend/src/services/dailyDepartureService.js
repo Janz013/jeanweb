@@ -1,7 +1,7 @@
 /**
  * Daily tours. A tour with "dailyDepartures" on is offered every day, so staff do not add each date by hand:
  * the system keeps an OPEN departure for every day from tomorrow up to the tour's book-ahead window
- * (rows marked auto = true). Staff only switch single dates off (CLOSED) or back on.
+ * (two years, moving forward every day, so guests can pick any date; rows marked auto = true). Staff only switch single dates off (CLOSED) or back on.
  *
  * A date that already has any departure for the tour (open, closed, cancelled or completed) is never
  * filled again, so a date switched off stays off.

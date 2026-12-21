@@ -52,6 +52,18 @@ export function imageUrl(url, width) {
   return url.replace(marker, `${marker}${t}/`)
 }
 
+/**
+ * A link that downloads an image as a PNG file instead of opening it: Cloudinary is told to send it as an attachment
+ * (the browser ignores `download` on links to another site). Our own /api/uploads files download with `download`.
+ */
+export function downloadImageUrl(url, name = 'image', width = 1000) {
+  if (!url) return url
+  const marker = '/image/upload/'
+  if (!url.includes('res.cloudinary.com') || !url.includes(marker)) return url
+  const file = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'image'
+  return url.replace(marker, `${marker}f_png,w_${width},c_limit,fl_attachment:${file}/`)
+}
+
 /** Split multi-line admin text into non-empty lines (used for travel requirements). */
 export function lines(text) {
   return String(text ?? '')

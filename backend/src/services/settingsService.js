@@ -51,10 +51,25 @@ async function getAll() {
   );
 }
 
-/** A payment link is shown as a button to customers, so only a real Wise link is accepted. */
+/** Methods that can show a QR code to scan (GCash, Maya, QR Ph for banks). */
+const QR_METHODS = ['GCASH', 'MAYA', 'BANK_TRANSFER', 'OTHER'];
+/** An uploaded image: https (Cloudinary) or this site's own /api/uploads/. */
+const isUploadedImage = (u) => typeof u === 'string' && u.length <= 500 && (/^https:\/\/\S+$/.test(u) || /^\/api\/uploads\/\S+$/.test(u));
+
+/**
+ * A payment link is shown as a button to customers, so only a real Wise link is accepted.
+ * A QR code must be an image uploaded here, on a method that can be paid by scanning.
+ */
 function checkPaymentOptions(options) {
   if (!Array.isArray(options)) throw ApiError.unprocessable('Payment options must be a list');
   options.forEach((o, i) => {
+    if (o?.qrUrl != null && o.qrUrl !== '') {
+      if (!QR_METHODS.includes(o.method)) throw ApiError.unprocessable('This payment option cannot have a QR code', [{ field: `options[${i}].qrUrl`, message: 'Only GCash, Maya, bank transfer or other options can have a QR code' }]);
+      if (!isUploadedImage(o.qrUrl)) throw ApiError.unprocessable('Upload the QR code again', [{ field: `options[${i}].qrUrl`, message: 'Upload the QR code again' }]);
+    }
+    if (o?.logoUrl != null && o.logoUrl !== '' && !isUploadedImage(o.logoUrl)) {
+      throw ApiError.unprocessable('Upload the logo again', [{ field: `options[${i}].logoUrl`, message: 'Upload the logo again' }]);
+    }
     if (o?.paymentLink == null || o.paymentLink === '') return;
     if (o.method !== 'WISE') throw ApiError.unprocessable('Only the Wise option can have a payment link', [{ field: `options[${i}].paymentLink`, message: 'Only the Wise option can have a payment link' }]);
     if (!isWiseLink(o.paymentLink)) throw ApiError.unprocessable('Enter your Wise payment link', [{ field: `options[${i}].paymentLink`, message: 'Use the link Wise gives you, starting with https://wise.com/pay/' }]);
@@ -85,15 +100,17 @@ function checkHeroBackgrounds(list) {
   });
 }
 
-/** Logo links: an uploaded image (https, or this site's own /api/uploads/), or null to remove it. */
-function checkBranding(value) {
-  for (const k of ['logoUrl', 'logoSquareUrl']) {
-    const u = value[k];
-    if (u === undefined || u === null) continue;
-    if (typeof u !== 'string' || u.length > 500 || !(/^https:\/\/\S+$/.test(u) || /^\/api\/uploads\/\S+$/.test(u))) {
-      throw ApiError.unprocessable('Invalid logo link', [{ field: k, message: 'Upload the logo again' }]);
+/** Social links are shown as buttons on the website and in emails, so only full https:// links are accepted. */
+const SOCIAL_LINKS = ['facebook', 'instagram', 'tiktok', 'youtube', 'messenger'];
+function checkSocialLinks(value) {
+  for (const k of SOCIAL_LINKS) {
+    const v = value[k];
+    if (v == null || v === '') continue;
+    if (typeof v !== 'string' || v.length > 500 || !/^https:\/\/[^\s/]+\.[^\s]+$/i.test(v.trim())) {
+      throw ApiError.unprocessable('Use a full link starting with https://', [{ field: k, message: 'Use a full link starting with https://' }]);
     }
   }
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, SOCIAL_LINKS.includes(k) && typeof v === 'string' ? v.trim() : v]));
 }
 
 /** Merge-update one key. Unknown fields are rejected so typos don't silently vanish. */
@@ -105,8 +122,8 @@ async function update(key, value, req) {
   if (unknown.length) throw ApiError.unprocessable(`Unknown field(s): ${unknown.join(', ')}`);
   if (key === 'booking' && value.onlinePayments === true) throw ApiError.unprocessable('Online payments are not supported on this website');
   if (key === 'payment_instructions' && value.options !== undefined) checkPaymentOptions(value.options);
+  if (key === 'social') value = checkSocialLinks(value);
   if (key === 'homepage' && value.heroBackgrounds !== undefined) checkHeroBackgrounds(value.heroBackgrounds);
-  if (key === 'branding') checkBranding(value);
   if (key === 'company' && value.exchangeRates !== undefined) {
     checkExchangeRates(value.exchangeRates);
     value = { ...value, exchangeRates: value.exchangeRates.map((r) => ({ code: r.code, rate: Number(r.rate) })) };

@@ -133,6 +133,9 @@ describe('Departure manifest', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('application/pdf');
     expect(res.body.subarray(0, 5).toString()).toBe('%PDF-');
+    const raw = res.body.toString('latin1');
+    expect(raw).toMatch(/\/Subtype \/Image/); // the logo letterhead
+    expect(raw.match(/\/Type \/Page\b(?!s)/g)).toHaveLength(1); // one booking: one page, no blank page
     expect((await request(app).get(`/api/admin/schedules/${sch.id}/manifest`)).status).toBe(401);
     expect((await admin.get('/api/admin/schedules/99999999/manifest')).status).toBe(404);
   });
@@ -153,6 +156,37 @@ describe('Reminder emails', () => {
       await reminders.sendTripReminders();
       await flush();
       expect(mail.sent.filter((m) => m.subject === `Your tour is tomorrow (${booking.referenceNo})`)).toHaveLength(1);
+    } finally {
+      mail.restore();
+    }
+  });
+
+  test('a reminder that fails to send is tried again on the next run', async () => {
+    const sch = await newSchedule({ daysAhead: 1 });
+    const { booking } = await book(sch, 1);
+    await confirm(booking.id);
+    const subject = `Your tour is tomorrow (${booking.referenceNo})`;
+    const mailer = require('../src/config/mailer');
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    // First run: the mail service is down for this email.
+    const spy = jest.spyOn(mailer, 'sendMail').mockImplementation(async (msg) => {
+      if (msg.subject === subject) throw Object.assign(new Error('Google refused the Gmail sign-in (invalid_grant)'), { code: 'GMAIL_INVALID_GRANT' });
+      return { messageId: 'test' };
+    });
+    try {
+      await reminders.sendTripReminders();
+      expect((await prisma.booking.findUnique({ where: { id: booking.id } })).tripReminderSentAt).toBeNull();
+    } finally {
+      spy.mockRestore();
+      errors.mockRestore();
+    }
+    // Next run: it works, and the reminder is sent once and marked as sent.
+    const mail = captureEmails();
+    try {
+      await reminders.sendTripReminders();
+      await reminders.sendTripReminders();
+      expect(mail.sent.filter((m) => m.subject === subject)).toHaveLength(1);
+      expect((await prisma.booking.findUnique({ where: { id: booking.id } })).tripReminderSentAt).not.toBeNull();
     } finally {
       mail.restore();
     }

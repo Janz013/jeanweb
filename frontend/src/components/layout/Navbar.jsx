@@ -6,8 +6,6 @@ import { NAV_LINKS, userLinks } from '../../lib/navigation'
 import { useAuth } from '../../context/auth'
 import UserMenu, { Avatar } from './UserMenu'
 import useTripCart from '../../hooks/useTripCart'
-import { useSettings } from '../../context/settings'
-import { brandLogo, brandMark, brandName, brandShort } from '../../lib/brand'
 
 const linkCls = ({ isActive }) =>
   `rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-600' : 'text-brand-700 hover:text-sea-600'}`
@@ -32,7 +30,6 @@ export default function Navbar({ photoTop = false }) {
   const scrolled = useScrolled()
   const { pathname } = useLocation()
   const { user, logout } = useAuth()
-  const { settings } = useSettings()
   const navigate = useNavigate()
   const tripCount = useTripCart().length
   const onLogout = async () => {
@@ -69,15 +66,9 @@ export default function Navbar({ photoTop = false }) {
         Skip to content
       </a>
       <Container className="flex h-16 items-center justify-between gap-4 lg:h-20">
-        <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2.5" aria-label={`${brandName(settings)} home`}>
-          {brandLogo(settings) ? (
-            <img src={brandLogo(settings)} alt={brandName(settings)} className="h-10 w-auto max-w-[14rem] object-contain lg:h-14" />
-          ) : (
-            <>
-              <img src={brandMark(settings)} alt="" className="h-9 w-9 rounded-lg lg:h-10 lg:w-10" />
-              <span className={`truncate font-display text-base font-bold transition-colors lg:text-lg ${clear ? 'text-white' : 'text-brand-800'}`}>{brandShort(settings)}</span>
-            </>
-          )}
+        <Link to="/" className="flex shrink-0 items-center" aria-label="On-It Palawan home">
+          {/* Transparent-background logos (no white box): white lettering over the photo, navy on the white bar */}
+          <img src={clear ? '/brand/logo-wide-light.png' : '/brand/logo-wide-clear.png'} alt="On-It Palawan Travel and Tours" className="h-10 w-auto lg:h-14" />
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">

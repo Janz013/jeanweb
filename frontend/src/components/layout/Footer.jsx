@@ -5,7 +5,6 @@ import FacebookIcon from '../ui/FacebookIcon'
 import { useSettings } from '../../context/settings'
 import { useAuth } from '../../context/auth'
 import { NAV_LINKS } from '../../lib/navigation'
-import { brandMark, brandName } from '../../lib/brand'
 
 export default function Footer() {
   const { settings } = useSettings()
@@ -13,7 +12,7 @@ export default function Footer() {
   const company = settings?.company ?? {}
   const facebook = settings?.social?.facebook
   const legal = settings?.legal ?? {}
-  const businessName = legal.businessName || brandName(settings)
+  const businessName = legal.businessName || company.name || 'On-It Palawan Travel and Tours Services'
   // Who runs this website (Internet Transactions Act): registered name, registration and accreditation numbers.
   const registration = [legal.registrationNo, legal.dotAccreditationNo && `DOT accreditation ${legal.dotAccreditationNo}`].filter(Boolean).join(' · ')
 
@@ -23,8 +22,8 @@ export default function Footer() {
       {/* Phones: the two link lists sit side by side, so the footer is half as long */}
       <Container className="grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-4">
         <div className="col-span-2 lg:col-span-1">
-          <img src={brandMark(settings)} alt="" className="mb-4 h-16 w-16 rounded-xl bg-white object-contain p-1" />
-          <p className="font-display text-lg font-bold text-white">{brandName(settings)}</p>
+          <img src="/brand/logo.jpg" alt="" className="mb-4 h-16 w-16 rounded-xl bg-white object-contain p-1" />
+          <p className="font-display text-lg font-bold text-white">{company.name || 'On-It Palawan Travel and Tours Services'}</p>
           {company.tagline && <p className="mt-1 text-sm">{company.tagline}</p>}
           <p className="mt-3 text-sm text-brand-200">Reserve online, pay us directly. No payment is taken on this website.</p>
         </div>

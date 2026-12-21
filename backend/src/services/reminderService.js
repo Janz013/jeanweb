@@ -1,6 +1,6 @@
 /**
  * Automatic reminder emails, each sent at most once per reservation:
- * - trip reminder: the day before the tour (pick-up time and meeting place),
+ * - trip reminder: the day before the tour (pick-up time and pick-up location),
  * - payment reminder: up to PAYMENT_REMINDER_DAYS before the tour, while a balance is unpaid.
  * Every send is claimed first with a conditional update, so two servers never send the same email.
  */
@@ -16,13 +16,22 @@ async function claim(id, field) {
   return count === 1;
 }
 
+/** The send failed (e.g. Gmail sign-in expired): release the claim so the next run tries again. */
+async function release(id, field) {
+  await prisma.booking.update({ where: { id }, data: { [field]: null } });
+}
+
 async function sendTripReminders(now = today()) {
   const tomorrow = addDays(now, 1);
   const due = await prisma.booking.findMany({ where: { status: 'CONFIRMED', travelDate: tomorrow, tripReminderSentAt: null }, include: INCLUDE });
   let sent = 0;
   for (const b of due) {
     if (!(await claim(b.id, 'tripReminderSentAt'))) continue;
-    await emailService.tripReminder(b);
+    const result = await emailService.tripReminder(b);
+    if (result?.failed) {
+      await release(b.id, 'tripReminderSentAt');
+      continue;
+    }
     sent += 1;
   }
   return sent;
@@ -44,7 +53,11 @@ async function sendPaymentReminders(now = today()) {
   for (const b of due) {
     if (!(Number(b.totalAmount) - Number(b.amountPaid) > 0)) continue;
     if (!(await claim(b.id, 'paymentReminderSentAt'))) continue;
-    await emailService.paymentReminder(b);
+    const result = await emailService.paymentReminder(b);
+    if (result?.failed) {
+      await release(b.id, 'paymentReminderSentAt');
+      continue;
+    }
     sent += 1;
   }
   return sent;

@@ -22,8 +22,9 @@ describe('Trips: several tours in one checkout', () => {
       const res = await postTrip({ items: [{ scheduleId: a.id, numTravelers: 2 }, { scheduleId: b.id, numTravelers: 3 }], specialRequests: 'Hotel: Canvas Boutique' });
       expect(res.status).toBe(201);
       const { trip, guestAccessToken } = res.body.data;
-      expect(trip.referenceNo).toMatch(/^TRP-\d{6}-[A-Z2-9]{6}$/);
-      expect(trip.bookings).toHaveLength(2);
+      // One reference for the whole cart; each tour is a line of it.
+      expect(trip.referenceNo).toMatch(/^OIP-\d{6}-[A-Z2-9]{6}$/);
+      expect(trip.bookings.map((x) => x.referenceNo)).toEqual([`${trip.referenceNo}-1`, `${trip.referenceNo}-2`]);
       expect(trip.totalAmount).toBe('14000.00'); // 2 × 2500 + 3 × 3000 (prices computed on the server)
       for (const bk of trip.bookings) {
         expect(bk).toMatchObject({ status: 'PENDING', paymentStatus: 'UNPAID', contactEmail: 'lito@example.com', specialRequests: 'Hotel: Canvas Boutique', trip: { referenceNo: trip.referenceNo } });
@@ -40,9 +41,11 @@ describe('Trips: several tours in one checkout', () => {
       await flush();
       const toGuest = mail.sent.filter((m) => m.to === 'lito@example.com');
       expect(toGuest).toHaveLength(1);
-      expect(toGuest[0].subject.startsWith(`Trip received (${trip.referenceNo})`)).toBe(true);
+      expect(toGuest[0].subject.startsWith(`Reservation received (${trip.referenceNo})`)).toBe(true);
       expect(toGuest[0].html).toContain(`/trips/${trip.referenceNo}?t=`);
-      expect(await prisma.notification.count({ where: { message: { contains: trip.referenceNo } } })).toBeGreaterThan(0);
+      // One notice for the reservation (per staff member), none per tour.
+      expect(await prisma.notification.count({ where: { message: { startsWith: `${trip.referenceNo}: 2 tours` } } })).toBeGreaterThan(0);
+      expect(await prisma.notification.count({ where: { message: { contains: `${trip.referenceNo}-1` } } })).toBe(0);
     } finally {
       mail.restore();
     }
@@ -97,13 +100,13 @@ describe('Trips: several tours in one checkout', () => {
       const a = await newSchedule({ daysAhead: 19 });
       const { trip, guestAccessToken } = (await postTrip({ items: [{ scheduleId: a.id, numTravelers: 1 }] })).body.data;
       expect((await getTrip(trip.referenceNo, 'x'.repeat(43))).status).toBe(404);
-      expect((await getTrip('TRP-000000-AAAAAA', guestAccessToken)).status).toBe(404);
+      expect((await getTrip('OIP-000000-AAAAAA', guestAccessToken)).status).toBe(404);
 
       const wrong = await request(app).post('/api/bookings/track/lookup').send({ referenceNo: trip.referenceNo, email: 'nobody@example.com' });
       const right = await request(app).post('/api/bookings/track/lookup').send({ referenceNo: trip.referenceNo, email: 'LITO@example.com' });
       expect(wrong.body.message).toBe(right.body.message); // never reveals a match
       await flush();
-      const linkMail = mail.sent.find((m) => m.subject.startsWith(`Your trip link (${trip.referenceNo})`));
+      const linkMail = mail.sent.find((m) => m.subject.startsWith(`Your reservation link (${trip.referenceNo})`));
       expect(linkMail).toBeTruthy();
       const fresh = linkMail.html.match(/\?t=([A-Za-z0-9_-]+)/)[1];
       expect((await getTrip(trip.referenceNo, fresh)).status).toBe(200);
@@ -120,10 +123,109 @@ describe('Trips: several tours in one checkout', () => {
     const list = await admin.get('/api/admin/bookings').query({ q: trip.referenceNo });
     expect(list.body.data.map((x) => x.referenceNo).sort()).toEqual(trip.bookings.map((x) => x.referenceNo).sort());
     const [first] = trip.bookings;
-    expect((await admin.get(`/api/admin/bookings/${first.id}`)).body.data.trip).toEqual({ referenceNo: trip.referenceNo });
+    expect((await admin.get(`/api/admin/bookings/${first.id}`)).body.data.trip).toEqual({ referenceNo: trip.referenceNo, id: expect.any(Number), tours: 2 });
     const rej = await admin.patch(`/api/admin/bookings/${first.id}/status`).send({ status: 'REJECTED', remarks: 'Boat full' });
     expect(rej.status).toBe(200);
     expect(await seats(a.id)).toBe(0);
     expect(await seats(b.id)).toBe(1); // the other tour is untouched
+  });
+
+  describe('staff handle the whole reservation at once', () => {
+    async function cart(days = [30, 32]) {
+      const a = await newSchedule({ daysAhead: days[0] });
+      const b = await newSchedule({ daysAhead: days[1], price: '3000.00' });
+      const { trip } = (await postTrip({ items: [{ scheduleId: a.id, numTravelers: 2 }, { scheduleId: b.id, numTravelers: 1 }] })).body.data;
+      const id = (await prisma.trip.findUnique({ where: { referenceNo: trip.referenceNo } })).id;
+      return { id, trip, a, b };
+    }
+
+    test('one reservation with its tours and totals', async () => {
+      const { id, trip } = await cart();
+      const res = await admin.get(`/api/admin/trips/${id}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({ referenceNo: trip.referenceNo, status: 'PENDING', paymentStatus: 'UNPAID', totalAmount: '8000.00', amountPaid: '0.00', balance: '8000.00', travelers: 3 });
+      expect(res.body.data.bookings.map((x) => x.referenceNo)).toEqual([`${trip.referenceNo}-1`, `${trip.referenceNo}-2`]);
+      expect((await admin.get('/api/admin/trips/999999')).status).toBe(404);
+      expect((await request(app).get(`/api/admin/trips/${id}`)).status).toBe(401);
+    });
+
+    test('confirm all: every tour confirmed, one email; reject needs a reason', async () => {
+      const { id, trip } = await cart();
+      expect((await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'REJECTED' })).status).toBe(422);
+      const mail = captureEmails();
+      try {
+        const res = await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'CONFIRMED' });
+        expect(res.status).toBe(200);
+        expect(res.body.message).toBe('Reservation confirmed');
+        expect(res.body.data.bookings.map((x) => x.status)).toEqual(['CONFIRMED', 'CONFIRMED']);
+        await flush();
+        const toGuest = mail.sent.filter((m) => m.to === 'lito@example.com');
+        expect(toGuest).toHaveLength(1);
+        expect(toGuest[0].subject).toBe(`Reservation confirmed (${trip.referenceNo})`);
+        expect(toGuest[0].html).toContain(`${trip.referenceNo}-2`);
+      } finally {
+        mail.restore();
+      }
+      // Nothing left to confirm.
+      expect((await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'CONFIRMED' })).status).toBe(409);
+    });
+
+    test('cancel all leaves a tour that was already cancelled alone and says so', async () => {
+      const { id, trip, a, b } = await cart();
+      await admin.patch(`/api/admin/bookings/${trip.bookings[0].id}/status`).send({ status: 'CANCELLED' });
+      const res = await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'CANCELLED', remarks: 'Typhoon' });
+      expect(res.status).toBe(200);
+      expect(res.body.message).toBe('1 tour(s) cancelled; 1 left as they were');
+      expect(await seats(a.id)).toBe(0);
+      expect(await seats(b.id)).toBe(0);
+    });
+
+    test('one payment is split over the tours, earliest first, and never more than the balance', async () => {
+      const { id, trip } = await cart();
+      await admin.patch(`/api/admin/trips/${id}/status`).send({ status: 'CONFIRMED' });
+      const pay = (amount) => admin.post(`/api/admin/trips/${id}/payments`).send({ amount, method: 'GCASH', paymentDate: new Date().toISOString().slice(0, 10), transactionReference: 'GC-1' });
+      const over = await pay('8000.01');
+      expect(over.status).toBe(422);
+      expect(over.body.errors[0].field).toBe('amount');
+
+      const mail = captureEmails();
+      try {
+        const res = await pay('6000.00');
+        expect(res.status).toBe(201);
+        expect(res.body.data).toMatchObject({ amountPaid: '6000.00', balance: '2000.00', paymentStatus: 'PARTIALLY_PAID' });
+        const [first, second] = res.body.data.bookings;
+        expect(first).toMatchObject({ referenceNo: `${trip.referenceNo}-1`, amountPaid: '5000.00', paymentStatus: 'PAID' });
+        expect(second).toMatchObject({ amountPaid: '1000.00', paymentStatus: 'PARTIALLY_PAID' });
+        expect(second.payments[0].notes).toBe(`Part of one ₱6000.00 payment for ${trip.referenceNo}`);
+        await flush();
+        expect(mail.sent.filter((m) => m.to === 'lito@example.com').map((m) => m.subject)).toEqual([`Payment recorded (${trip.referenceNo})`]);
+      } finally {
+        mail.restore();
+      }
+      const rest = await pay('2000.00');
+      expect(rest.body.data).toMatchObject({ balance: '0.00', paymentStatus: 'PAID' });
+      expect((await admin.post(`/api/admin/trips/${id}/payments`).send({ type: 'REFUND', amount: '100.00', method: 'GCASH', paymentDate: new Date().toISOString().slice(0, 10) })).status).toBe(422);
+    });
+
+    test('one slip for the whole reservation', async () => {
+      const { id } = await cart();
+      const res = await admin.get(`/api/admin/trips/${id}/print`).buffer(true).parse((r, cb) => {
+        const chunks = [];
+        r.on('data', (c) => chunks.push(c));
+        r.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toMatch(/application\/pdf/);
+      expect(res.body.subarray(0, 4).toString()).toBe('%PDF');
+    });
+
+    test('the staff list carries the reservation each tour belongs to', async () => {
+      const { id, trip } = await cart();
+      const list = await admin.get('/api/admin/bookings').query({ q: trip.referenceNo });
+      expect(list.body.data.map((x) => x.trip)).toEqual([
+        { id, referenceNo: trip.referenceNo, tours: 2 },
+        { id, referenceNo: trip.referenceNo, tours: 2 },
+      ]);
+    });
   });
 });

@@ -47,7 +47,7 @@ function EraseCustomer({ customer }) {
     <Panel title="Privacy" className="mt-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <p className="max-w-2xl text-sm text-slate-600">
-          If this customer asks you to delete their information, erase their name, email, phone, meeting places, notes and messages here. Amounts and payments stay in your records, without their name.
+          If this customer asks you to delete their information, erase their name, email, phone, pick-up locations, notes and messages here. Amounts and payments stay in your records, without their name.
         </p>
         <Btn variant="danger" onClick={() => setOpen(true)}>
           <ShieldOff size={16} aria-hidden /> Erase personal details

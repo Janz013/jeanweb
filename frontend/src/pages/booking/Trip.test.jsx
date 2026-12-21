@@ -40,13 +40,41 @@ beforeEach(() => {
 })
 
 describe('Adding tours to a trip', () => {
-  it('adds the chosen departure from the tour page', async () => {
+  it('adds the tour from the tour page, asking for the date in a pop-up', async () => {
     const user = userEvent.setup()
     renderAt(`/tours/${SLUG}`, <Route path="/tours/:slug" element={<TourDetailPage />} />)
-    const card = (await screen.findAllByRole('radiogroup', { name: 'Departure dates' }))[0].closest('div.rounded-2xl')
+    const card = (await screen.findAllByRole('group', { name: 'Number of travelers' }))[0].closest('div.rounded-2xl')
+    // Travelers start at 0: the tour can't go in the trip until the guest chooses how many.
     await user.click(within(card).getByRole('button', { name: /Add to my trip/ }))
-    expect(getTrip()).toEqual([expect.objectContaining({ scheduleId: 2, slug: SLUG, numTravelers: 1, price: '2500.00' })])
-    expect(within(card).getByRole('link', { name: /In your trip · View my trip \(1\)/ })).toHaveAttribute('href', '/trip')
+    expect(within(card).getByRole('alert')).toHaveTextContent('Please choose how many travelers first.')
+    expect(getTrip()).toEqual([])
+    await user.click(within(card).getByRole('button', { name: 'One more traveler' }))
+    await user.click(within(card).getByRole('button', { name: 'One more traveler' }))
+    expect(within(card).getByText(/2 × ₱2,500/)).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: /Add to my trip/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Pick a date' })
+    const add = within(dialog).getByRole('button', { name: /Add to my trip/ })
+    expect(add).toBeDisabled()
+    const dates = within(dialog).getAllByRole('radio')
+    expect(dates[0]).toHaveTextContent('Pick-up 7:00 AM')
+    await user.click(dates[1])
+    await user.click(add)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(getTrip()).toEqual([expect.objectContaining({ scheduleId: 3, slug: SLUG, numTravelers: 2, price: '2500.00' })])
+    expect(within(card).getByRole('status')).toHaveTextContent('Added for Dec 17')
+    expect(within(card).getByRole('link', { name: 'View my trip (1)' })).toHaveAttribute('href', '/trip')
+  })
+
+  it('closes the date pop-up with Escape without adding', async () => {
+    const user = userEvent.setup()
+    renderAt(`/tours/${SLUG}`, <Route path="/tours/:slug" element={<TourDetailPage />} />)
+    const card = (await screen.findAllByRole('group', { name: 'Number of travelers' }))[0].closest('div.rounded-2xl')
+    await user.click(within(card).getByRole('button', { name: 'One more traveler' }))
+    await user.click(within(card).getByRole('button', { name: /Add to my trip/ }))
+    await user.click(within(screen.getByRole('dialog')).getAllByRole('radio')[0])
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(getTrip()).toEqual([])
   })
 })
 
@@ -69,12 +97,12 @@ describe('TripPage', () => {
     expect(api.post).not.toHaveBeenCalled()
 
     await fillLead(user)
-    await user.type(screen.getByLabelText(/^Meeting place/, { selector: '#mp-4' }), 'Canvas Boutique Hotel')
+    await user.type(screen.getByLabelText(/^Pick-up location/, { selector: '#mp-4' }), 'Canvas Boutique Hotel')
     await user.click(screen.getByRole('button', { name: 'Send 2 reservations' }))
     await waitFor(() => expect(location()).toBe('/trips/TRP-261218-ABCDEF'))
     const [path, body, config] = api.post.mock.calls[0]
     expect(path).toBe('/bookings/trips')
-    expect(body).toEqual({ items: [{ scheduleId: 3, numTravelers: 2 }, { scheduleId: 4, numTravelers: 1, meetingPlace: 'Canvas Boutique Hotel' }], contact: { name: 'Lito Ramos', email: 'lito@example.com', phone: '+44 7700 900123' }, acceptTerms: true })
+    expect(body).toEqual({ items: [{ scheduleId: 3, numTravelers: 2, tourType: 'JOINERS' }, { scheduleId: 4, numTravelers: 1, tourType: 'JOINERS', meetingPlace: 'Canvas Boutique Hotel' }], contact: { name: 'Lito Ramos', email: 'lito@example.com', phone: '+44 7700 900123' }, acceptTerms: true })
     expect(config.headers['Idempotency-Key']).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
     expect(getToken('TRP-261218-ABCDEF')).toMatch(/^tok_/)
     expect(getToken('OIP-261218-BBBBBB')).toMatch(/^tok_/)
@@ -141,5 +169,29 @@ describe('TripTrackPage', () => {
     mockGet(api, { '/bookings/trips/TRP-261218-ABCDEF': apiError(404, 'Trip not found') })
     renderAt('/trips/TRP-261218-ABCDEF?t=bad_token_123456789012', <Route path="/trips/:referenceNo" element={<TripTrackPage />} />)
     expect(await screen.findByText(/This link is not valid any more/)).toBeInTheDocument()
+  })
+})
+
+describe('Private tours in a trip', () => {
+  const both = { ...tourDetail, offersJoiners: true, offersPrivate: true, privatePrice: '4000.00' }
+
+  it('keeps the private choice and price, and sends it', async () => {
+    mockGet(api, { [`/tours/${SLUG}`]: { data: both } })
+    const user = userEvent.setup()
+    addToTrip(tripItemFrom(both, sched(3), 2, 'PRIVATE'))
+    api.post.mockResolvedValue({ status: 201, data: { success: true, data: { trip: { referenceNo: 'TRP-261218-ABCDEF', totalAmount: '8000.00', bookings: [trackedBooking()] }, guestAccessToken: 'tok_'.padEnd(43, 'z') } } })
+    openTrip()
+    expect(await screen.findByTestId('trip-total')).toHaveTextContent('₱8,000')
+    expect(screen.getByText('Private tour')).toBeInTheDocument()
+    await fillLead(user)
+    await user.click(screen.getByRole('button', { name: /Send 1 reservation/ }))
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1))
+    expect(api.post.mock.calls[0][1].items).toEqual([{ scheduleId: 3, numTravelers: 2, tourType: 'PRIVATE' }])
+  })
+
+  it('flags a private tour that is no longer offered as private', async () => {
+    addToTrip(tripItemFrom(both, sched(3), 2, 'PRIVATE'))
+    openTrip() // the fresh tour (default fixture) offers joiners only
+    expect(await screen.findByRole('alert')).toHaveTextContent('no longer offered as private')
   })
 })

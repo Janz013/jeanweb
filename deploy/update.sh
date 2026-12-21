@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Puts the newest version from GitHub live on the VPS. Run as the "tours" user:
-#   bash /var/www/tours/deploy/update.sh
+# Puts the newest version from GitHub live on the VPS. Run as the "onit" user:
+#   bash /var/www/onit/deploy/update.sh
 # Database changes (migrations) are applied when the website restarts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,9 +12,9 @@ echo "==> Building (installs packages and builds the website; takes a few minute
 npm run build
 
 echo "==> Restarting the website"
-pm2 restart tours --update-env
+pm2 restart onit --update-env
 sleep 5
-pm2 status tours
+pm2 status onit
 
 echo "==> Last log lines (look for 'API listening'):"
-pm2 logs tours --lines 15 --nostream
+pm2 logs onit --lines 15 --nostream

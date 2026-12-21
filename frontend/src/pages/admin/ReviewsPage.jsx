@@ -7,16 +7,18 @@ import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
 import { useToast } from '../../context/toast'
-import { AdminHeader, Badge, Btn, Modal, Panel } from '../../components/admin/ui'
+import { AdminHeader, Badge, Btn, Modal, Panel, NoResults } from '../../components/admin/ui'
 import FilterSelect from '../../components/admin/FilterSelect'
+import FilterBar from '../../components/admin/FilterBar'
 import StarRating from '../../components/ui/StarRating'
 import Pagination from '../../components/ui/Pagination'
 import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
-import { EmptyState, ErrorState, Loading } from '../../components/ui/States'
+import { ErrorState, Loading } from '../../components/ui/States'
 import { STATUS_TONE, titleCase } from '../../lib/adminStatus'
 import { applyServerErrors } from '../../lib/formErrors'
 import Select from '../../components/ui/Select'
+import { useConfirm } from '../../context/confirm'
 
 const STATUSES = [
   { value: 'PENDING', label: 'Waiting for approval' },
@@ -140,6 +142,7 @@ function ReplyForm({ review, onClose, onSaved }) {
 }
 
 export default function ReviewsPage() {
+  const confirm = useConfirm()
   usePageTitle('Reviews')
   const { notify } = useToast()
   const [filters, setFilters] = useUrlFilters(['status', 'source', 'tourPackageId'])
@@ -157,7 +160,7 @@ export default function ReviewsPage() {
     }
   }
   const remove = async (r) => {
-    if (!window.confirm(`Delete the testimonial from ${r.reviewerName}?`)) return
+    if (!(await confirm({ title: `Delete the testimonial from ${r.reviewerName}?`, message: 'It is removed from the website. This cannot be undone.', confirmLabel: 'Delete testimonial' }))) return
     try {
       await api.delete(`/admin/reviews/${r.id}`)
       notify('Testimonial deleted')
@@ -184,17 +187,20 @@ export default function ReviewsPage() {
         }
       />
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
+        <FilterBar
+          activeCount={['status', 'source', 'tourPackageId'].filter((k) => filters[k]).length}
+          onClear={() => setFilters({ status: '', source: '', tourPackageId: '' })}
+        >
           <FilterSelect label="Status" value={filters.status} onChange={(status) => setFilters({ status })} options={STATUSES} />
           <FilterSelect label="From" value={filters.source} onChange={(source) => setFilters({ source })} options={SOURCES} allLabel="Everyone" />
           <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />
-        </div>
+        </FilterBar>
         {loading ? (
           <Loading />
         ) : error ? (
           <ErrorState error={error} onRetry={reload} className="my-8" />
         ) : data?.length === 0 ? (
-          <EmptyState icon={Star} title="No reviews here" className="my-8" />
+          <NoResults>No reviews here yet. Travelers can review a completed tour from their reservation link, and you can add a testimonial with “Add testimonial”.</NoResults>
         ) : (
           <ul className="divide-y divide-slate-100">
             {data.map((r) => (

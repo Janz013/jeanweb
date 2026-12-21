@@ -16,6 +16,7 @@ import PaymentClaim from '../../components/booking/PaymentClaim'
 import { todayYmd } from '../../lib/dates'
 import usePageTitle from '../../hooks/usePageTitle'
 import { formatDate, formatLongDate, formatTime, peso } from '../../lib/format'
+import { tourTypeLabel } from '../../lib/tourType'
 import { applyServerErrors } from '../../lib/formErrors'
 import { BOOKING_STATUS, GUEST_TYPES, PAYMENT_METHOD, cancellationInfo } from '../../lib/bookingStatus'
 import { forgetToken, getToken, saveToken } from '../../lib/trackingToken'
@@ -54,7 +55,7 @@ function Confirmation({ booking }) {
         <CheckCircle2 aria-hidden /> Reservation received!
       </p>
       <p className="mt-2 text-sea-50">
-        Thank you, {booking.contactName.split(' ')[0]}. Your seats are on hold while our team reviews your reservation. We will email you once it is confirmed.
+        Thank you, {booking.contactName.split(' ')[0]}. Your spot is saved while our team reviews your reservation. We will email you once it is confirmed.
       </p>
       <div className="mt-5 rounded-xl bg-white/10 p-4">
         <p className="text-xs uppercase tracking-wide text-sea-100">Your reference number</p>
@@ -297,6 +298,11 @@ export default function TrackReservationPage() {
             <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-wide sm:text-3xl">
               {b.referenceNo} <CopyButton text={b.referenceNo} />
             </h1>
+            {b.trip && (
+              <Link to={`/trips/${encodeURIComponent(b.trip.referenceNo)}`} className="mt-1 inline-block text-sm font-semibold text-sea-700 hover:underline">
+                One tour of reservation {b.trip.referenceNo}: see all tours
+              </Link>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <StatusBadge status={b.status} />
@@ -334,7 +340,7 @@ export default function TrackReservationPage() {
                   </li>
                 )}
                 <li className="flex items-center gap-2">
-                  <Users size={16} className="text-sea-600" aria-hidden /> {b.numTravelers} traveler{b.numTravelers === 1 ? '' : 's'}
+                  <Users size={16} className="text-sea-600" aria-hidden /> {b.numTravelers} traveler{b.numTravelers === 1 ? '' : 's'} · {tourTypeLabel(b.tourType, { long: true })}
                 </li>
               </ul>
               <div className="mt-3">
@@ -345,7 +351,7 @@ export default function TrackReservationPage() {
                   tourMeetingPoint={b.tourPackage?.meetingPoint}
                   onSave={async (meetingPlace) => {
                     const res = await api.patch(`/bookings/track/${encodeURIComponent(b.referenceNo)}/meeting-place`, { meetingPlace }, { headers: { 'X-Booking-Token': token } })
-                    onChanged(res.data.data, 'Meeting place saved. We will let our team know.')
+                    onChanged(res.data.data, 'Pick-up location saved. We will let our team know.')
                   }}
                 />
               </div>

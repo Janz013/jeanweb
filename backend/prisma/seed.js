@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 /**
- * Starting data for a new agency. Change the business details afterwards in Website settings → Business.
+ * Seed data for On-It Palawan Travel and Tours Services.
  * Safe to re-run: everything is upserted or skipped when it already exists.
  *
  *   npm run db:seed
@@ -19,10 +19,10 @@ const DEFAULT_CAPACITY = 20; // placeholder: change per day in the admin later
 // ─────────────────────────── Business data ───────────────────────────
 
 const COMPANY = {
-  name: 'Your Travel Agency',
-  shortName: 'Your Agency',
+  name: 'On-It Palawan Travel and Tours Services',
+  shortName: 'On-It Palawan',
   tagline: null, // to be provided
-  email: null, // to be provided
+  email: 'on.it.palawan.travelanstours@gmail.com',
   phone: null, // to be provided
   businessHours: null, // to be provided
   address: 'Puerto Princesa City, Palawan, Philippines',
@@ -37,9 +37,9 @@ const SOCIAL = {
 };
 
 const BRANDING = {
-  // Uploaded in Website settings → Business → Logo. Until then a neutral mark and the business name are shown.
-  logoUrl: null,
-  logoSquareUrl: null,
+  // Served by the frontend from /public/brand. Can be replaced via Website Settings (Phase 3e).
+  logoUrl: '/brand/logo-wide.jpg',
+  logoSquareUrl: '/brand/logo.jpg',
   colors: { primary: '#0e3d5c', accent: '#fd735c', sea: '#0acabd' },
 };
 
@@ -66,7 +66,7 @@ const BOOKING_SETTINGS = {
 // Account details are filled in by the admin in Website Settings.
 const PAYMENT_INSTRUCTIONS = {
   intro:
-    'No payment is taken on this website. After we confirm your reservation, please pay us directly ' +
+    'No payment is taken on this website. After we confirm your reservation, please pay On-It Palawan directly ' +
     'using any of the options below and keep your receipt or transaction reference.',
   options: [
     { method: 'CASH', label: 'Cash', details: 'Pay at our office or to your tour coordinator.' },
@@ -222,7 +222,7 @@ async function seedUsers(roleIds) {
     roleId: roleIds.ADMIN,
     email: adminEmail,
     password: adminPassword,
-    firstName: 'Site',
+    firstName: 'On-It',
     lastName: 'Admin',
   });
 

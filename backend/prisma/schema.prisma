@@ -1,4 +1,4 @@
-// Travel and tours agency: website with online reservations (no online payments).
+// On-It Palawan Travel and Tours: website with online reservations (no online payments).
 // Prisma schema v2: 20 tables. See docs/ARCHITECTURE.md §5.
 // Provider "mysql": MySQL 8+. Money: Decimal(12,2). Timestamps: UTC.
 // Schedule times: "HH:mm" local (Asia/Manila).
@@ -88,6 +88,12 @@ enum NotificationType {
   PAYMENT
   INQUIRY
   SYSTEM
+}
+
+/// Joiners share the tour with other travelers; private is the group's own vehicle/boat.
+enum TourType {
+  JOINERS
+  PRIVATE
 }
 
 enum GuestType {
@@ -232,9 +238,12 @@ model TourPackage {
   /// Pick-up time ("HH:mm", Asia/Manila) used for the automatic daily departures.
   dailyDepartureTime     String?      @map("daily_departure_time") @db.VarChar(5)
   /// How many days ahead customers can book the daily departures.
-  bookAheadDays          Int          @default(90) @map("book_ahead_days")
+  bookAheadDays          Int          @default(730) @map("book_ahead_days") // rolling window of open daily dates (2 years); not shown in the admin
   /// Planned seats for each automatic departure (planning only: customers are never refused).
   dailyCapacity          Int          @default(20) @map("daily_capacity")
+  offersJoiners          Boolean      @default(true) @map("offers_joiners")
+  offersPrivate          Boolean      @default(false) @map("offers_private")
+  privatePrice           Decimal?     @map("private_price") @db.Decimal(12, 2)
   coverImageUrl          String?      @map("cover_image_url") @db.VarChar(500)
   coverPublicId          String?      @map("cover_public_id") @db.VarChar(255)
   isFeatured             Boolean      @default(false) @map("is_featured")
@@ -358,6 +367,7 @@ model Booking {
   scheduleId            Int           @map("schedule_id")
   travelDate            DateTime      @map("travel_date") @db.Date
   numTravelers          Int           @map("num_travelers")
+  tourType              TourType      @default(JOINERS) @map("tour_type")
   unitPrice             Decimal       @map("unit_price") @db.Decimal(12, 2)
   totalAmount           Decimal       @map("total_amount") @db.Decimal(12, 2)
   /// Cached net of non-voided manual payments (PAYMENT - REFUND). Recomputed in the same transaction.

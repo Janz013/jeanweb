@@ -21,7 +21,8 @@ const tourCalls = () => api.get.mock.calls.filter(([p]) => p === '/tours').map((
 describe('toApiParams', () => {
   it('keeps valid filters and drops junk', () => {
     const sp = new URLSearchParams('q=river&destination=puerto-princesa&sort=bogus&available=yes&minPrice=-5&maxPrice=3000&page=2&extra=1')
-    expect(toApiParams(sp)).toEqual({ limit: 100, q: 'river', destination: 'puerto-princesa', maxPrice: '3000', page: 2 })
+    // No price filters: an old link with one is ignored.
+    expect(toApiParams(sp)).toEqual({ limit: 100, q: 'river', destination: 'puerto-princesa', page: 2 })
   })
 })
 
@@ -55,8 +56,8 @@ describe('ToursPage', () => {
     expect(await screen.findByRole('heading', { name: 'Underground River Tour' })).toBeInTheDocument()
     expect(screen.getByText('1 tour found')).toBeInTheDocument()
     expect(screen.getByText('₱2,500')).toBeInTheDocument()
-    // Only a maximum price: no minimum budget filter.
-    expect(screen.getAllByLabelText('Maximum price per person (₱)')[0]).toBeInTheDocument()
+    // No price filters.
+    expect(screen.queryByLabelText(/Maximum price/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/Minimum price/)).not.toBeInTheDocument()
   })
 
@@ -106,7 +107,7 @@ describe('ToursPage', () => {
   it('shows an empty state and can clear filters', async () => {
     mockGet(api, routes([]))
     const user = userEvent.setup()
-    renderTours('/tours?maxPrice=1')
+    renderTours('/tours?date=2027-01-05')
     expect(await screen.findByText('No tours match your search')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Clear all filters' })[0])
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/tours$/))
@@ -136,6 +137,7 @@ describe('ToursPage: van transfers', () => {
     expect(screen.getByRole('heading', { level: 2, name: /To Puerto Princesa/ })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Puerto Princesa to Sabang Van|View trip/ })[0]).toHaveAttribute('href', '/vans/pps-to-sabang')
     expect(api.get.mock.calls.some(([p]) => p === '/categories')).toBe(false)
+    expect(screen.queryByLabelText(/Maximum price/)).not.toBeInTheDocument()
   })
 
   it('leaves vans out of the tours page request', async () => {

@@ -87,10 +87,6 @@ function Filters({ sp, update, destinations, categories, onClose, words, van }) 
         <span className="mb-1 block text-sm font-medium text-slate-700">Travel date</span>
         <DateInput min={minDate} className={inputCls} value={sp.get('date') ?? ''} onChange={(e) => update({ date: e.target.value })} />
       </label>
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium text-slate-700">Maximum price per person (₱)</span>
-        <input type="number" min="0" step="100" inputMode="numeric" placeholder="Any price" className={inputCls} defaultValue={sp.get('maxPrice') ?? ''} key={`max-${sp.get('maxPrice')}`} onBlur={(e) => update({ maxPrice: e.target.value })} />
-      </label>
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" className="h-4 w-4 rounded accent-sea-600" checked={sp.get('available') === 'true'} onChange={(e) => update({ available: e.target.checked ? 'true' : '' })} />
         {words.upcoming}

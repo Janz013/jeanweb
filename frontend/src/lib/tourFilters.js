@@ -7,7 +7,7 @@ export const SORTS = [
   { value: 'duration_asc', label: 'Shortest first' },
   { value: 'newest', label: 'Newest' },
 ]
-export const FILTER_KEYS = ['q', 'destination', 'category', 'maxPrice', 'date', 'available', 'sort']
+export const FILTER_KEYS = ['q', 'destination', 'category', 'date', 'available', 'sort']
 /** Tours are shown grouped by destination, so one page holds them all (the API's maximum). */
 export const PAGE_SIZE = 100
 
@@ -20,7 +20,6 @@ export function toApiParams(sp) {
   }
   if (p.sort && !SORTS.some((s) => s.value === p.sort)) delete p.sort
   if (p.available !== 'true') delete p.available
-  for (const k of ['maxPrice']) if (p[k] && !(Number(p[k]) >= 0)) delete p[k]
   const page = Number(sp.get('page'))
   if (page > 1) p.page = Math.floor(page)
   return p

@@ -45,6 +45,7 @@ export default function Footer() {
           <p className="mb-3 font-display font-semibold text-white">Bookings</p>
           <ul className="space-y-1 text-sm">
             <li><Link to="/tours" className="inline-block py-1 hover:text-sea-300">Reserve a tour</Link></li>
+            <li><Link to="/vans" className="inline-block py-1 hover:text-sea-300">Book a van transfer</Link></li>
             <li><Link to="/bookings/track" className="inline-block py-1 hover:text-sea-300">Track my reservation</Link></li>
             <li><Link to="/about#policies" className="inline-block py-1 hover:text-sea-300">Cancellation policy</Link></li>
             <li><Link to="/terms" className="inline-block py-1 hover:text-sea-300">Terms of Booking</Link></li>

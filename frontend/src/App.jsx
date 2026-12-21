@@ -63,6 +63,8 @@ export default function App() {
         <Route path="about" element={<AboutPage />} />
         <Route path="tours" element={<ToursPage />} />
         <Route path="tours/:slug" element={<TourDetailPage />} />
+        <Route path="vans" element={<ToursPage key="vans" kind="VAN" />} />
+        <Route path="vans/:slug" element={<TourDetailPage />} />
         <Route path="destinations" element={<DestinationsPage />} />
         <Route path="destinations/:slug" element={<DestinationDetailPage />} />
         <Route path="gallery" element={<GalleryPage />} />
@@ -109,6 +111,9 @@ export default function App() {
         <Route path="tours" element={<AdminToursPage />} />
         <Route path="tours/new" element={<TourEditorPage />} />
         <Route path="tours/:id" element={<TourEditorPage />} />
+        <Route path="vans" element={<AdminToursPage key="vans" kind="VAN" />} />
+        <Route path="vans/new" element={<TourEditorPage key="new-van" kind="VAN" />} />
+        <Route path="vans/:id" element={<TourEditorPage kind="VAN" />} />
         <Route path="destinations" element={<AdminDestinationsPage />} />
         <Route path="destinations/new" element={<DestinationEditorPage />} />
         <Route path="destinations/:id" element={<DestinationEditorPage />} />

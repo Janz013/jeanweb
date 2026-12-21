@@ -189,6 +189,16 @@ describe('Private tours in a trip', () => {
     expect(api.post.mock.calls[0][1].items).toEqual([{ scheduleId: 3, numTravelers: 2, tourType: 'PRIVATE' }])
   })
 
+  it('counts a private van once for the whole group, not per passenger', async () => {
+    const van = { ...both, kind: 'VAN', privatePrice: '8000.00' }
+    mockGet(api, { [`/tours/${SLUG}`]: { data: van } })
+    addToTrip(tripItemFrom(van, sched(3), 5, 'PRIVATE'))
+    openTrip()
+    expect(await screen.findByTestId('trip-total')).toHaveTextContent('₱8,000')
+    expect(screen.getByText('Private van (the whole van)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: van.title })).toHaveAttribute('href', `/vans/${SLUG}`)
+  })
+
   it('flags a private tour that is no longer offered as private', async () => {
     addToTrip(tripItemFrom(both, sched(3), 2, 'PRIVATE'))
     openTrip() // the fresh tour (default fixture) offers joiners only

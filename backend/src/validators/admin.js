@@ -24,7 +24,13 @@ const tourFields = (required) => {
   return [
     req(c.requiredText('title', 'Title', 200)),
     req(body('destinationId').isInt({ min: 1 }).withMessage('Choose a destination').toInt()),
-    req(body('categoryId').isInt({ min: 1 }).withMessage('Choose a category').toInt()),
+    // Tours need a category; van transfers don't (checked in the service, which knows the type).
+    body('categoryId').optional({ values: 'null' }).isInt({ min: 1 }).withMessage('Choose a category').toInt(),
+    body('kind').optional().isIn(['TOUR', 'VAN']).withMessage('Choose tour package or van transfer'),
+    c.optionalText('routeFrom', 150),
+    c.optionalText('travelTime', 100),
+    body('dailyDepartureTimes').optional({ values: 'null' }).isArray({ max: 12 }).withMessage('Up to 12 departure times'),
+    body('dailyDepartureTimes.*').matches(TIME).withMessage('Time must be HH:mm (24-hour)'),
     req(c.money('price', 'Price')),
     c.bool('offersJoiners').optional(),
     c.bool('offersPrivate').optional(),
@@ -76,7 +82,7 @@ module.exports = {
   categoryCreate: [c.requiredText('name', 'Name', 100), c.optionalText('description', 500), status().optional()],
   categoryUpdate: [c.idParam(), c.requiredText('name', 'Name', 100).optional(), c.optionalText('description', 500), status().optional()],
 
-  tourList: [...c.pageQuery, query('q').optional().isString().trim().isLength({ max: 100 }), status('status', ['ACTIVE', 'INACTIVE', 'ARCHIVED'], query).optional(), optInt('destinationId'), optInt('categoryId')],
+  tourList: [...c.pageQuery, query('q').optional().isString().trim().isLength({ max: 100 }), status('status', ['ACTIVE', 'INACTIVE', 'ARCHIVED'], query).optional(), optInt('destinationId'), optInt('categoryId'), query('kind').optional().isIn(['TOUR', 'VAN'])],
   tourCreate: tourFields(true),
   tourUpdate: [c.idParam(), ...tourFields(false)],
 

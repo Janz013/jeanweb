@@ -134,12 +134,19 @@ function pickupLine(b) {
   return t ? `Pick-up from ${t}` : '';
 }
 
+const isVan = (b) => b.tourPackage?.kind === 'VAN';
+/** "Private tour (just your group)", "Shared van (with other passengers)"… */
+function typeLabel(b, { long = true } = {}) {
+  if (isVan(b)) return b.tourType === 'PRIVATE' ? (long ? 'Private van (the whole van for your group)' : 'Private van') : long ? 'Shared van (with other passengers)' : 'Shared van';
+  return b.tourType === 'PRIVATE' ? (long ? 'Private tour (just your group)' : 'Private tour') : long ? 'Joiners (shared with other travelers)' : 'Joiners';
+}
+
 function bookingSummary(b) {
   const pickup = pickupLine(b);
   const rows = [
-    ['Tour', `<strong>${esc(b.tourPackage?.title)}</strong><br><span style="color:#64748b">${b.tourType === 'PRIVATE' ? 'Private tour (just your group)' : 'Joiners (shared with other travelers)'}</span>`],
+    [isVan(b) ? 'Van transfer' : 'Tour', `<strong>${esc(b.tourPackage?.title)}</strong><br><span style="color:#64748b">${typeLabel(b)}</span>`],
     ['Date', `${esc(formatDate(b.travelDate))}${pickup ? `<br><span style="color:#64748b">${esc(pickup)}</span>` : ''}`],
-    ['Travelers', esc(b.numTravelers)],
+    [isVan(b) ? 'Passengers' : 'Travelers', esc(b.numTravelers)],
     ...(b.meetingPlace ? [['Pick-up location', esc(b.meetingPlace)]] : []),
     ['Status', esc(STATUS_LABEL[b.status] ?? b.status)],
   ];
@@ -323,7 +330,7 @@ function tripSummary(t, bookings = t.bookings) {
       const pickup = pickupLine(b);
       return `<tr><td valign="top" style="padding:10px 18px;border-top:1px solid #e2e8f0;font-size:14px;color:#1e293b">
         <strong>${esc(b.tourPackage?.title)}</strong> <span style="color:#64748b;font-size:12px">${esc(b.referenceNo)}</span><br>
-        <span style="color:#64748b">${esc(formatDate(b.travelDate))}${pickup ? ` · ${esc(pickup)}` : ''} · ${esc(b.numTravelers)} traveler(s) · ${b.tourType === 'PRIVATE' ? 'Private tour' : 'Joiners'}</span><br>
+        <span style="color:#64748b">${esc(formatDate(b.travelDate))}${pickup ? ` · ${esc(pickup)}` : ''} · ${esc(b.numTravelers)} ${isVan(b) ? 'passenger(s)' : 'traveler(s)'} · ${typeLabel(b, { long: false })}</span><br>
         <span style="color:#64748b">${esc(STATUS_LABEL[b.status] ?? b.status)}</span>
       </td><td valign="top" align="right" style="padding:10px 18px 10px 0;border-top:1px solid #e2e8f0;font-size:14px;color:#1e293b;white-space:nowrap">${esc(peso(b.totalAmount))}</td></tr>`;
     })

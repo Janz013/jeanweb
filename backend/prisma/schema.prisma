@@ -96,6 +96,12 @@ enum TourType {
   PRIVATE
 }
 
+/// A tour package, or a van transfer (transport from one area to a destination).
+enum PackageKind {
+  TOUR
+  VAN
+}
+
 enum GuestType {
   ADULT
   CHILD
@@ -215,7 +221,8 @@ model TourCategory {
 model TourPackage {
   id                     Int          @id @default(autoincrement())
   destinationId          Int          @map("destination_id")
-  categoryId             Int          @map("category_id")
+  kind                   PackageKind  @default(TOUR)
+  categoryId             Int?         @map("category_id") // vans have no tour category
   title                  String       @db.VarChar(200)
   slug                   String       @unique @db.VarChar(220)
   shortDescription       String?      @map("short_description") @db.VarChar(500)
@@ -243,7 +250,12 @@ model TourPackage {
   dailyCapacity          Int          @default(20) @map("daily_capacity")
   offersJoiners          Boolean      @default(true) @map("offers_joiners")
   offersPrivate          Boolean      @default(false) @map("offers_private")
-  privatePrice           Decimal?     @map("private_price") @db.Decimal(12, 2)
+  privatePrice           Decimal?     @map("private_price") @db.Decimal(12, 2) // per person; for a van, the whole van
+  /// Vans: where the trip starts (it ends at the destination), and how long it takes, e.g. "About 5 hours".
+  routeFrom              String?      @map("route_from") @db.VarChar(150)
+  travelTime             String?      @map("travel_time") @db.VarChar(100)
+  /// Vans that leave several times a day: ["07:00", "10:00"]. Otherwise dailyDepartureTime is used.
+  dailyDepartureTimes    Json?        @map("daily_departure_times")
   coverImageUrl          String?      @map("cover_image_url") @db.VarChar(500)
   coverPublicId          String?      @map("cover_public_id") @db.VarChar(255)
   isFeatured             Boolean      @default(false) @map("is_featured")
@@ -252,7 +264,7 @@ model TourPackage {
   updatedAt              DateTime     @updatedAt @map("updated_at")
 
   destination Destination     @relation(fields: [destinationId], references: [id], onDelete: Restrict)
-  category    TourCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category    TourCategory?   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images      TourImage[]
   inclusions  TourInclusion[]
   exclusions  TourExclusion[]
@@ -267,6 +279,7 @@ model TourPackage {
   @@index([price])
   @@index([durationDays])
   @@index([isFeatured])
+  @@index([kind])
   @@map("tour_packages")
 }
 
@@ -369,6 +382,8 @@ model Booking {
   travelDate            DateTime      @map("travel_date") @db.Date
   numTravelers          Int           @map("num_travelers")
   tourType              TourType      @default(JOINERS) @map("tour_type")
+  /// Private van: unitPrice is the price of the whole van and totalAmount = unitPrice (not × travelers).
+  perVehicle            Boolean       @default(false) @map("per_vehicle")
   unitPrice             Decimal       @map("unit_price") @db.Decimal(12, 2)
   totalAmount           Decimal       @map("total_amount") @db.Decimal(12, 2)
   /// Cached net of non-voided manual payments (PAYMENT - REFUND). Recomputed in the same transaction.

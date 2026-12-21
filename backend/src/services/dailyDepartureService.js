@@ -11,17 +11,22 @@ const ApiError = require('../utils/ApiError');
 const { today, addDays, ymdOf, dateOnly } = require('../utils/dates');
 const activity = require('./activityLogService');
 
-const DAILY_SELECT = { id: true, title: true, status: true, durationDays: true, dailyDepartures: true, dailyDepartureTime: true, bookAheadDays: true, dailyCapacity: true };
+const DAILY_SELECT = { id: true, title: true, status: true, durationDays: true, dailyDepartures: true, dailyDepartureTime: true, dailyDepartureTimes: true, bookAheadDays: true, dailyCapacity: true };
 
-const autoRow = (t, date, status = 'OPEN') => ({
+/** The times a daily tour leaves: several for a van that runs more than once a day, otherwise its one pick-up time. */
+const timesOf = (t) => (Array.isArray(t.dailyDepartureTimes) && t.dailyDepartureTimes.length ? t.dailyDepartureTimes : [t.dailyDepartureTime || null]);
+
+const autoRow = (t, date, status = 'OPEN', time = timesOf(t)[0]) => ({
   tourPackageId: t.id,
   departureDate: date,
   returnDate: addDays(date, Math.max(0, t.durationDays - 1)),
-  departureTime: t.dailyDepartureTime || null,
+  departureTime: time,
   maxCapacity: t.dailyCapacity,
   status,
   auto: true,
 });
+/** One departure per daily time on that date. */
+const autoRows = (t, date, status = 'OPEN') => timesOf(t).map((time) => autoRow(t, date, status, time));
 
 /**
  * Runs `fn(tx)` while holding a MySQL named lock, so fills from start-up, the timer and admin saves
@@ -54,10 +59,22 @@ async function fill(tourPackageIds = null) {
     let created = 0;
     for (const t of tours) {
       const end = addDays(today(), t.bookAheadDays);
-      const existing = await tx.tourSchedule.findMany({ where: { tourPackageId: t.id, departureDate: { gte: start, lte: end } }, select: { departureDate: true } });
-      const taken = new Set(existing.map((e) => ymdOf(e.departureDate)));
+      const existing = await tx.tourSchedule.findMany({ where: { tourPackageId: t.id, departureDate: { gte: start, lte: end } }, select: { departureDate: true, departureTime: true, status: true } });
+      const times = timesOf(t);
       const rows = [];
-      for (let d = start; d <= end; d = addDays(d, 1)) if (!taken.has(ymdOf(d))) rows.push(autoRow(t, d));
+      if (times.length === 1) {
+        // One departure a day: a date that has any departure is left alone.
+        const taken = new Set(existing.map((e) => ymdOf(e.departureDate)));
+        for (let d = start; d <= end; d = addDays(d, 1)) if (!taken.has(ymdOf(d))) rows.push(autoRow(t, d));
+      } else {
+        // Several a day: each missing time is added, except on a date that was switched off.
+        const taken = new Set(existing.map((e) => `${ymdOf(e.departureDate)}|${e.departureTime ?? ''}`));
+        const off = new Set(existing.filter((e) => e.status === 'CLOSED').map((e) => ymdOf(e.departureDate)));
+        for (let d = start; d <= end; d = addDays(d, 1)) {
+          if (off.has(ymdOf(d))) continue;
+          for (const time of times) if (!taken.has(`${ymdOf(d)}|${time ?? ''}`)) rows.push(autoRow(t, d, 'OPEN', time));
+        }
+      }
       if (rows.length) await tx.tourSchedule.createMany({ data: rows });
       created += rows.length;
     }
@@ -78,7 +95,26 @@ async function afterTourSaved(tourId) {
     await prisma.tourSchedule.deleteMany({ where: { ...unbooked, status: 'OPEN' } });
     return;
   }
-  await prisma.tourSchedule.updateMany({ where: unbooked, data: { departureTime: t.dailyDepartureTime || null, maxCapacity: t.dailyCapacity } });
+  const times = timesOf(t);
+  if (times.length === 1) {
+    // Back to one departure a day (e.g. a van that left several times): keep one unbooked departure per
+    // date, the one at the time if there is one, then move them all to the time.
+    const rows = await prisma.tourSchedule.findMany({ where: { ...unbooked, status: 'OPEN' }, select: { id: true, departureDate: true, departureTime: true }, orderBy: { departureTime: 'asc' } });
+    const byDate = new Map();
+    for (const r of rows) byDate.set(ymdOf(r.departureDate), [...(byDate.get(ymdOf(r.departureDate)) ?? []), r]);
+    const extra = [];
+    for (const list of byDate.values()) {
+      if (list.length < 2) continue;
+      const keep = list.find((r) => r.departureTime === times[0]) ?? list[0];
+      extra.push(...list.filter((r) => r !== keep).map((r) => r.id));
+    }
+    if (extra.length) await prisma.tourSchedule.deleteMany({ where: { id: { in: extra } } });
+    await prisma.tourSchedule.updateMany({ where: unbooked, data: { departureTime: times[0], maxCapacity: t.dailyCapacity } });
+  } else {
+    // Times taken off the list: their open, unbooked departures go; the new times are added by the fill.
+    await prisma.tourSchedule.deleteMany({ where: { ...unbooked, status: 'OPEN', OR: [{ departureTime: null }, { departureTime: { notIn: times } }] } });
+    await prisma.tourSchedule.updateMany({ where: unbooked, data: { maxCapacity: t.dailyCapacity } });
+  }
   await fill([t.id]);
 }
 
@@ -139,7 +175,7 @@ async function setAvailability({ tourPackageId = null, dates, available }, req) 
             await tx.tourSchedule.updateMany({ where: { id: { in: closed } }, data: { status: 'OPEN' } });
             changed += closed.length;
           } else if (!live.length) {
-            create.push(autoRow(t, d.date, 'OPEN'));
+            create.push(...autoRows(t, d.date, 'OPEN'));
           }
         } else {
           const open = live.filter((r) => r.status === 'OPEN');
@@ -148,7 +184,7 @@ async function setAvailability({ tourPackageId = null, dates, available }, req) 
             changed += open.length;
             withReservations += open.filter((r) => r.reservedSlots > 0).length;
           } else if (!live.length) {
-            create.push(autoRow(t, d.date, 'CLOSED'));
+            create.push(...autoRows(t, d.date, 'CLOSED'));
           }
         }
       }

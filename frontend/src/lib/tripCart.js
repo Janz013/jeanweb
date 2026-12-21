@@ -68,6 +68,7 @@ export function tripItemFrom(tour, schedule, numTravelers, tourType = 'JOINERS')
     scheduleId: schedule.id,
     slug: tour.slug,
     tourId: tour.id,
+    kind: tour.kind ?? 'TOUR', // a private van is one price for the whole van
     title: tour.title,
     coverImageUrl: tour.coverImageUrl ?? null,
     departureDate: schedule.departureDate,

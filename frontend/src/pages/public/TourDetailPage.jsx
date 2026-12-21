@@ -17,7 +17,7 @@ import { approxPrices } from '../../lib/currency'
 import DepartureCalendar from '../../components/booking/DepartureCalendar'
 import TourTypePicker from '../../components/booking/TourTypePicker'
 import PolicyText from '../../components/booking/PolicyText'
-import { offeredTypes, priceFor, resolveType } from '../../lib/tourType'
+import { isVan, offeredTypes, priceFor, priceUnit, resolveType, totalFor } from '../../lib/tourType'
 
 function Section({ title, children, id }) {
   return (
@@ -59,6 +59,8 @@ function Gallery({ tour }) {
 
 const TYPE_FIRST = { field: 'type', message: 'Please choose joiners or private first.' }
 const COUNT_FIRST = { field: 'count', message: 'Please choose how many travelers first.' }
+const VAN_TYPE_FIRST = { field: 'type', message: 'Please choose a shared or private van first.' }
+const VAN_COUNT_FIRST = { field: 'count', message: 'Please choose how many passengers first.' }
 
 /** Pop-up asking which date to add to the trip (each tour in the trip is one departure). Escape or the backdrop closes it. */
 function TripDateDialog({ tour, schedules, trip, onAdd, onClose }) {
@@ -149,7 +151,10 @@ export function BookingCard({ tour }) {
   const offered = offeredTypes(tour)
   // What's still missing before reserving or adding to the trip: { field: 'type' | 'count', message }.
   // Sent back from the booking form (opened without choosing): say so straight away.
-  const [ask, setAsk] = useState(() => (navState?.chooseFirst ? (offered.length > 1 ? TYPE_FIRST : COUNT_FIRST) : null))
+  const van = isVan(tour)
+  const typeFirst = van ? VAN_TYPE_FIRST : TYPE_FIRST
+  const countFirst = van ? VAN_COUNT_FIRST : COUNT_FIRST
+  const [ask, setAsk] = useState(() => (navState?.chooseFirst ? (offered.length > 1 ? typeFirst : countFirst) : null))
   const tourType = offered.length > 1 ? (offered.includes(wantedType) ? wantedType : null) : resolveType(tour, null)
   const setType = (t) => {
     setWantedType(t)
@@ -165,13 +170,16 @@ export function BookingCard({ tour }) {
     if (ask?.field === 'count') setAsk(null)
     setAdded(null)
   }
-  const price = tourType ? priceFor(tour, null, tourType) : Math.min(...offered.map((t) => Number(priceFor(tour, null, t))))
+  // Before a choice: the lowest price on offer ("from").
+  const shownType = tourType ?? [...offered].sort((a, b) => Number(priceFor(tour, null, a)) - Number(priceFor(tour, null, b)))[0] ?? 'JOINERS'
+  const price = priceFor(tour, null, shownType)
+  const wholeVan = priceUnit(tour, shownType) === 'van'
   const trip = useTripCart()
   const tripFull = trip.length >= MAX_TRIP_TOURS
   /** Both buttons need joiners/private (when there's a choice) and the number of travelers. */
   const ready = () => {
-    if (!tourType) setAsk(TYPE_FIRST)
-    else if (!count) setAsk(COUNT_FIRST)
+    if (!tourType) setAsk(typeFirst)
+    else if (!count) setAsk(countFirst)
     return Boolean(tourType && count)
   }
   const addDate = (schedule) => {
@@ -195,7 +203,10 @@ export function BookingCard({ tour }) {
           <TourTypePicker tour={tour} schedule={null} value={tourType} onChange={setType} compact />
         </div>
       )}
-      <p className="text-sm text-slate-600">{tourType ? 'Price per person' : 'Price per person, from'}</p>
+      <p className="text-sm text-slate-600">
+        {wholeVan ? 'Price for the whole van' : 'Price per person'}
+        {!tourType && ', from'}
+      </p>
       <p className="font-display text-2xl font-bold text-brand-700">{peso(price)}</p>
       {approxPrices(price, settings?.company?.exchangeRates).length > 0 && (
         <p className="mt-0.5 text-xs text-slate-500">
@@ -213,31 +224,43 @@ export function BookingCard({ tour }) {
       {offered.length > 1 && (
         <fieldset className="mt-4">
           <legend className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-brand-700">
-            Joiners or private? <span className="font-normal text-slate-500">Choose one</span>
+            {van ? 'Shared or private van?' : 'Joiners or private?'} <span className="font-normal text-slate-500">Choose one</span>
             <button
               type="button"
               onClick={() => setShowTypeInfo((v) => !v)}
               aria-expanded={showTypeInfo}
               aria-controls="tour-type-info"
-              aria-label="What do joiners and private mean?"
-              title="What do joiners and private mean?"
+              aria-label={van ? 'What do shared and private van mean?' : 'What do joiners and private mean?'}
+              title={van ? 'What do shared and private van mean?' : 'What do joiners and private mean?'}
               className="-m-1 rounded-full p-1 text-sea-600 transition hover:bg-sea-50 hover:text-sea-800"
             >
               <Info size={16} aria-hidden />
             </button>
           </legend>
-          {showTypeInfo && (
-            <div id="tour-type-info" className="mb-2 space-y-1.5 rounded-lg bg-sea-50 p-3 text-xs leading-relaxed text-slate-700">
-              <p>
-                <strong className="text-brand-700">Joiners (shared tour):</strong> you join other travelers on the same date and share the van or boat
-                with them. The lower price per person.
-              </p>
-              <p>
-                <strong className="text-brand-700">Private tour:</strong> only your group, with your own vehicle or boat. A higher price per
-                person, with more privacy.
-              </p>
-            </div>
-          )}
+          {showTypeInfo &&
+            (van ? (
+              <div id="tour-type-info" className="mb-2 space-y-1.5 rounded-lg bg-sea-50 p-3 text-xs leading-relaxed text-slate-700">
+                <p>
+                  <strong className="text-brand-700">Shared van:</strong> you get seats in a van with other passengers going the same way. You pay
+                  per person.
+                </p>
+                <p>
+                  <strong className="text-brand-700">Private van:</strong> the whole van is just for your group. One price for the van, whatever
+                  the number of passengers.
+                </p>
+              </div>
+            ) : (
+              <div id="tour-type-info" className="mb-2 space-y-1.5 rounded-lg bg-sea-50 p-3 text-xs leading-relaxed text-slate-700">
+                <p>
+                  <strong className="text-brand-700">Joiners (shared tour):</strong> you join other travelers on the same date and share the van or boat
+                  with them. The lower price per person.
+                </p>
+                <p>
+                  <strong className="text-brand-700">Private tour:</strong> only your group, with your own vehicle or boat. A higher price per
+                  person, with more privacy.
+                </p>
+              </div>
+            ))}
           <TourTypePicker tour={tour} schedule={null} value={tourType} onChange={setType} compact invalid={ask?.field === 'type'} />
           {askFor('type')}
         </fieldset>
@@ -245,9 +268,9 @@ export function BookingCard({ tour }) {
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-sm font-semibold text-brand-700">
-          <Users size={16} aria-hidden /> Travelers
+          <Users size={16} aria-hidden /> {van ? 'Passengers' : 'Travelers'}
         </p>
-        <div className="flex items-center gap-2" role="group" aria-label="Number of travelers">
+        <div className="flex items-center gap-2" role="group" aria-label={van ? 'Number of passengers' : 'Number of travelers'}>
           <button type="button" onClick={() => setCount(count - 1)} disabled={count === 0} aria-label="One traveler fewer" className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-brand-700 hover:bg-slate-50 disabled:opacity-40">
             <Minus size={16} aria-hidden />
           </button>
@@ -261,7 +284,15 @@ export function BookingCard({ tour }) {
       </div>
       {count > 0 && tourType && (
         <p className="mt-1 text-right text-sm text-slate-600">
-          {count} × {peso(price)} = <strong className="text-brand-700">{peso(Number(price) * count)}</strong>
+          {wholeVan ? (
+            <>
+              {count} {count === 1 ? 'passenger' : 'passengers'} · whole van <strong className="text-brand-700">{peso(totalFor(tour, null, tourType, count))}</strong>
+            </>
+          ) : (
+            <>
+              {count} × {peso(price)} = <strong className="text-brand-700">{peso(totalFor(tour, null, tourType, count))}</strong>
+            </>
+          )}
         </p>
       )}
       {askFor('count')}
@@ -337,27 +368,40 @@ export default function TourDetailPage() {
   return (
     <div className="pb-16">
       <Container className="pt-6">
-        <Link to="/tours" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-sea-600">
-          <ChevronLeft size={16} aria-hidden /> All tours
+        <Link to={isVan(tour) ? '/vans' : '/tours'} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-sea-600">
+          <ChevronLeft size={16} aria-hidden /> {isVan(tour) ? 'All van transfers' : 'All tours'}
         </Link>
       </Container>
 
       <Container className="mt-4">
         <div className="mb-5">
-          {tour.category && <p className="text-sm font-semibold uppercase tracking-wide text-sea-600">{tour.category.name}</p>}
+          {isVan(tour) ? (
+            <p className="text-sm font-semibold uppercase tracking-wide text-sea-600">Van transfer</p>
+          ) : (
+            tour.category && <p className="text-sm font-semibold uppercase tracking-wide text-sea-600">{tour.category.name}</p>
+          )}
           <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl lg:text-[2rem]">{tour.title}</h1>
           <ul className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
             {tour.destination && (
               <li className="flex items-center gap-1">
                 <MapPin size={16} className="text-sea-600" aria-hidden />
+                {isVan(tour) && tour.routeFrom && <span>{tour.routeFrom} →</span>}
                 <Link to={`/destinations/${tour.destination.slug}`} className="hover:underline">
                   {tour.destination.name}
                 </Link>
               </li>
             )}
-            <li className="flex items-center gap-1">
-              <Clock size={16} className="text-sea-600" aria-hidden /> {duration(tour.durationDays, tour.durationNights)}
-            </li>
+            {isVan(tour) ? (
+              tour.travelTime && (
+                <li className="flex items-center gap-1">
+                  <Clock size={16} className="text-sea-600" aria-hidden /> {tour.travelTime}
+                </li>
+              )
+            ) : (
+              <li className="flex items-center gap-1">
+                <Clock size={16} className="text-sea-600" aria-hidden /> {duration(tour.durationDays, tour.durationNights)}
+              </li>
+            )}
             {tour.rating?.count > 0 && (
               <li>
                 <StarRating value={tour.rating.average} count={tour.rating.count} />

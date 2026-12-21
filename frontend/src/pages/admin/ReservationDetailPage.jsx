@@ -186,7 +186,7 @@ export default function ReservationDetailPage() {
                 {b.schedule?.departureTime && ` · departs ${formatTime(b.schedule.departureTime)}`}
               </li>
               <li className="flex items-center gap-2">
-                <Users size={16} className="text-sea-600" aria-hidden /> {b.numTravelers} traveler(s) × {peso(b.unitPrice)} · <strong className="font-semibold">{tourTypeLabel(b.tourType, { long: true })}</strong>
+                <Users size={16} className="text-sea-600" aria-hidden /> {b.perVehicle ? `${b.numTravelers} passenger(s) · whole van ${peso(b.unitPrice)}` : `${b.numTravelers} traveler(s) × ${peso(b.unitPrice)}`} · <strong className="font-semibold">{tourTypeLabel(b.tourType, { long: true, van: b.tourPackage?.kind === 'VAN' })}</strong>
               </li>
               {b.tourPackage?.meetingPoint && (
                 <li className="flex items-center gap-2 sm:col-span-2">

@@ -38,25 +38,25 @@ function PesoInput({ id, error, ...rest }) {
 }
 
 /** Joiners (shared tour) and/or private (the group's own vehicle or boat), each with its price per person. */
-function TourTypeFields({ register, control, errors: e }) {
+function TourTypeFields({ register, control, errors: e, van }) {
   const [joiners, priv] = useWatch({ control, name: ['offersJoiners', 'offersPrivate'] })
   const box = 'flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm'
   return (
     <div className="space-y-3 sm:col-span-2 lg:col-span-3">
-      <p className="text-sm font-medium text-slate-700">Tour types guests can choose</p>
+      <p className="text-sm font-medium text-slate-700">{van ? 'Van options guests can choose' : 'Tour types guests can choose'}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={box}>
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-sea-600" {...register('offersJoiners', { validate: (val, all) => val || all.offersPrivate || 'Offer at least joiners or private' })} />
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-sea-600" {...register('offersJoiners', { validate: (val, all) => val || all.offersPrivate || (van ? 'Offer a shared van, a private van or both' : 'Offer at least joiners or private') })} />
           <span>
-            <span className="block font-semibold text-brand-700">Joiners</span>
-            <span className="text-slate-500">Guests share the tour with other travelers.</span>
+            <span className="block font-semibold text-brand-700">{van ? 'Shared van' : 'Joiners'}</span>
+            <span className="text-slate-500">{van ? 'Passengers share the van with others and pay per seat.' : 'Guests share the tour with other travelers.'}</span>
           </span>
         </label>
         <label className={box}>
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-sea-600" {...register('offersPrivate')} />
           <span>
-            <span className="block font-semibold text-brand-700">Private</span>
-            <span className="text-slate-500">Just the guest's group, with its own vehicle or boat. Never blocks joiners on the same date.</span>
+            <span className="block font-semibold text-brand-700">{van ? 'Private van' : 'Private'}</span>
+            <span className="text-slate-500">{van ? 'The whole van for one group, at one price for the van.' : "Just the guest's group, with its own vehicle or boat. Never blocks joiners on the same date."}</span>
           </span>
         </label>
       </div>
@@ -67,12 +67,12 @@ function TourTypeFields({ register, control, errors: e }) {
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         {joiners && (
-          <Field label={priv ? 'Joiners price per person (₱)' : 'Price per person (₱)'} htmlFor="t-price" error={e.price?.message} hint={priv ? 'A departure date can have its own joiners price.' : undefined}>
+          <Field label={van ? 'Shared van price per person (₱)' : priv ? 'Joiners price per person (₱)' : 'Price per person (₱)'} htmlFor="t-price" error={e.price?.message} hint={priv ? `A departure date can have its own ${van ? 'shared van' : 'joiners'} price.` : undefined}>
             <PesoInput id="t-price" error={e.price} {...register('price', { validate: (val, all) => !all.offersJoiners || priceError(val, 'price') })} />
           </Field>
         )}
         {priv && (
-          <Field label="Private price per person (₱)" htmlFor="t-pprice" error={e.privatePrice?.message} hint="The same on every date.">
+          <Field label={van ? 'Private van price, whole van (₱)' : 'Private price per person (₱)'} htmlFor="t-pprice" error={e.privatePrice?.message} hint={van ? 'One price for the van, whatever the group size (up to its seats). The same on every date.' : 'The same on every date.'}>
             <PesoInput id="t-pprice" error={e.privatePrice} {...register('privatePrice', { validate: (val, all) => !all.offersPrivate || priceError(val, 'private price') })} />
           </Field>
         )}
@@ -89,6 +89,9 @@ const toForm = (t) => ({
   offersJoiners: t?.offersJoiners ?? true,
   offersPrivate: t?.offersPrivate ?? false,
   privatePrice: t?.privatePrice ?? '',
+  routeFrom: t?.routeFrom ?? '',
+  travelTime: t?.travelTime ?? '',
+  departureTimes: (t?.dailyDepartureTimes?.length ? t.dailyDepartureTimes : t?.dailyDepartureTime ? [t.dailyDepartureTime] : []).map((time) => ({ time })),
   durationDays: t?.durationDays ?? 1,
   durationNights: t?.durationNights ?? 0,
   minTravelers: t?.minTravelers ?? 1,
@@ -109,7 +112,7 @@ const toForm = (t) => ({
   dailyDepartureTime: t?.dailyDepartureTime ?? '',
 })
 
-const FIELDS = ['title', 'destinationId', 'categoryId', 'price', 'offersJoiners', 'privatePrice', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime']
+const FIELDS = ['routeFrom', 'travelTime', 'dailyDepartureTimes', 'title', 'destinationId', 'categoryId', 'price', 'offersJoiners', 'privatePrice', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime']
 const PRICE_RE = /^\d{1,10}(\.\d{1,2})?$/
 // The "from" price guests see: joiners if offered, otherwise the private price.
 const shownPrice = (v) => (v.offersJoiners === false ? v.privatePrice : v.price)
@@ -132,7 +135,7 @@ function itineraryBody(items, byTime) {
 }
 
 /** How the tour will look as a card on the website, updated while typing. */
-function TourPreview({ v, destinations, cover, stagedCover, variant }) {
+function TourPreview({ v, destinations, cover, stagedCover, variant, van }) {
   const dest = destinations.find((d) => String(d.id) === String(v.destinationId))
   const days = Number(v.durationDays) || 1
   return (
@@ -148,17 +151,17 @@ function TourPreview({ v, destinations, cover, stagedCover, variant }) {
           </div>
           <div className="p-4">
             <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-sea-700">
-              <MapPin size={12} aria-hidden /> {dest?.name ?? 'Destination'}
+              <MapPin size={12} aria-hidden /> {van ? `${v.routeFrom?.trim() || 'From'} → ${dest?.name ?? 'To'}` : dest?.name ?? 'Destination'}
             </p>
-            <p className={`mt-1 line-clamp-2 font-display text-lg font-bold ${v.title?.trim() ? 'text-brand-700' : 'text-slate-300'}`}>{v.title?.trim() || 'Tour title'}</p>
+            <p className={`mt-1 line-clamp-2 font-display text-lg font-bold ${v.title?.trim() ? 'text-brand-700' : 'text-slate-300'}`}>{v.title?.trim() || (van ? 'Van transfer title' : 'Tour title')}</p>
             {v.shortDescription?.trim() && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{v.shortDescription}</p>}
             <p className="mt-2 flex items-center gap-1 text-xs text-slate-500">
-              <Clock size={12} aria-hidden /> {duration(days, Number(v.durationNights) || 0)}
+              <Clock size={12} aria-hidden /> {van ? v.travelTime?.trim() || 'Travel time' : duration(days, Number(v.durationNights) || 0)}
             </p>
             <div className="mt-3 border-t border-slate-100 pt-3">
               <span className="block text-xs text-slate-500">From</span>
               <span className="font-display text-xl font-bold text-brand-700">{PRICE_RE.test(String(shownPrice(v) ?? '')) ? peso(shownPrice(v)) : '₱ —'}</span>
-              <span className="text-xs text-slate-500"> / person</span>
+              <span className="text-xs text-slate-500"> / {van && v.offersJoiners === false ? 'van' : 'person'}</span>
             </div>
           </div>
         </div>
@@ -168,13 +171,46 @@ function TourPreview({ v, destinations, cover, stagedCover, variant }) {
 }
 
 /** Settings for the automatic daily departures; shown only when the tour runs every day. */
-function DailyFields({ control, register, e }) {
+function DailyFields({ control, register, e, van }) {
   const on = useWatch({ control, name: 'dailyDepartures' })
+  const times = useFieldArray({ control, name: 'departureTimes' })
   if (!on)
     return (
       <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">
         Only the dates you add are bookable. Add them under <Link to="/admin/schedules" className="font-semibold text-sea-700 hover:underline">Schedules → Departure list</Link>.
       </p>
+    )
+  if (van)
+    return (
+      <div className="space-y-3">
+        <p className="text-sm font-medium text-slate-700">Departure times <span className="font-normal text-slate-500">(one trip leaves at each time, every day)</span></p>
+        <ul className="flex flex-wrap items-end gap-3">
+          {times.fields.map((f, i) => (
+            <li key={f.id} className="flex items-center gap-1">
+              <input
+                type="time"
+                aria-label={`Departure time ${i + 1}`}
+                className={`${inputCls(e.departureTimes?.[i]?.time)} w-36`}
+                {...register(`departureTimes.${i}.time`, { required: 'Enter the time or remove it' })}
+              />
+              <Btn variant="ghost" size="sm" className="hover:!bg-rose-50 hover:!text-rose-700" onClick={() => times.remove(i)} aria-label={`Remove departure time ${i + 1}`}>
+                <Trash2 size={14} aria-hidden />
+              </Btn>
+            </li>
+          ))}
+          <li>
+            <Btn variant="outline" size="sm" onClick={() => times.append({ time: '' })} disabled={times.fields.length >= 12}>
+              <Plus size={14} aria-hidden /> Add a time
+            </Btn>
+          </li>
+        </ul>
+        {e.departureTimes?.some?.((x) => x?.time) && (
+          <p className="text-sm text-rose-700" role="alert">
+            Enter each time, or remove the empty ones.
+          </p>
+        )}
+        <p className="text-sm text-slate-500">Guests pick a date and one of these times. Every day stays open until you switch it off under Schedules.</p>
+      </div>
     )
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -187,28 +223,28 @@ function DailyFields({ control, register, e }) {
 }
 
 /** Preview + checklist. They watch the form on their own, so typing does not re-render the whole page. */
-function TourSide({ control, destinations, current, staged }) {
+function TourSide({ control, destinations, current, staged, van }) {
   const v = useWatch({ control })
   const editing = Boolean(current)
   const checklist = [
     { label: 'Title', done: Boolean(v.title?.trim()), href: '#basics' },
-    { label: 'Destination and category', done: Boolean(v.destinationId && v.categoryId), href: '#basics' },
+    van ? { label: 'Route (from and to)', done: Boolean(v.destinationId && v.routeFrom?.trim()), href: '#basics' } : { label: 'Destination and category', done: Boolean(v.destinationId && v.categoryId), href: '#basics' },
     { label: 'Cover photo', done: editing ? Boolean(current.coverImageUrl) : Boolean(staged.cover), href: '#photos' },
-    { label: 'Price per person', done: PRICE_RE.test(String(shownPrice(v) ?? '')) && (!v.offersPrivate || !v.offersJoiners || PRICE_RE.test(String(v.privatePrice ?? ''))), href: '#pricing' },
+    { label: van ? 'Price' : 'Price per person', done: PRICE_RE.test(String(shownPrice(v) ?? '')) && (!v.offersPrivate || !v.offersJoiners || PRICE_RE.test(String(v.privatePrice ?? ''))), href: '#pricing' },
     { label: 'Short description', done: Boolean(v.shortDescription?.trim()), href: '#basics', optional: true },
     { label: "What's included", done: Boolean(v.inclusions?.trim()), href: '#included', optional: true },
-    { label: 'Itinerary', done: (v.itinerary?.length ?? 0) > 0, href: '#itinerary', optional: true },
+    ...(van ? [] : [{ label: 'Itinerary', done: (v.itinerary?.length ?? 0) > 0, href: '#itinerary', optional: true }]),
     { label: 'Set to Active', done: v.status === 'ACTIVE', href: '#visibility' },
   ]
   return (
     <>
-      <TourPreview v={v} destinations={destinations} cover={current?.coverImageUrl} stagedCover={staged.cover} variant={current?.id ?? 0} />
+      <TourPreview v={v} destinations={destinations} cover={current?.coverImageUrl} stagedCover={staged.cover} variant={current?.id ?? 0} van={van} />
       <EditorChecklist items={checklist} />
     </>
   )
 }
 
-function TourForm({ tour, destinations, categories }) {
+function TourForm({ tour, destinations, categories, van = false }) {
   const confirm = useConfirm()
   const editing = Boolean(tour)
   const navigate = useNavigate()
@@ -222,19 +258,21 @@ function TourForm({ tour, destinations, categories }) {
   const e = formState.errors
   // A day tour's itinerary is the plan for that one day, hour by hour; longer tours go day by day.
   const byTime = (Number(useWatch({ control, name: 'durationDays' })) || 1) <= 1
+  const base = van ? '/admin/vans' : '/admin/tours'
+  const noun = van ? 'Van transfer' : 'Tour'
 
   const onSubmit = async (v) => {
     const body = {
       title: v.title.trim(),
       destinationId: Number(v.destinationId),
-      categoryId: Number(v.categoryId),
+      categoryId: van ? null : Number(v.categoryId),
       // A private-only tour's base price is its private price (the server sets it).
       price: v.offersJoiners ? String(v.price).trim() : String(v.privatePrice).trim(),
       offersJoiners: v.offersJoiners,
       offersPrivate: v.offersPrivate,
       privatePrice: v.offersPrivate ? String(v.privatePrice).trim() : null,
-      durationDays: Number(v.durationDays),
-      durationNights: Number(v.durationNights),
+      durationDays: van ? 1 : Number(v.durationDays),
+      durationNights: van ? 0 : Number(v.durationNights),
       minTravelers: Number(v.minTravelers),
       maxTravelersPerBooking: Number(v.maxTravelersPerBooking),
       cancellationCutoffDays: Number(v.cancellationCutoffDays),
@@ -246,11 +284,19 @@ function TourForm({ tour, destinations, categories }) {
       faqs: v.faqs.map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })).filter((f) => f.question && f.answer),
       inclusions: lines(v.inclusions),
       exclusions: lines(v.exclusions),
-      itinerary: itineraryBody(v.itinerary, Number(v.durationDays) <= 1),
+      ...(!van && { itinerary: itineraryBody(v.itinerary, Number(v.durationDays) <= 1) }),
       isFeatured: v.isFeatured,
       status: v.status,
       dailyDepartures: v.dailyDepartures,
-      dailyDepartureTime: v.dailyDepartureTime || null,
+      ...(van
+        ? {
+            kind: 'VAN',
+            routeFrom: v.routeFrom.trim() || null,
+            travelTime: v.travelTime.trim() || null,
+            dailyDepartureTimes: v.departureTimes.map((t) => t.time).filter(Boolean),
+            dailyDepartureTime: v.departureTimes.map((t) => t.time).filter(Boolean).sort()[0] ?? null,
+          }
+        : { dailyDepartureTime: v.dailyDepartureTime || null }),
     }
     let saved
     try {
@@ -261,25 +307,25 @@ function TourForm({ tour, destinations, categories }) {
     }
     // Saving closes the form and goes back to the list.
     if (editing) {
-      notify('Tour saved')
-      return navigate('/admin/tours')
+      notify(`${noun} saved`)
+      return navigate(base)
     }
     const photos = stagedCount(staged)
     const failed = photos ? await uploadStagedPhotos('tour', saved.id, staged) : 0
     if (failed) {
-      notify(`Tour created, but ${failed} photo(s) did not upload. Try adding them again here.`, 'error')
-      return navigate(`/admin/tours/${saved.id}`, { replace: true })
+      notify(`${noun} created, but ${failed} photo(s) did not upload. Try adding them again here.`, 'error')
+      return navigate(`${base}/${saved.id}`, { replace: true })
     }
-    notify(photos ? `Tour created with ${photos} photo(s). Add departure dates under Schedules.` : 'Tour created. Add departure dates under Schedules.')
-    navigate('/admin/tours', { replace: true })
+    notify(photos ? `${noun} created with ${photos} photo(s).` : `${noun} created.`)
+    navigate(base, { replace: true })
   }
 
   const onDelete = async () => {
     if (!(await confirm({ title: `Delete "${tour.title}"?`, message: 'Its departures without reservations are deleted too. This cannot be undone.', confirmLabel: 'Delete tour' }))) return
     try {
       await api.delete(`/admin/tours/${tour.id}`)
-      notify('Tour deleted')
-      navigate('/admin/tours', { replace: true })
+      notify(`${noun} deleted`)
+      navigate(base, { replace: true })
     } catch (err) {
       notify(err.message, 'error')
     }
@@ -292,15 +338,15 @@ function TourForm({ tour, destinations, categories }) {
     <>
       <EditorHero
         icon={Package}
-        eyebrow={editing ? 'Edit tour package' : 'Catalogue · New'}
-        back={{ to: '/admin/tours', label: 'All tours' }}
-        title={editing ? current.title : 'New tour package'}
+        eyebrow={editing ? (van ? 'Edit van transfer' : 'Edit tour package') : 'Catalogue · New'}
+        back={{ to: base, label: van ? 'All van transfers' : 'All tours' }}
+        title={editing ? current.title : van ? 'New van transfer' : 'New tour package'}
         subtitle={editing ? `${current.scheduleCount} departure(s) · ${current.bookingCount} reservation(s)` : 'Fill in the details and photos. It stays hidden until you set it to Active.'}
         actions={
           editing && (
             <>
               {current.status === 'ACTIVE' && (
-                <a href={`/tours/${current.slug}`} target="_blank" rel="noreferrer" className={darkBtn}>
+                <a href={`/${van ? 'vans' : 'tours'}/${current.slug}`} target="_blank" rel="noreferrer" className={darkBtn}>
                   View on website <ExternalLink size={14} aria-hidden />
                 </a>
               )}
@@ -316,14 +362,19 @@ function TourForm({ tour, destinations, categories }) {
         <div className="min-w-0 space-y-6">
           <FormAlert>{e.root?.message}</FormAlert>
 
-          <Section id="basics" icon={FileText} title="Basics" description="The name and where it goes. Shown everywhere the tour appears.">
+          <Section id="basics" icon={FileText} title="Basics" description={van ? 'The name and the route. Shown everywhere the van transfer appears.' : 'The name and where it goes. Shown everywhere the tour appears.'}>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
                 <Field label="Title" htmlFor="t-title" error={e.title?.message}>
-                  <input id="t-title" placeholder="e.g. Underground River Day Tour" className={inputCls(e.title)} {...register('title', { required: 'Enter a title', maxLength: { value: 200, message: 'Use 200 characters or fewer' } })} />
+                  <input id="t-title" placeholder={van ? 'e.g. Puerto Princesa to El Nido van' : 'e.g. Underground River Day Tour'} className={inputCls(e.title)} {...register('title', { required: 'Enter a title', maxLength: { value: 200, message: 'Use 200 characters or fewer' } })} />
                 </Field>
               </div>
-              <Field label="Destination" htmlFor="t-dest" error={e.destinationId?.message}>
+              {van && (
+                <Field label="Leaving from" htmlFor="t-from" error={e.routeFrom?.message} hint="The town or area where the van picks guests up, e.g. Puerto Princesa.">
+                  <input id="t-from" placeholder="e.g. Puerto Princesa" className={inputCls(e.routeFrom)} {...register('routeFrom', { required: van && 'Enter where the van leaves from', maxLength: { value: 150, message: 'Use 150 characters or fewer' } })} />
+                </Field>
+              )}
+              <Field label={van ? 'Going to' : 'Destination'} htmlFor="t-dest" error={e.destinationId?.message}>
                 <Select id="t-dest" className={inputCls(e.destinationId)} {...register('destinationId', { required: 'Choose a destination' })}>
                   <option value="">Choose…</option>
                   {destinations.map((d) => (
@@ -333,24 +384,26 @@ function TourForm({ tour, destinations, categories }) {
                   ))}
                 </Select>
               </Field>
-              <Field label="Category" htmlFor="t-cat" error={e.categoryId?.message}>
-                <Select id="t-cat" className={inputCls(e.categoryId)} {...register('categoryId', { required: 'Choose a category' })}>
-                  <option value="">Choose…</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+              {!van && (
+                <Field label="Category" htmlFor="t-cat" error={e.categoryId?.message}>
+                  <Select id="t-cat" className={inputCls(e.categoryId)} {...register('categoryId', { required: 'Choose a category' })}>
+                    <option value="">Choose…</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
               <div className="md:col-span-2">
                 <Field label="Short description" htmlFor="t-short" optional error={e.shortDescription?.message} hint={<>One or two sentences shown on tour cards. <CharCount control={control} name="shortDescription" max={500} /></>}>
-                  <textarea id="t-short" rows={2} placeholder="e.g. Paddle into the Puerto Princesa Underground River, a UNESCO World Heritage Site." className={inputCls(e.shortDescription)} {...register('shortDescription', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
+                  <textarea id="t-short" rows={2} placeholder={van ? 'e.g. Air-conditioned van from the airport straight to your hotel.' : 'e.g. Paddle into the Puerto Princesa Underground River, a UNESCO World Heritage Site.'} className={inputCls(e.shortDescription)} {...register('shortDescription', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
                 </Field>
               </div>
               <div className="md:col-span-2">
                 <Field label="Full description" htmlFor="t-desc" optional error={e.description?.message}>
-                  <textarea id="t-desc" rows={6} placeholder="Describe the day: what guests will see and do." className={inputCls(e.description)} {...register('description', { maxLength: { value: 20000, message: 'Too long' } })} />
+                  <textarea id="t-desc" rows={6} placeholder={van ? 'Describe the trip: the van, stops on the way, luggage.' : 'Describe the day: what guests will see and do.'} className={inputCls(e.description)} {...register('description', { maxLength: { value: 20000, message: 'Too long' } })} />
                 </Field>
               </div>
             </div>
@@ -369,33 +422,47 @@ function TourForm({ tour, destinations, categories }) {
             <ImageManager type="tour" staged={staged} onStagedChange={setStaged} />
           )}
 
-          <Section id="pricing" icon={Wallet} tone="accent" title="Price, length and group size" description="What guests pay, how long it takes and how many can book at once.">
+          <Section
+            id="pricing"
+            icon={Wallet}
+            tone="accent"
+            title={van ? 'Price, travel time and passengers' : 'Price, length and group size'}
+            description={van ? 'What guests pay, how long the trip takes and how many fit in the van.' : 'What guests pay, how long it takes and how many can book at once.'}
+          >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <TourTypeFields register={register} control={control} errors={e} />
-              <Field label="Days" htmlFor="t-days" error={e.durationDays?.message}>
-                <input id="t-days" type="number" className={inputCls(e.durationDays)} {...register('durationDays', num('the number of days', 1, 60))} />
-              </Field>
-              <Field label="Nights" htmlFor="t-nights" error={e.durationNights?.message}>
-                <input id="t-nights" type="number" className={inputCls(e.durationNights)} {...register('durationNights', num('the number of nights', 0, 60))} />
-              </Field>
-              <Field label="Minimum travelers per reservation" htmlFor="t-min" error={e.minTravelers?.message}>
+              <TourTypeFields register={register} control={control} errors={e} van={van} />
+              {van ? (
+                <Field label="Travel time" htmlFor="t-ttime" optional error={e.travelTime?.message} hint='Shown to guests, e.g. "About 5–6 hours".'>
+                  <input id="t-ttime" placeholder="e.g. About 5–6 hours" className={inputCls(e.travelTime)} {...register('travelTime', { maxLength: { value: 100, message: 'Use 100 characters or fewer' } })} />
+                </Field>
+              ) : (
+                <>
+                  <Field label="Days" htmlFor="t-days" error={e.durationDays?.message}>
+                    <input id="t-days" type="number" className={inputCls(e.durationDays)} {...register('durationDays', num('the number of days', 1, 60))} />
+                  </Field>
+                  <Field label="Nights" htmlFor="t-nights" error={e.durationNights?.message}>
+                    <input id="t-nights" type="number" className={inputCls(e.durationNights)} {...register('durationNights', num('the number of nights', 0, 60))} />
+                  </Field>
+                </>
+              )}
+              <Field label={van ? 'Minimum passengers per reservation' : 'Minimum travelers per reservation'} htmlFor="t-min" error={e.minTravelers?.message}>
                 <input id="t-min" type="number" className={inputCls(e.minTravelers)} {...register('minTravelers', { ...num('a number', 1, 50), validate: (val, all) => Number(val) <= Number(all.maxTravelersPerBooking) || 'Cannot be more than the maximum' })} />
               </Field>
-              <Field label="Maximum travelers per reservation" htmlFor="t-max" error={e.maxTravelersPerBooking?.message}>
+              <Field label={van ? 'Seats per van (most passengers per reservation)' : 'Maximum travelers per reservation'} htmlFor="t-max" error={e.maxTravelersPerBooking?.message} hint={van ? 'Not shown to guests; the passenger count stops here.' : undefined}>
                 <input id="t-max" type="number" className={inputCls(e.maxTravelersPerBooking)} {...register('maxTravelersPerBooking', num('a number', 1, 50))} />
               </Field>
               <Field label="Online cancellation cutoff (days)" htmlFor="t-cut" error={e.cancellationCutoffDays?.message} hint="Confirmed reservations can be cancelled online until this many days before departure.">
                 <input id="t-cut" type="number" className={inputCls(e.cancellationCutoffDays)} {...register('cancellationCutoffDays', num('a number', 0, 90))} />
               </Field>
               <div className="sm:col-span-2 lg:col-span-3">
-                <Field label="Meeting point / pick-up" htmlFor="t-meet" optional error={e.meetingPoint?.message}>
+                <Field label={van ? 'Pick-up point' : 'Meeting point / pick-up'} htmlFor="t-meet" optional error={e.meetingPoint?.message}>
                   <input id="t-meet" placeholder="e.g. Hotel pick-up within Puerto Princesa city" className={inputCls(e.meetingPoint)} {...register('meetingPoint', { maxLength: { value: 255, message: 'Use 255 characters or fewer' } })} />
                 </Field>
               </div>
             </div>
           </Section>
 
-          <Section id="departures" icon={CalendarDays} tone="sea" title="Departure days" description="Which days guests can book this tour.">
+          <Section id="departures" icon={CalendarDays} tone="sea" title={van ? 'Departure days and times' : 'Departure days'} description={van ? 'Which days and at what times the van leaves.' : 'Which days guests can book this tour.'}>
             <div className="space-y-4">
               <FeatureToggle
                 register={register}
@@ -405,7 +472,7 @@ function TourForm({ tour, destinations, categories }) {
                 iconCls="text-accent-600"
                 text="Every day is open for booking automatically. To close a day (weather, holiday), use Schedules → Calendar."
               />
-              <DailyFields control={control} register={register} e={e} />
+              <DailyFields control={control} register={register} e={e} van={van} />
             </div>
           </Section>
 
@@ -426,6 +493,7 @@ function TourForm({ tour, destinations, categories }) {
             </div>
           </Section>
 
+          {!van && (
           <Section
             id="itinerary"
             icon={Route}
@@ -510,6 +578,7 @@ function TourForm({ tour, destinations, categories }) {
               </>
             )}
           </Section>
+          )}
 
           <Section
             id="faqs"
@@ -590,31 +659,33 @@ function TourForm({ tour, destinations, categories }) {
                 Cancel
               </Link>
               <Btn type="submit" disabled={formState.isSubmitting || (editing && !formState.isDirty)}>
-                {formState.isSubmitting ? (editing ? 'Saving…' : 'Creating…') : editing ? 'Save changes' : 'Create tour'}
+                {formState.isSubmitting ? (editing ? 'Saving…' : 'Creating…') : editing ? 'Save changes' : van ? 'Create van transfer' : 'Create tour'}
               </Btn>
             </div>
           </form>
         </div>
 
         <aside className="hidden space-y-4 xl:sticky xl:top-20 xl:block" aria-label="Preview and checklist">
-          <TourSide control={control} destinations={destinations} current={current} staged={staged} />
+          <TourSide control={control} destinations={destinations} current={current} staged={staged} van={van} />
         </aside>
       </div>
     </>
   )
 }
 
-export default function TourEditorPage() {
+/** Editor for a tour package, or (kind="VAN" when creating) a van transfer. An existing one keeps its own type. */
+export default function TourEditorPage({ kind = 'TOUR' }) {
   const { id } = useParams()
   const isNew = id === undefined
   const tour = useApi(isNew ? null : `/admin/tours/${encodeURIComponent(id)}`)
   const destinations = useApi('/admin/destinations', { limit: 100 })
   const categories = useApi('/admin/categories')
-  usePageTitle(isNew ? 'New tour' : tour.data?.title ?? 'Tour')
+  const van = isNew ? kind === 'VAN' : tour.data?.kind === 'VAN'
+  usePageTitle(isNew ? (van ? 'New van transfer' : 'New tour') : tour.data?.title ?? 'Tour')
 
   const failed = tour.error || destinations.error || categories.error
   if (tour.error?.status === 404 || tour.error?.status === 422) return <AdminNotFound what="tour" />
   if (failed) return <ErrorState error={failed} onRetry={() => [tour, destinations, categories].forEach((x) => x.reload())} />
   if (tour.loading || destinations.loading || categories.loading || (!isNew && !tour.data)) return <Loading className="min-h-[50vh]" />
-  return <TourForm key={tour.data?.id ?? 'new'} tour={tour.data} destinations={destinations.data ?? []} categories={categories.data ?? []} />
+  return <TourForm key={tour.data?.id ?? `new-${kind}`} tour={tour.data} destinations={destinations.data ?? []} categories={categories.data ?? []} van={van} />
 }

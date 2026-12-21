@@ -118,3 +118,31 @@ describe('ToursPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Network Error')
   })
 })
+
+describe('ToursPage: van transfers', () => {
+  const vanCard = { ...tourCard, id: 50, kind: 'VAN', slug: 'pps-to-sabang', title: 'Puerto Princesa to Sabang Van', routeFrom: 'Puerto Princesa Airport', travelTime: 'About 2 hours', category: null }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGet(api, routes([vanCard]))
+  })
+
+  it('asks the API for vans only and shows the route and travel time', async () => {
+    renderAt('/vans', <Route path="/vans" element={<ToursPage kind="VAN" />} />)
+    expect(await screen.findByRole('heading', { name: 'Puerto Princesa to Sabang Van' })).toBeInTheDocument()
+    expect(tourCalls()[0]).toMatchObject({ kind: 'VAN' })
+    expect(screen.getByText('1 van transfer found')).toBeInTheDocument()
+    expect(screen.getByText(/Puerto Princesa Airport →/)).toBeInTheDocument()
+    expect(screen.getByText('About 2 hours')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /To Puerto Princesa/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /Puerto Princesa to Sabang Van|View trip/ })[0]).toHaveAttribute('href', '/vans/pps-to-sabang')
+    expect(api.get.mock.calls.some(([p]) => p === '/categories')).toBe(false)
+  })
+
+  it('leaves vans out of the tours page request', async () => {
+    mockGet(api, routes())
+    renderTours()
+    await screen.findByText('1 tour found')
+    expect(tourCalls()[0].kind).toBeUndefined()
+  })
+})
+

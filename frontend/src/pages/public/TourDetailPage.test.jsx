@@ -166,3 +166,33 @@ describe('TourDetailPage: joiners or private', () => {
     expect(card.getByText('₱4,000', { selector: 'p' })).toBeInTheDocument()
   })
 })
+
+describe('TourDetailPage: van transfer', () => {
+  const van = { ...tourDetail, kind: 'VAN', slug: 'pps-to-sabang', title: 'Puerto Princesa to Sabang Van', routeFrom: 'Puerto Princesa Airport', travelTime: 'About 2 hours', price: '600.00', offersJoiners: true, offersPrivate: true, privatePrice: '8000.00' }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGet(api, { '/tours/pps-to-sabang': { data: van } })
+  })
+
+  it('prices a private van once for the whole group', async () => {
+    const user = userEvent.setup()
+    renderAt(
+      '/vans/pps-to-sabang',
+      <>
+        <Route path="/vans/:slug" element={<TourDetailPage />} />
+        <Route path="/book/:slug" element={<p>Booking wizard</p>} />
+      </>,
+    )
+    expect(await screen.findByRole('heading', { level: 1, name: 'Puerto Princesa to Sabang Van' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /All van transfers/ })[0]).toHaveAttribute('href', '/vans')
+    const card = within(screen.getAllByRole('group', { name: 'Number of passengers' })[0].closest('div.rounded-2xl'))
+    const types = card.getByRole('radiogroup', { name: 'Van type' })
+    await user.click(within(types).getByRole('radio', { name: /Private van/ }))
+    expect(card.getByText('Price for the whole van')).toBeInTheDocument()
+    for (let i = 0; i < 5; i++) await user.click(card.getByRole('button', { name: 'One more traveler' }))
+    expect(card.getByText(/5 passengers · whole van/)).toHaveTextContent('₱8,000')
+    await user.click(card.getByRole('button', { name: 'Reserve now' }))
+    expect(screen.getByTestId('location')).toHaveTextContent(/\/book\/pps-to-sabang\?type=PRIVATE&travelers=5$/)
+  })
+})
+

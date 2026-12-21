@@ -157,7 +157,7 @@ export default function TripDetailPage() {
                     </Link>
                     <p className="mt-0.5 text-sm text-slate-600">
                       {formatDate(b.travelDate)}
-                      {(b.pickupTime || b.schedule?.departureTime) && ` · ${b.pickupTime ? 'pick-up' : 'departs'} ${formatTime(b.pickupTime ?? b.schedule.departureTime)}`} · {b.numTravelers} traveler(s) × {peso(b.unitPrice)} · {tourTypeLabel(b.tourType)}
+                      {(b.pickupTime || b.schedule?.departureTime) && ` · ${b.pickupTime ? 'pick-up' : 'departs'} ${formatTime(b.pickupTime ?? b.schedule.departureTime)}`} · {b.perVehicle ? `${b.numTravelers} passenger(s) · whole van ${peso(b.unitPrice)}` : `${b.numTravelers} traveler(s) × ${peso(b.unitPrice)}`} · {tourTypeLabel(b.tourType, { van: b.tourPackage?.kind === 'VAN' })}
                     </p>
                     {b.meetingPlace && <p className="text-sm text-slate-500">Pick-up location: {b.meetingPlace}</p>}
                     <p className="mt-1.5 flex flex-wrap items-center gap-2">

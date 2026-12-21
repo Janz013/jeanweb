@@ -1,4 +1,4 @@
-import { BarChart3, CalendarRange, ClipboardList, Images, LayoutDashboard, Map, MessageSquare, Package, Settings, Star, Tags, UserCog, Users, Wallet } from 'lucide-react'
+import { BarChart3, Bus, CalendarRange, ClipboardList, Images, LayoutDashboard, Map, MessageSquare, Package, Settings, Star, Tags, UserCog, Users, Wallet } from 'lucide-react'
 
 /** Admin sidebar. `roles` limits an item to those roles (the API checks again). */
 export const ADMIN_NAV = [
@@ -16,6 +16,7 @@ export const ADMIN_NAV = [
     group: 'Catalogue',
     items: [
       { to: '/admin/tours', label: 'Tour packages', icon: Package },
+      { to: '/admin/vans', label: 'Van transfers', icon: Bus },
       { to: '/admin/destinations', label: 'Destinations', icon: Map },
       { to: '/admin/categories', label: 'Categories', icon: Tags },
       { to: '/admin/gallery', label: 'Gallery', icon: Images },

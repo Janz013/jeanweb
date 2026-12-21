@@ -19,7 +19,7 @@ import { clearDraft, loadDraft, newIdempotencyKey, saveDraft } from '../../lib/b
 import { MEETING_PLACE_RULES } from '../../lib/meetingPlace'
 import ConsentText from '../../components/booking/ConsentText'
 import DepartureCalendar from '../../components/booking/DepartureCalendar'
-import { offeredTypes, priceFor, resolveType, tourTypeLabel } from '../../lib/tourType'
+import { isPerVehicle, isVan, offeredTypes, packagePath, priceFor, resolveType, totalFor, tourTypeLabel } from '../../lib/tourType'
 import { saveToken } from '../../lib/trackingToken'
 
 // Joiners/private and the number of travelers are chosen on the tour page (Reserve now passes them
@@ -55,6 +55,8 @@ function fieldsOfStep(step) {
 
 function Summary({ tour, schedule, numTravelers, tourType }) {
   const price = priceFor(tour, schedule, tourType)
+  const van = isVan(tour)
+  const wholeVan = isPerVehicle(tour, tourType)
   return (
     <aside className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200" aria-label="Reservation summary">
       <div className="aspect-[16/9] bg-slate-200">
@@ -62,19 +64,20 @@ function Summary({ tour, schedule, numTravelers, tourType }) {
       </div>
       <div className="space-y-3 p-5 text-sm">
         <p className="font-display text-lg font-bold text-brand-700">{tour.title}</p>
-        <p className="text-slate-600" data-testid="summary-type">{tourType ? tourTypeLabel(tourType, { long: true }) : 'Joiners or private: not chosen yet'}</p>
+        <p className="text-slate-600" data-testid="summary-type">{tourType ? tourTypeLabel(tourType, { long: true, van }) : van ? 'Shared or private van: not chosen yet' : 'Joiners or private: not chosen yet'}</p>
         <p className="flex items-center gap-2 text-slate-600">
           <CalendarDays size={16} aria-hidden />
           {schedule ? `${formatLongDate(schedule.departureDate)}${schedule.departureTime ? ` · ${formatTime(schedule.departureTime)}` : ''}` : 'Choose a date'}
         </p>
         <p className="flex items-center gap-2 text-slate-600">
-          <Users size={16} aria-hidden /> {numTravelers} traveler{numTravelers === 1 ? '' : 's'}
-          {tourType && <> × {peso(price)}</>}
+          <Users size={16} aria-hidden /> {numTravelers} {van ? 'passenger' : 'traveler'}
+          {numTravelers === 1 ? '' : 's'}
+          {tourType && (wholeVan ? <> · whole van {peso(price)}</> : <> × {peso(price)}</>)}
         </p>
         <div className="flex items-baseline justify-between border-t border-slate-100 pt-3">
           <span className="font-semibold text-slate-700">Estimated total</span>
           <span className="font-display text-2xl font-bold text-brand-700" data-testid="summary-total">
-            {tourType ? peso(Number(price) * numTravelers) : '—'}
+            {tourType ? peso(totalFor(tour, schedule, tourType, numTravelers)) : '—'}
           </span>
         </div>
         <p className="flex items-start gap-2 rounded-lg bg-sea-50 p-3 text-xs text-sea-900">
@@ -85,7 +88,7 @@ function Summary({ tour, schedule, numTravelers, tourType }) {
   )
 }
 
-function PickedDate({ schedule, price }) {
+function PickedDate({ schedule, price, unit = 'person' }) {
   if (!schedule)
     return (
       <p className="flex items-center gap-2 self-start rounded-xl bg-slate-50 p-4 text-sm text-slate-600 ring-1 ring-slate-200">
@@ -98,7 +101,7 @@ function PickedDate({ schedule, price }) {
       <p className="mt-1 font-display text-lg font-bold text-brand-800">{formatDate(schedule.departureDate, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
       <p className="mt-1 text-sm text-slate-600">
         {schedule.departureTime ? `Pick-up from ${formatTime(schedule.departureTime)} · ` : ''}
-        {peso(price)} per person
+        {peso(price)} {unit === 'van' ? 'for the whole van' : 'per person'}
       </p>
     </div>
   )
@@ -107,6 +110,7 @@ function PickedDate({ schedule, price }) {
 function StepDate({ tour, schedules, errors, selectedId, onPick, tourType }) {
   // Private has one price for every date; joiners pay each date's price.
   const priceOf = (s) => priceFor(tour, s, tourType)
+  const perText = isPerVehicle(tour, tourType) ? 'for the whole van' : 'per person'
   return (
     <fieldset>
       <legend className="sr-only">Departure date</legend>
@@ -122,7 +126,7 @@ function StepDate({ tour, schedules, errors, selectedId, onPick, tourType }) {
         // Tours that run every day have months of dates: pick from a calendar.
         <div className="grid gap-6 sm:grid-cols-[minmax(0,22rem)_1fr]">
           <DepartureCalendar schedules={schedules} selectedId={selectedId} onSelect={onPick} />
-          <PickedDate schedule={schedules.find((s) => s.id === selectedId)} price={priceOf(schedules.find((s) => s.id === selectedId))} />
+          <PickedDate schedule={schedules.find((s) => s.id === selectedId)} price={priceOf(schedules.find((s) => s.id === selectedId))} unit={isPerVehicle(tour, tourType) ? 'van' : 'person'} />
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -139,7 +143,7 @@ function StepDate({ tour, schedules, errors, selectedId, onPick, tourType }) {
                   <span className="block font-semibold text-brand-700">{formatDate(s.departureDate, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })}</span>
                   <span className="block text-xs text-slate-500">
                     {s.departureTime && `Pick-up from ${formatTime(s.departureTime)} · `}
-                    {peso(priceOf(s))} per person
+                    {peso(priceOf(s))} {perText}
                   </span>
                 </span>
                 <input type="radio" name="scheduleId" value={s.id} checked={checked} className="h-5 w-5 accent-sea-600" onChange={() => onPick(s.id)} />
@@ -220,7 +224,7 @@ function ReviewSection({ title, step, goTo, children }) {
 
 function StepReview({ values, tour, schedule, tourType, register, errors, goTo }) {
   const change = (
-    <Link to={`/tours/${tour.slug}`} className="ml-2 text-sm font-semibold text-sea-700 hover:underline">
+    <Link to={packagePath(tour)} className="ml-2 text-sm font-semibold text-sea-700 hover:underline">
       Change
     </Link>
   )
@@ -229,9 +233,9 @@ function StepReview({ values, tour, schedule, tourType, register, errors, goTo }
     <div className="space-y-6">
       <ReviewSection title="Trip" step={DATE} goTo={goTo}>
         <dl className="divide-y divide-slate-100">
-          <Row label="Tour">{tour.title}</Row>
-          <Row label="Tour type">
-            {tourTypeLabel(tourType, { long: true })}
+          <Row label={isVan(tour) ? 'Van transfer' : 'Tour'}>{tour.title}</Row>
+          <Row label={isVan(tour) ? 'Van' : 'Tour type'}>
+            {tourTypeLabel(tourType, { long: true, van: isVan(tour) })}
             {change}
           </Row>
           <Row label="Date">
@@ -239,8 +243,16 @@ function StepReview({ values, tour, schedule, tourType, register, errors, goTo }
             {schedule?.departureTime && ` · pick-up from ${formatTime(schedule.departureTime)}`}
           </Row>
           {tour.meetingPoint && <Row label="Meeting point">{tour.meetingPoint}</Row>}
-          <Row label="Travelers">
-            {values.numTravelers} × {peso(price)} = <strong>{peso(Number(price) * values.numTravelers)}</strong>
+          <Row label={isVan(tour) ? 'Passengers' : 'Travelers'}>
+            {isPerVehicle(tour, tourType) ? (
+              <>
+                {values.numTravelers} · whole van <strong>{peso(price)}</strong>
+              </>
+            ) : (
+              <>
+                {values.numTravelers} × {peso(price)} = <strong>{peso(Number(price) * values.numTravelers)}</strong>
+              </>
+            )}
             {change}
           </Row>
         </dl>
@@ -342,7 +354,7 @@ export default function BookingWizardPage() {
   // Reached without choosing travelers (or joiners/private) on the tour page: choose there first.
   const count = values.numTravelers
   if (!Number.isInteger(count) || count < minTravelers || count > maxTravelers || !tourType) {
-    return <Navigate to={`/tours/${tour.slug}`} replace state={{ chooseFirst: true }} />
+    return <Navigate to={packagePath(tour)} replace state={{ chooseFirst: true }} />
   }
 
   const goTo = (s) => {
@@ -437,8 +449,8 @@ export default function BookingWizardPage() {
   return (
     <div className="bg-slate-50">
       <Container className="py-8 sm:py-12">
-        <Link to={`/tours/${tour.slug}`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-sea-700 hover:underline">
-          <ChevronLeft size={16} aria-hidden /> Back to tour
+        <Link to={packagePath(tour)} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-sea-700 hover:underline">
+          <ChevronLeft size={16} aria-hidden /> {isVan(tour) ? 'Back to the van transfer' : 'Back to tour'}
         </Link>
         <h1 className="text-2xl font-extrabold sm:text-3xl">Reserve: {tour.title}</h1>
         <p className="mt-1 text-sm text-slate-600">No account needed. It takes about 3 minutes.</p>
@@ -475,7 +487,7 @@ export default function BookingWizardPage() {
               ) : null}
               <p className="ml-auto text-right text-xs leading-tight text-slate-500 lg:hidden">
                 Total
-                <span className="block font-display text-base font-bold text-brand-700">{tourType ? peso(Number(priceFor(tour, schedule, tourType)) * (values.numTravelers || 0)) : '—'}</span>
+                <span className="block font-display text-base font-bold text-brand-700">{tourType ? peso(totalFor(tour, schedule, tourType, values.numTravelers || 0)) : '—'}</span>
               </p>
               <span className="hidden lg:block lg:flex-1" />
               {step < REVIEW ? (

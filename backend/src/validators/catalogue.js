@@ -17,6 +17,7 @@ module.exports = {
     c.dateYmd('date', 'Date', query).optional(),
     query('available').optional().isBoolean().toBoolean(),
     query('featured').optional().isBoolean().toBoolean(),
+    query('kind').optional().isIn(['TOUR', 'VAN']),
     query('sort').optional().isIn(['newest', 'price_asc', 'price_desc', 'duration_asc', 'duration_desc', 'featured', 'popular']),
   ],
   tourSchedules: [slug(), c.dateYmd('from', 'From', query).optional(), c.dateYmd('to', 'To', query).optional()],

@@ -76,7 +76,7 @@ async function createInTx(tx, { scheduleId, numTravelers, tourType, travelers, c
   });
   const pkg = schedule?.tourPackage;
   if (!schedule || !pkg) throw ApiError.notFound('The selected schedule was not found');
-  if (pkg.status !== 'ACTIVE' || pkg.destination.status !== 'ACTIVE' || pkg.category.status !== 'ACTIVE') {
+  if (pkg.status !== 'ACTIVE' || pkg.destination.status !== 'ACTIVE' || (pkg.category && pkg.category.status !== 'ACTIVE')) {
     throw ApiError.unprocessable('This tour is not available for booking');
   }
   if (schedule.status !== 'OPEN') throw ApiError.conflict('This schedule is no longer open for reservations');
@@ -100,8 +100,10 @@ async function createInTx(tx, { scheduleId, numTravelers, tourType, travelers, c
   if (reserved === 0) throw ApiError.conflict('This schedule is no longer open for reservations');
 
   // Prices are always computed here, never taken from the client. A date's special price is for joiners.
+  // A private van is one price for the whole van, whatever the number of passengers.
   const unitPrice = D(type === 'PRIVATE' ? pkg.privatePrice : schedule.priceOverride ?? pkg.price);
-  const totalAmount = unitPrice.mul(n);
+  const perVehicle = pkg.kind === 'VAN' && type === 'PRIVATE';
+  const totalAmount = perVehicle ? unitPrice : unitPrice.mul(n);
 
   // A cart's tours share its reference ("OIP-…-ABCDEF-1", "-2"…). A single reservation gets its own,
   // never one already used by a cart (both use the same format).
@@ -120,6 +122,7 @@ async function createInTx(tx, { scheduleId, numTravelers, tourType, travelers, c
       numTravelers: n,
       tourType: type,
       unitPrice,
+      perVehicle,
       totalAmount,
       contactName: contact.name,
       contactEmail: contact.email,

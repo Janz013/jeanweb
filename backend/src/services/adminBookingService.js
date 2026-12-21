@@ -180,9 +180,17 @@ async function printSlip(id, res) {
   const departs = time12(b.schedule?.departureTime);
   const payments = b.payments.filter((p) => !p.voidedAt);
   const tourRows = [
-    ['Tour', b.tourPackage.title, { bold: true }],
-    ['Tour type', b.tourType === 'PRIVATE' ? 'Private (just this group)' : 'Joiners (shared tour)'],
-    ['Destination', b.tourPackage.destination?.name],
+    ...(b.tourPackage.kind === 'VAN'
+      ? [
+          ['Van transfer', b.tourPackage.title, { bold: true }],
+          ['Van type', b.tourType === 'PRIVATE' ? 'Private van (the whole van)' : 'Shared van'],
+          ['Route', `${b.tourPackage.routeFrom ? `${b.tourPackage.routeFrom} → ` : ''}${b.tourPackage.destination?.name ?? ''}`],
+        ]
+      : [
+          ['Tour', b.tourPackage.title, { bold: true }],
+          ['Tour type', b.tourType === 'PRIVATE' ? 'Private (just this group)' : 'Joiners (shared tour)'],
+          ['Destination', b.tourPackage.destination?.name],
+        ]),
     ['Travel date', longDate(b.travelDate), { bold: true }],
     ['Pick-up time', b.pickupTime ? time12(b.pickupTime) : departs ? `Tour departs ${departs}` : 'To be confirmed'],
     ['Meeting point', b.tourPackage.meetingPoint || '—'],
@@ -190,7 +198,8 @@ async function printSlip(id, res) {
     ['Special requests', b.specialRequests || 'None'],
   ];
   const paymentRows = [
-    ['Travelers', `${b.numTravelers} × ${pdf.php(b.unitPrice)}`],
+    // A private van is one price for the whole van.
+    b.perVehicle ? ['Passengers', `${b.numTravelers} · ${pdf.php(b.unitPrice)} for the van`] : ['Travelers', `${b.numTravelers} × ${pdf.php(b.unitPrice)}`],
     ['Total amount', pdf.php(b.totalAmount), { bold: true }],
     ['Amount paid', pdf.php(b.amountPaid)],
     ['Balance due', pdf.php(balance), { bold: true, color: balance > 0 ? '#9f1239' : '#065f46' }],

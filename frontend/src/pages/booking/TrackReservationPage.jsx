@@ -16,7 +16,7 @@ import PaymentClaim from '../../components/booking/PaymentClaim'
 import { todayYmd } from '../../lib/dates'
 import usePageTitle from '../../hooks/usePageTitle'
 import { formatDate, formatLongDate, formatTime, peso } from '../../lib/format'
-import { tourTypeLabel } from '../../lib/tourType'
+import { packagePath, tourTypeLabel } from '../../lib/tourType'
 import { applyServerErrors } from '../../lib/formErrors'
 import { BOOKING_STATUS, GUEST_TYPES, PAYMENT_METHOD, cancellationInfo } from '../../lib/bookingStatus'
 import { forgetToken, getToken, saveToken } from '../../lib/trackingToken'
@@ -322,7 +322,7 @@ export default function TrackReservationPage() {
             <Card title="Trip">
               <p className="font-display text-lg font-bold text-brand-700">
                 {b.tourPackage?.slug ? (
-                  <Link to={`/tours/${b.tourPackage.slug}`} className="hover:underline">
+                  <Link to={packagePath(b.tourPackage)} className="hover:underline">
                     {b.tourPackage.title}
                   </Link>
                 ) : (
@@ -340,7 +340,8 @@ export default function TrackReservationPage() {
                   </li>
                 )}
                 <li className="flex items-center gap-2">
-                  <Users size={16} className="text-sea-600" aria-hidden /> {b.numTravelers} traveler{b.numTravelers === 1 ? '' : 's'} · {tourTypeLabel(b.tourType, { long: true })}
+                  <Users size={16} className="text-sea-600" aria-hidden /> {b.numTravelers} {b.tourPackage?.kind === 'VAN' ? 'passenger' : 'traveler'}
+                  {b.numTravelers === 1 ? '' : 's'} · {tourTypeLabel(b.tourType, { long: true, van: b.tourPackage?.kind === 'VAN' })}
                 </li>
               </ul>
               <div className="mt-3">
@@ -401,7 +402,7 @@ export default function TrackReservationPage() {
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-slate-500">
-                    {b.numTravelers} × {peso(b.unitPrice)}
+                    {b.perVehicle ? `Whole van (${b.numTravelers} passenger${b.numTravelers === 1 ? '' : 's'})` : `${b.numTravelers} × ${peso(b.unitPrice)}`}
                   </dt>
                   <dd className="font-medium">{peso(b.totalAmount)}</dd>
                 </div>

@@ -14,7 +14,7 @@ import { clearTrip, removeFromTrip, updateTripItem } from '../../lib/tripCart'
 import { newIdempotencyKey } from '../../lib/bookingDraft'
 import { saveToken } from '../../lib/trackingToken'
 import { formatLongDate, formatTime, peso } from '../../lib/format'
-import { priceFor, resolveType, tourTypeLabel } from '../../lib/tourType'
+import { isPerVehicle, packagePath, priceFor, resolveType, tourTypeLabel } from '../../lib/tourType'
 import ConsentText from '../../components/booking/ConsentText'
 import { EMAIL_RULES, PHONE_PATTERN, applyServerErrors } from '../../lib/formErrors'
 
@@ -53,14 +53,14 @@ function TripItem({ item, price, problem, error, meetingPoint }) {
         <Photo src={item.coverImageUrl} alt="" width={300} variant={item.tourId} className="h-full w-full" />
       </div>
       <div className="min-w-0 flex-1">
-        <Link to={`/tours/${item.slug}`} className="font-display font-bold text-brand-700 hover:underline">
+        <Link to={packagePath(item)} className="font-display font-bold text-brand-700 hover:underline">
           {item.title}
         </Link>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
           <CalendarDays size={14} className="text-sea-600" aria-hidden /> {formatLongDate(item.departureDate)}
           {item.departureTime && ` · ${formatTime(item.departureTime)}`}
         </p>
-        <p className="mt-0.5 text-sm text-slate-600">{tourTypeLabel(item.tourType, { long: true })}</p>
+        <p className="mt-0.5 text-sm text-slate-600">{tourTypeLabel(item.tourType, { long: true, van: item.kind === 'VAN' })}</p>
         {message && (
           <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-700" role="alert">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden /> {message}
@@ -97,7 +97,15 @@ function TripItem({ item, price, problem, error, meetingPoint }) {
           </div>
           <div className="flex items-center gap-3">
             <span className="text-sm text-slate-500">
-              {peso(price)} × {item.numTravelers} = <strong className="text-brand-700">{peso(Number(price) * item.numTravelers)}</strong>
+              {isPerVehicle(item, item.tourType) ? (
+                <>
+                  Whole van <strong className="text-brand-700">{peso(price)}</strong>
+                </>
+              ) : (
+                <>
+                  {peso(price)} × {item.numTravelers} = <strong className="text-brand-700">{peso(Number(price) * item.numTravelers)}</strong>
+                </>
+              )}
             </span>
             <button type="button" onClick={() => removeFromTrip(item.scheduleId)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700" aria-label={`Remove ${item.title} from your trip`}>
               <Trash2 size={18} aria-hidden />
@@ -136,7 +144,7 @@ export default function TripPage() {
   }
   // Latest price: private has the tour's private price; joiners pay the date's price.
   const priceOf = (i) => (tours[i.slug] ? priceFor(tours[i.slug], liveOf(i), i.tourType ?? 'JOINERS') : i.price)
-  const total = items.reduce((sum, i) => sum + Number(priceOf(i)) * i.numTravelers, 0)
+  const total = items.reduce((sum, i) => sum + Number(priceOf(i)) * (isPerVehicle(i, i.tourType) ? 1 : i.numTravelers), 0)
   const travelers = items.reduce((sum, i) => sum + i.numTravelers, 0)
   const cutoff = Math.max(0, ...items.map((i) => tours[i.slug]?.cancellationCutoffDays ?? 0))
 

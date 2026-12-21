@@ -117,6 +117,7 @@ const TOUR_FIELDS = [
   'destinationId', 'categoryId', 'whatToBring', 'faqs',
   'dailyDepartures', 'dailyDepartureTime', 'bookAheadDays', 'dailyCapacity',
   'offersJoiners', 'offersPrivate', 'privatePrice',
+  'kind', 'routeFrom', 'travelTime', 'dailyDepartureTimes',
 ];
 
 /** Prisma needs DbNull (not null) to empty a JSON column. */
@@ -124,6 +125,10 @@ function tourData(data) {
   const out = pick(data, TOUR_FIELDS);
   if ('faqs' in out && (!out.faqs || !out.faqs.length)) out.faqs = Prisma.DbNull;
   else if (out.faqs) out.faqs = out.faqs.map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }));
+  if ('dailyDepartureTimes' in out) {
+    const times = [...new Set(out.dailyDepartureTimes ?? [])].sort();
+    out.dailyDepartureTimes = times.length ? times : Prisma.DbNull;
+  }
   return out;
 }
 
@@ -143,6 +148,7 @@ async function listTours(q) {
     ...(q.status && { status: q.status }),
     ...(q.destinationId && { destinationId: q.destinationId }),
     ...(q.categoryId && { categoryId: q.categoryId }),
+    ...(q.kind && { kind: q.kind }),
     ...(q.q && { title: { contains: q.q } }),
   };
   const [rows, total] = await Promise.all([
@@ -202,8 +208,30 @@ function applyTourTypes(data, current = {}) {
   const priv = data.offersPrivate ?? current.offersPrivate ?? false;
   const privatePrice = data.privatePrice !== undefined ? data.privatePrice : current.privatePrice ?? null;
   if (!joiners && !priv) throw ApiError.unprocessable('Offer this tour to joiners, as private, or both', [{ field: 'offersJoiners', message: 'Choose at least one' }]);
-  if (priv && privatePrice == null) throw ApiError.unprocessable('Enter the private tour price per person', [{ field: 'privatePrice', message: 'Required for private tours' }]);
+  const van = (data.kind ?? current.kind) === 'VAN';
+  if (priv && privatePrice == null) throw ApiError.unprocessable(van ? 'Enter the private van price' : 'Enter the private tour price per person', [{ field: 'privatePrice', message: van ? 'Required for a private van' : 'Required for private tours' }]);
   if (!joiners) data.price = String(privatePrice);
+}
+
+/**
+ * Tour or van transfer. A van has no tour category and lasts one day; a tour must have a category.
+ * Several daily departure times are for vans; a tour keeps its single pick-up time.
+ */
+function applyKind(data, current = {}) {
+  const kind = data.kind ?? current.kind ?? 'TOUR';
+  if (kind === 'VAN') {
+    data.categoryId = null;
+    data.durationDays = 1;
+    data.durationNights = 0;
+    data.itinerary = data.itinerary ? [] : undefined;
+    return;
+  }
+  const categoryId = data.categoryId !== undefined ? data.categoryId : current.categoryId;
+  if (!categoryId) throw ApiError.unprocessable('Choose a category', [{ field: 'categoryId', message: 'Choose a category' }]);
+  if (data.kind === 'TOUR' && current.kind === 'VAN') data.dailyDepartureTimes = [];
+  if (data.dailyDepartureTimes?.length) throw ApiError.unprocessable('Only van transfers can leave several times a day', [{ field: 'dailyDepartureTimes', message: 'Use one pick-up time for a tour' }]);
+  delete data.routeFrom;
+  delete data.travelTime;
 }
 
 function assertTravelerRange(minT, maxT) {
@@ -222,6 +250,7 @@ async function syncDaily(id) {
 }
 
 async function createTour(data, req) {
+  applyKind(data);
   await assertRefs(data);
   assertTravelerRange(data.minTravelers, data.maxTravelersPerBooking);
   applyTourTypes(data);
@@ -239,6 +268,7 @@ async function createTour(data, req) {
 async function updateTour(id, data, req) {
   const current = await prisma.tourPackage.findUnique({ where: { id } });
   if (!current) throw ApiError.notFound('Tour package not found');
+  applyKind(data, current);
   await assertRefs(data);
   assertTravelerRange(data.minTravelers ?? current.minTravelers, data.maxTravelersPerBooking ?? current.maxTravelersPerBooking);
   applyTourTypes(data, current);

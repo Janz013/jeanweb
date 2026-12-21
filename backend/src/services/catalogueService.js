@@ -8,7 +8,10 @@ const { paginate, pageMeta } = require('../utils/pagination');
 const { today, ymdOf, dateOnly } = require('../utils/dates');
 
 /** Packages a visitor may see. */
-const visiblePackage = () => ({ status: 'ACTIVE', destination: { status: 'ACTIVE' }, category: { status: 'ACTIVE' } });
+// A tour needs an active category; a van transfer has none.
+const visiblePackage = () => ({ status: 'ACTIVE', destination: { status: 'ACTIVE' }, OR: [{ categoryId: null }, { category: { status: 'ACTIVE' } }] });
+// Tour packages only (destination pages, counts); van transfers have their own page.
+const visibleTour = () => ({ ...visiblePackage(), kind: 'TOUR' });
 
 /**
  * Schedules that can still be booked: OPEN and in the future. There is no seat limit.
@@ -72,7 +75,8 @@ async function popularPage(where, { skip = 0, take }) {
 
 async function listTours(q) {
   const pg = paginate(q, 12);
-  const and = [visiblePackage()];
+  // The tour list shows tour packages unless van transfers are asked for (?kind=VAN).
+  const and = [visiblePackage(), { kind: q.kind ?? 'TOUR' }];
   if (q.q) and.push({ OR: [{ title: { contains: q.q } }, { shortDescription: { contains: q.q } }, { destination: { name: { contains: q.q } } }] });
   if (q.destination) and.push({ destination: { slug: q.destination } });
   if (q.category) and.push({ category: { slug: q.category } });
@@ -155,11 +159,11 @@ async function listDestinations(q) {
     prisma.destination.findMany({
       where,
       include: {
-        _count: { select: { packages: { where: { status: 'ACTIVE', category: { status: 'ACTIVE' } } } } },
+        _count: { select: { packages: { where: { status: 'ACTIVE', kind: 'TOUR', category: { status: 'ACTIVE' } } } } },
         // A few extra photos, so the destination cards can slowly cycle through them after the cover.
         images: { orderBy: { sortOrder: 'asc' }, take: 5 },
         // ...and photos from its own tours, which are of the same place.
-        packages: { where: visiblePackage(), orderBy: TOUR_SORTS.featured, take: 3, select: { coverImageUrl: true, images: { orderBy: { sortOrder: 'asc' }, take: 2, select: { url: true } } } },
+        packages: { where: visibleTour(), orderBy: TOUR_SORTS.featured, take: 3, select: { coverImageUrl: true, images: { orderBy: { sortOrder: 'asc' }, take: 2, select: { url: true } } } },
       },
       orderBy: [{ isFeatured: 'desc' }, { name: 'asc' }],
       skip: pg.skip,
@@ -174,7 +178,7 @@ async function listDestinations(q) {
 async function getDestination(slug) {
   const d = await prisma.destination.findFirst({ where: { slug, status: 'ACTIVE' }, include: { images: { orderBy: { sortOrder: 'asc' } } } });
   if (!d) throw ApiError.notFound('Destination not found');
-  const packages = await prisma.tourPackage.findMany({ where: { destinationId: d.id, ...visiblePackage() }, include: cardInclude, orderBy: TOUR_SORTS.featured });
+  const packages = await prisma.tourPackage.findMany({ where: { destinationId: d.id, ...visibleTour() }, include: cardInclude, orderBy: TOUR_SORTS.featured });
   return { ...s.destination(d), packages: await decorateCards(packages) };
 }
 

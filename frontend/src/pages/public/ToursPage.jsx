@@ -79,13 +79,10 @@ function Filters({ sp, update, destinations, categories, onClose }) {
         <span className="mb-1 block text-sm font-medium text-slate-700">Travel date</span>
         <DateInput min={minDate} className={inputCls} value={sp.get('date') ?? ''} onChange={(e) => update({ date: e.target.value })} />
       </label>
-      <fieldset>
-        <legend className="mb-1 block text-sm font-medium text-slate-700">Price per person (₱)</legend>
-        <div className="grid grid-cols-2 gap-2">
-          <input type="number" min="0" step="100" inputMode="numeric" placeholder="Min" aria-label="Minimum price" className={inputCls} defaultValue={sp.get('minPrice') ?? ''} key={`min-${sp.get('minPrice')}`} onBlur={(e) => update({ minPrice: e.target.value })} />
-          <input type="number" min="0" step="100" inputMode="numeric" placeholder="Max" aria-label="Maximum price" className={inputCls} defaultValue={sp.get('maxPrice') ?? ''} key={`max-${sp.get('maxPrice')}`} onBlur={(e) => update({ maxPrice: e.target.value })} />
-        </div>
-      </fieldset>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-slate-700">Maximum price per person (₱)</span>
+        <input type="number" min="0" step="100" inputMode="numeric" placeholder="Any price" className={inputCls} defaultValue={sp.get('maxPrice') ?? ''} key={`max-${sp.get('maxPrice')}`} onBlur={(e) => update({ maxPrice: e.target.value })} />
+      </label>
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" className="h-4 w-4 rounded accent-sea-600" checked={sp.get('available') === 'true'} onChange={(e) => update({ available: e.target.checked ? 'true' : '' })} />
         Only tours with upcoming dates

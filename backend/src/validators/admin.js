@@ -54,6 +54,10 @@ const tourFields = (required) => {
     body('exclusions.*').isString().trim().notEmpty().isLength({ max: 255 }),
     body('itinerary').optional().isArray({ max: 60 }),
     body('itinerary.*.dayNumber').optional().isInt({ min: 1, max: 60 }).toInt(),
+    body('itinerary.*.time')
+      .optional({ values: 'falsy' })
+      .matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .withMessage('Enter a time such as 07:30'),
     body('itinerary.*.title').isString().trim().notEmpty().withMessage('Each itinerary day needs a title').isLength({ max: 200 }),
     body('itinerary.*.description').optional({ values: 'null' }).isString().isLength({ max: 5000 }),
     body('itinerary.*.meals').optional({ values: 'null' }).isString().isLength({ max: 100 }),

@@ -190,13 +190,45 @@ describe('TourEditorPage', () => {
     await user.selectOptions(screen.getByLabelText('Category', { selector: 'select' }), '1')
     await user.type(screen.getByLabelText('Price per person (₱)'), '1800')
     await user.type(screen.getByLabelText(/Inclusions/), 'Lunch\n\n  Boat  \nGuide')
-    await user.click(screen.getByRole('button', { name: /Add day/ }))
-    await user.type(screen.getByLabelText('Title', { selector: '#it-0-title' }), 'Island hopping')
+    // A day tour (1 day): the itinerary is the plan for the day, each stop with its time.
+    expect(screen.queryByRole('button', { name: /Add day/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Add a stop/ }))
+    await user.type(screen.getByLabelText('What happens', { selector: '#it-0-title' }), 'Island hopping')
+    await user.click(screen.getByRole('button', { name: /Add a stop/ }))
+    await user.type(screen.getByLabelText('What happens', { selector: '#it-1-title' }), 'Hotel pick-up')
+    await user.click(screen.getByRole('button', { name: /Add a stop/ }))
+    await user.type(screen.getByLabelText('What happens', { selector: '#it-2-title' }), 'Back at the hotel')
+    await user.type(screen.getByLabelText('Time', { selector: '#it-0-time' }), '09:00')
+    await user.type(screen.getByLabelText('Time', { selector: '#it-1-time' }), '07:30')
     await user.click(screen.getByRole('button', { name: 'Create tour' }))
     await waitFor(() => expect(location()).toBe('/admin/tours'))
     const body = api.post.mock.calls[0][1]
     expect(body).toMatchObject({ title: 'Honda Bay Island Hopping', destinationId: 1, categoryId: 1, price: '1800', inclusions: ['Lunch', 'Boat', 'Guide'], exclusions: [], status: 'INACTIVE' })
-    expect(body.itinerary).toEqual([{ dayNumber: 1, title: 'Island hopping', description: null, meals: null, accommodation: null }])
+    // Saved in time order; a stop without a time goes last.
+    expect(body.itinerary).toEqual([
+      { dayNumber: 1, time: '07:30', title: 'Hotel pick-up', description: null, meals: null, accommodation: null },
+      { dayNumber: 2, time: '09:00', title: 'Island hopping', description: null, meals: null, accommodation: null },
+      { dayNumber: 3, time: null, title: 'Back at the hotel', description: null, meals: null, accommodation: null },
+    ])
+  })
+
+  it('plans a tour longer than one day day by day, without times', async () => {
+    const user = userEvent.setup()
+    api.post.mockResolvedValue({ data: { success: true, data: { id: 9 } } })
+    renderAt('/admin/tours/new', <><Route path="/admin/tours/new" element={<TourEditorPage />} /><Route path="/admin/tours/:id" element={<p>Editor 9</p>} /></>, { auth: fakeAuth(adminUser) })
+    await user.type(await screen.findByLabelText('Title', { selector: '#t-title' }), 'Coron and El Nido')
+    await user.selectOptions(screen.getByLabelText('Destination', { selector: 'select' }), '1')
+    await user.selectOptions(screen.getByLabelText('Category', { selector: 'select' }), '1')
+    await user.type(screen.getByLabelText('Price per person (₱)'), '9000')
+    await user.clear(screen.getByLabelText('Days'))
+    await user.type(screen.getByLabelText('Days'), '3')
+    await user.click(screen.getByRole('button', { name: /Add day/ }))
+    expect(screen.queryByLabelText('Time', { selector: '#it-0-time' })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Title', { selector: '#it-0-title' }), 'Arrival')
+    await user.type(screen.getByLabelText(/Accommodation/, { selector: '#it-0-acc' }), 'Beach resort')
+    await user.click(screen.getByRole('button', { name: 'Create tour' }))
+    await waitFor(() => expect(location()).toBe('/admin/tours'))
+    expect(api.post.mock.calls[0][1].itinerary).toEqual([{ dayNumber: 1, time: null, title: 'Arrival', description: null, meals: null, accommodation: 'Beach resort' }])
   })
 
   it('uploads photos picked before the tour existed, then closes the form', async () => {

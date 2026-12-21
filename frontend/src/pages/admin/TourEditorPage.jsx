@@ -102,7 +102,7 @@ const toForm = (t) => ({
   faqs: (t?.faqs ?? []).map((f) => ({ question: f.question, answer: f.answer })),
   inclusions: (t?.inclusions ?? []).join('\n'),
   exclusions: (t?.exclusions ?? []).join('\n'),
-  itinerary: (t?.itinerary ?? []).map((d) => ({ title: d.title, description: d.description ?? '', meals: d.meals ?? '', accommodation: d.accommodation ?? '' })),
+  itinerary: (t?.itinerary ?? []).map((d) => ({ time: d.time ?? '', title: d.title, description: d.description ?? '', meals: d.meals ?? '', accommodation: d.accommodation ?? '' })),
   isFeatured: t?.isFeatured ?? false,
   status: t?.status ?? 'INACTIVE',
   dailyDepartures: t?.dailyDepartures ?? true,
@@ -120,6 +120,16 @@ const STATUS_OPTIONS = [
 ]
 const darkBtn = 'inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20'
 const num = (label, min, max) => ({ required: `Enter ${label}`, min: { value: min, message: `At least ${min}` }, max: { value: max, message: `At most ${max}` } })
+
+/**
+ * The itinerary as the API takes it. A day tour's items carry a time and are saved in time order;
+ * a longer tour's items are its days, in the order shown.
+ */
+function itineraryBody(items, byTime) {
+  const rows = items.map((d) => ({ time: byTime ? d.time || null : null, title: d.title.trim(), description: d.description.trim() || null, meals: d.meals.trim() || null, accommodation: byTime ? null : d.accommodation.trim() || null }))
+  if (byTime) rows.sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'))
+  return rows.map((d, i) => ({ dayNumber: i + 1, ...d }))
+}
 
 /** How the tour will look as a card on the website, updated while typing. */
 function TourPreview({ v, destinations, cover, stagedCover, variant }) {
@@ -210,6 +220,8 @@ function TourForm({ tour, destinations, categories }) {
   const { fields, append, remove, move } = useFieldArray({ control, name: 'itinerary' })
   const faq = useFieldArray({ control, name: 'faqs' })
   const e = formState.errors
+  // A day tour's itinerary is the plan for that one day, hour by hour; longer tours go day by day.
+  const byTime = (Number(useWatch({ control, name: 'durationDays' })) || 1) <= 1
 
   const onSubmit = async (v) => {
     const body = {
@@ -234,7 +246,7 @@ function TourForm({ tour, destinations, categories }) {
       faqs: v.faqs.map((f) => ({ question: f.question.trim(), answer: f.answer.trim() })).filter((f) => f.question && f.answer),
       inclusions: lines(v.inclusions),
       exclusions: lines(v.exclusions),
-      itinerary: v.itinerary.map((d, i) => ({ dayNumber: i + 1, title: d.title.trim(), description: d.description.trim() || null, meals: d.meals.trim() || null, accommodation: d.accommodation.trim() || null })),
+      itinerary: itineraryBody(v.itinerary, Number(v.durationDays) <= 1),
       isFeatured: v.isFeatured,
       status: v.status,
       dailyDepartures: v.dailyDepartures,
@@ -273,7 +285,7 @@ function TourForm({ tour, destinations, categories }) {
     }
   }
 
-  const addDay = () => append({ title: '', description: '', meals: '', accommodation: '' })
+  const addDay = () => append({ time: '', title: '', description: '', meals: '', accommodation: '' })
   const addFaq = () => faq.append({ question: '', answer: '' })
 
   return (
@@ -419,11 +431,11 @@ function TourForm({ tour, destinations, categories }) {
             icon={Route}
             tone="amber"
             title="Itinerary"
-            description="The plan, day by day."
+            description={byTime ? 'The plan for the day, hour by hour (this is a day tour).' : 'The plan, day by day.'}
             actions={
               fields.length > 0 && (
                 <Btn variant="outline" size="sm" onClick={addDay}>
-                  <Plus size={14} aria-hidden /> Add day
+                  <Plus size={14} aria-hidden /> {byTime ? 'Add a stop' : 'Add day'}
                 </Btn>
               )
             }
@@ -432,55 +444,70 @@ function TourForm({ tour, destinations, categories }) {
               <EmptyHint
                 icon={Route}
                 title="No itinerary yet"
-                text="Add a day to describe what happens, the meals and where guests stay."
+                text={byTime ? 'Add each part of the day with its time, e.g. 7:00 AM hotel pick-up, 9:00 AM boat ride.' : 'Add a day to describe what happens, the meals and where guests stay.'}
                 action={
                   <Btn variant="outline" size="sm" onClick={addDay}>
-                    <Plus size={14} aria-hidden /> Add day
+                    <Plus size={14} aria-hidden /> {byTime ? 'Add a stop' : 'Add day'}
                   </Btn>
                 }
               />
             ) : (
-              <ol className="space-y-4">
-                {fields.map((f, i) => (
-                  <li key={f.id} className="rounded-xl border border-slate-200 bg-slate-50/40 p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <p className="flex items-center gap-2.5 font-semibold text-slate-800">
-                        <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">{i + 1}</span>
-                        Day {i + 1}
-                      </p>
-                      <div className="flex gap-1">
-                        <Btn variant="ghost" size="sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move day ${i + 1} up`}>
-                          <ChevronUp size={15} aria-hidden />
-                        </Btn>
-                        <Btn variant="ghost" size="sm" onClick={() => move(i, i + 1)} disabled={i === fields.length - 1} aria-label={`Move day ${i + 1} down`}>
-                          <ChevronDown size={15} aria-hidden />
-                        </Btn>
-                        <Btn variant="ghost" size="sm" className="hover:!bg-rose-50 hover:!text-rose-700" onClick={() => remove(i)} aria-label={`Remove day ${i + 1}`}>
-                          <Trash2 size={14} aria-hidden />
-                        </Btn>
-                      </div>
-                    </div>
-                    <div className="grid gap-3 md:grid-cols-2">
-                      <div className="md:col-span-2">
-                        <Field label="Title" htmlFor={`it-${i}-title`} error={e.itinerary?.[i]?.title?.message}>
-                          <input id={`it-${i}-title`} placeholder="e.g. Underground River and Sabang beach" className={inputCls(e.itinerary?.[i]?.title)} {...register(`itinerary.${i}.title`, { required: 'Each day needs a title', maxLength: { value: 200, message: 'Use 200 characters or fewer' } })} />
-                        </Field>
-                      </div>
-                      <div className="md:col-span-2">
-                        <Field label="What happens" htmlFor={`it-${i}-desc`} optional>
-                          <textarea id={`it-${i}-desc`} rows={3} className={inputCls(false)} {...register(`itinerary.${i}.description`)} />
-                        </Field>
-                      </div>
-                      <Field label="Meals" htmlFor={`it-${i}-meals`} optional>
-                        <input id={`it-${i}-meals`} placeholder="e.g. Lunch" className={inputCls(false)} {...register(`itinerary.${i}.meals`, { maxLength: 100 })} />
-                      </Field>
-                      <Field label="Accommodation" htmlFor={`it-${i}-acc`} optional>
-                        <input id={`it-${i}-acc`} className={inputCls(false)} {...register(`itinerary.${i}.accommodation`, { maxLength: 200 })} />
-                      </Field>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <>
+                {byTime && <p className="mb-3 text-sm text-slate-500">Give each stop its time: stops are saved in time order (any without a time go last). A tour longer than one day (Days above 1) is planned day by day instead.</p>}
+                <ol className="space-y-4">
+                  {fields.map((f, i) => {
+                    const label = byTime ? `Stop ${i + 1}` : `Day ${i + 1}`
+                    return (
+                      <li key={f.id} className="rounded-xl border border-slate-200 bg-slate-50/40 p-4">
+                        <div className="mb-3 flex items-center justify-between">
+                          <p className="flex items-center gap-2.5 font-semibold text-slate-800">
+                            <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">{i + 1}</span>
+                            {label}
+                          </p>
+                          <div className="flex gap-1">
+                            <Btn variant="ghost" size="sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${label.toLowerCase()} up`}>
+                              <ChevronUp size={15} aria-hidden />
+                            </Btn>
+                            <Btn variant="ghost" size="sm" onClick={() => move(i, i + 1)} disabled={i === fields.length - 1} aria-label={`Move ${label.toLowerCase()} down`}>
+                              <ChevronDown size={15} aria-hidden />
+                            </Btn>
+                            <Btn variant="ghost" size="sm" className="hover:!bg-rose-50 hover:!text-rose-700" onClick={() => remove(i)} aria-label={`Remove ${label.toLowerCase()}`}>
+                              <Trash2 size={14} aria-hidden />
+                            </Btn>
+                          </div>
+                        </div>
+                        <div className={`grid gap-3 ${byTime ? 'md:grid-cols-[9rem_1fr]' : 'md:grid-cols-2'}`}>
+                          {byTime && (
+                            <Field label="Time" htmlFor={`it-${i}-time`} error={e.itinerary?.[i]?.time?.message}>
+                              <input id={`it-${i}-time`} type="time" className={inputCls(e.itinerary?.[i]?.time)} {...register(`itinerary.${i}.time`)} />
+                            </Field>
+                          )}
+                          <div className={byTime ? '' : 'md:col-span-2'}>
+                            <Field label={byTime ? 'What happens' : 'Title'} htmlFor={`it-${i}-title`} error={e.itinerary?.[i]?.title?.message}>
+                              <input id={`it-${i}-title`} placeholder={byTime ? 'e.g. Hotel pick-up' : 'e.g. Underground River and Sabang beach'} className={inputCls(e.itinerary?.[i]?.title)} {...register(`itinerary.${i}.title`, { required: byTime ? 'Each stop needs a title' : 'Each day needs a title', maxLength: { value: 200, message: 'Use 200 characters or fewer' } })} />
+                            </Field>
+                          </div>
+                          <div className="md:col-span-2">
+                            <Field label={byTime ? 'Details' : 'What happens'} htmlFor={`it-${i}-desc`} optional>
+                              <textarea id={`it-${i}-desc`} rows={byTime ? 2 : 3} className={inputCls(false)} {...register(`itinerary.${i}.description`)} />
+                            </Field>
+                          </div>
+                          <div className={byTime ? 'md:col-span-2' : ''}>
+                            <Field label="Meals" htmlFor={`it-${i}-meals`} optional>
+                              <input id={`it-${i}-meals`} placeholder="e.g. Lunch" className={inputCls(false)} {...register(`itinerary.${i}.meals`, { maxLength: 100 })} />
+                            </Field>
+                          </div>
+                          {!byTime && (
+                            <Field label="Accommodation" htmlFor={`it-${i}-acc`} optional>
+                              <input id={`it-${i}-acc`} className={inputCls(false)} {...register(`itinerary.${i}.accommodation`, { maxLength: 200 })} />
+                            </Field>
+                          )}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </>
             )}
           </Section>
 

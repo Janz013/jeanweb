@@ -316,7 +316,8 @@ model TourExclusion {
 model TourItinerary {
   id            Int     @id @default(autoincrement())
   tourPackageId Int     @map("tour_package_id")
-  dayNumber     Int     @map("day_number")
+  dayNumber     Int     @map("day_number") // order of the item (the day, on tours longer than a day)
+  startTime     String? @map("start_time") @db.VarChar(5) // "HH:mm": day tours show an hour-by-hour plan
   title         String  @db.VarChar(200)
   description   String? @db.Text
   meals         String? @db.VarChar(100)

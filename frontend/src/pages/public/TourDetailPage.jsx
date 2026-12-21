@@ -358,9 +358,6 @@ export default function TourDetailPage() {
             <li className="flex items-center gap-1">
               <Clock size={16} className="text-sea-600" aria-hidden /> {duration(tour.durationDays, tour.durationNights)}
             </li>
-            <li className="flex items-center gap-1">
-              <Users size={16} className="text-sea-600" aria-hidden /> Up to {tour.maxTravelersPerBooking} guests per booking
-            </li>
             {tour.rating?.count > 0 && (
               <li>
                 <StarRating value={tour.rating.average} count={tour.rating.count} />
@@ -418,11 +415,16 @@ export default function TourDetailPage() {
 
             {tour.itinerary?.length > 0 && (
               <Section title="Itinerary">
+                {tour.itinerary.some((d) => d.time) && <p className="-mt-2 mb-5 text-sm text-slate-500">Times are approximate and can change with the weather and the tides.</p>}
                 <ol className="relative space-y-6 border-l-2 border-sea-200 pl-6">
                   {tour.itinerary.map((d) => (
                     <li key={d.dayNumber} className="relative">
                       <span className="absolute -left-[33px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-sea-400 ring-4 ring-white" aria-hidden />
-                      <p className="text-sm font-semibold uppercase tracking-wide text-sea-700">Day {d.dayNumber}</p>
+                      {d.time ? (
+                        <p className="text-sm font-semibold tracking-wide text-sea-700">{formatTime(d.time)}</p>
+                      ) : (
+                        tour.durationDays > 1 && <p className="text-sm font-semibold uppercase tracking-wide text-sea-700">Day {d.dayNumber}</p>
+                      )}
                       <p className="font-display font-semibold text-brand-700">{d.title}</p>
                       {d.description && <p className="mt-1 text-slate-600">{d.description}</p>}
                       {(d.meals || d.accommodation) && (

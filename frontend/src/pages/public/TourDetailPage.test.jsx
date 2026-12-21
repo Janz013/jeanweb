@@ -35,6 +35,7 @@ describe('TourDetailPage', () => {
     expect(screen.getByText('Wear clothes that can get wet.')).toBeInTheDocument()
     expect(screen.getByText(/up to 1 day before the departure/)).toBeInTheDocument()
     expect(screen.getByText(/non-refundable/)).toBeInTheDocument()
+    expect(screen.queryByText(/guests per booking/)).not.toBeInTheDocument()
     // The title is set in an effect; wait for it instead of racing it.
     await waitFor(() => expect(document.title).toMatch(/^Underground River Tour \|/))
   })
@@ -62,6 +63,30 @@ describe('TourDetailPage', () => {
     await user.click(card.getByRole('button', { name: 'One more traveler' }))
     await user.click(card.getByRole('button', { name: 'Reserve now' }))
     expect(screen.getByTestId('location')).toHaveTextContent(/\/book\/underground-river-tour\?type=JOINERS&travelers=2$/)
+  })
+
+  it('shows a day tour itinerary hour by hour', async () => {
+    const itinerary = [
+      { dayNumber: 1, time: '07:30', title: 'Hotel pick-up', description: null, meals: null, accommodation: null },
+      { dayNumber: 2, time: '12:00', title: 'Lunch in Sabang', description: null, meals: 'Lunch', accommodation: null },
+    ]
+    mockGet(api, { '/tours/underground-river-tour': { data: { ...tourDetail, durationDays: 1, itinerary } } })
+    renderTour()
+    const section = (await screen.findByRole('heading', { name: 'Itinerary' })).closest('section')
+    expect(within(section).getByText('7:30 AM')).toBeInTheDocument()
+    expect(within(section).getByText('12:00 PM')).toBeInTheDocument()
+    expect(within(section).getByText(/Times are approximate/)).toBeInTheDocument()
+    expect(within(section).queryByText(/Day \d/)).not.toBeInTheDocument()
+  })
+
+  it('shows a longer tour day by day', async () => {
+    const itinerary = [{ dayNumber: 1, time: null, title: 'Arrival', description: null, meals: null, accommodation: 'Beach resort' }, { dayNumber: 2, time: null, title: 'Island hopping', description: null, meals: null, accommodation: null }]
+    mockGet(api, { '/tours/underground-river-tour': { data: { ...tourDetail, durationDays: 3, durationNights: 2, itinerary } } })
+    renderTour()
+    const section = (await screen.findByRole('heading', { name: 'Itinerary' })).closest('section')
+    expect(within(section).getByText('Day 1')).toBeInTheDocument()
+    expect(within(section).getByText('Day 2')).toBeInTheDocument()
+    expect(within(section).queryByText(/Times are approximate/)).not.toBeInTheDocument()
   })
 
   it('explains when there are no open dates', async () => {

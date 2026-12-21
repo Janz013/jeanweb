@@ -187,7 +187,7 @@ async function writeLists(tx, tourPackageId, data) {
     await tx.tourItinerary.deleteMany({ where: { tourPackageId } });
     if (data.itinerary.length) {
       await tx.tourItinerary.createMany({
-        data: data.itinerary.map((d, i) => ({ tourPackageId, dayNumber: d.dayNumber ?? i + 1, title: d.title, description: d.description || null, meals: d.meals || null, accommodation: d.accommodation || null })),
+        data: data.itinerary.map((d, i) => ({ tourPackageId, dayNumber: d.dayNumber ?? i + 1, startTime: d.time || null, title: d.title, description: d.description || null, meals: d.meals || null, accommodation: d.accommodation || null })),
       });
     }
   }

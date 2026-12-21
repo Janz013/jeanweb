@@ -49,7 +49,13 @@ describe('Catalogue management', () => {
     });
     expect(t.status).toBe(201);
     expect(t.body.data).toMatchObject({ slug: 'el-nido-tour-a', price: '1450.50', inclusions: ['Boat', 'Lunch'], exclusions: ['Eco fee'] });
-    expect(t.body.data.itinerary[0]).toMatchObject({ dayNumber: 1, title: 'Big Lagoon' });
+    expect(t.body.data.itinerary[0]).toMatchObject({ dayNumber: 1, title: 'Big Lagoon', time: null });
+    // Day tours: each stop can have a time of day, shown on the tour page.
+    const timed = await admin.patch(`/api/admin/tours/${t.body.data.id}`).send({ itinerary: [{ dayNumber: 1, time: '07:30', title: 'Hotel pick-up' }, { dayNumber: 2, time: '09:00', title: 'Big Lagoon' }] });
+    expect(timed.status).toBe(200);
+    expect(timed.body.data.itinerary).toMatchObject([{ dayNumber: 1, time: '07:30', title: 'Hotel pick-up' }, { dayNumber: 2, time: '09:00', title: 'Big Lagoon' }]);
+    expect((await admin.patch(`/api/admin/tours/${t.body.data.id}`).send({ itinerary: [{ time: '7:30am', title: 'Pick-up' }] })).status).toBe(422);
+    expect((await admin.patch(`/api/admin/tours/${t.body.data.id}`).send({ itinerary: [{ time: '25:00', title: 'Pick-up' }] })).status).toBe(422);
 
     const dup = await admin.post('/api/admin/tours').send({ title: 'El Nido Tour A', destinationId: d.body.data.id, categoryId: cat.body.data.id, price: '1000', durationDays: 1 });
     expect(dup.body.data.slug).toBe('el-nido-tour-a-2');

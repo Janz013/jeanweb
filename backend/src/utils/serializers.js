@@ -131,6 +131,7 @@ function tourDetail(t, { includeInternal = false } = {}) {
     exclusions: (t.exclusions ?? []).map((x) => x.item),
     itinerary: (t.itineraries ?? []).map((d) => ({
       dayNumber: d.dayNumber,
+      time: d.startTime ?? null,
       title: d.title,
       description: d.description,
       meals: d.meals,

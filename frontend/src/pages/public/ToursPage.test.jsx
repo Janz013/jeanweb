@@ -55,6 +55,9 @@ describe('ToursPage', () => {
     expect(await screen.findByRole('heading', { name: 'Underground River Tour' })).toBeInTheDocument()
     expect(screen.getByText('1 tour found')).toBeInTheDocument()
     expect(screen.getByText('₱2,500')).toBeInTheDocument()
+    // Only a maximum price: no minimum budget filter.
+    expect(screen.getAllByLabelText('Maximum price per person (₱)')[0]).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Minimum price/)).not.toBeInTheDocument()
   })
 
   it('shows tours under a heading for each destination', async () => {
@@ -103,7 +106,7 @@ describe('ToursPage', () => {
   it('shows an empty state and can clear filters', async () => {
     mockGet(api, routes([]))
     const user = userEvent.setup()
-    renderTours('/tours?minPrice=99999')
+    renderTours('/tours?maxPrice=1')
     expect(await screen.findByText('No tours match your search')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Clear all filters' })[0])
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/tours$/))

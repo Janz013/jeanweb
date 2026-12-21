@@ -19,9 +19,9 @@ async function list(q) {
   const where = {
     ...(q.tourPackageId && { tourPackageId: q.tourPackageId }),
     ...(q.status && { status: q.status }),
-    // Daily tours have a departure for every day: unless asked for all, show only the ones staff added
-    // themselves or that have reservations.
-    ...(!q.all && { OR: [{ auto: false }, { bookings: { some: {} } }] }),
+    // Most days are open but empty (daily tours have a departure every day): unless asked for all,
+    // list only the departures that have reservations. The calendar shows which days are open.
+    ...(!q.all && { bookings: { some: {} } }),
     ...((q.from || q.to || q.upcoming) && {
       departureDate: {
         ...(q.upcoming && { gte: today() }),

@@ -177,7 +177,7 @@ function DailyFields({ control, register, e, van }) {
   if (!on)
     return (
       <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200">
-        Only the dates you add are bookable. Add them under <Link to="/admin/schedules" className="font-semibold text-sea-700 hover:underline">Schedules → Departure list</Link>.
+        Only the dates you add are bookable. Add them under <Link to="/admin/schedules?view=calendar" className="font-semibold text-sea-700 hover:underline">Schedules → Calendar</Link> or with “Add departure”.
       </p>
     )
   if (van)

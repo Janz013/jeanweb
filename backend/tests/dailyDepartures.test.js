@@ -130,6 +130,12 @@ describe('Daily departures', () => {
     expect(list.body.data).toHaveLength(0);
     const all = await admin.get('/api/admin/schedules').query({ tourPackageId: t.id, all: true });
     expect(all.body.data).toHaveLength(3);
+
+    // A date staff added by hand is hidden too until someone books it.
+    const added = await admin.post('/api/admin/schedules').send({ tourPackageId: t.id, departureDate: ymdIn(10), departureTime: '09:00' });
+    expect(added.status).toBe(201);
+    expect((await admin.get('/api/admin/schedules').query({ tourPackageId: t.id })).body.data).toHaveLength(0);
+    expect((await admin.get('/api/admin/schedules').query({ tourPackageId: t.id, all: true })).body.data).toHaveLength(4);
   });
 
   test('closing a date for all tours', async () => {

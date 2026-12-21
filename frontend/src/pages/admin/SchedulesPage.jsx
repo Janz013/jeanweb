@@ -363,8 +363,8 @@ export default function SchedulesPage() {
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input type="checkbox" className="accent-sea-600" checked={Boolean(filters.past)} onChange={(e) => setFilters({ past: e.target.checked ? '1' : '' })} /> Include past dates
           </label>
-          <label className="flex items-center gap-2 text-sm text-slate-600" title="Daily tours have a departure every day; normally only the ones with reservations are listed.">
-            <input type="checkbox" className="accent-sea-600" checked={Boolean(filters.all)} onChange={(e) => setFilters({ all: e.target.checked ? '1' : '' })} /> Show every daily departure
+          <label className="flex items-center gap-2 text-sm text-slate-600" title="Normally only departures with reservations are listed. The calendar shows which days are open.">
+            <input type="checkbox" className="accent-sea-600" checked={Boolean(filters.all)} onChange={(e) => setFilters({ all: e.target.checked ? '1' : '' })} /> Also show dates with no reservations
           </label>
             </>
           }
@@ -380,7 +380,7 @@ export default function SchedulesPage() {
           <Table
             caption="Departures"
             head={['Date', 'Tour', { label: 'Travelers', className: 'text-right' }, { label: 'Price', className: 'text-right' }, 'Status', { label: <span className="sr-only">Actions</span> }]}
-            empty={data?.length === 0 && <NoResults keep={['tab', 'view']}>No departures match these filters. Daily departures without reservations are hidden unless you tick “Show every daily departure”.</NoResults>}
+            empty={data?.length === 0 && <NoResults keep={['tab', 'view']}>No departures with reservations match these filters. Dates with no reservations are hidden: see the Calendar, or tick “Also show dates with no reservations” under More filters.</NoResults>}
           >
             {data?.map((s) => {
               return (

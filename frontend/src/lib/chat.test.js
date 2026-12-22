@@ -8,7 +8,7 @@ describe('chat links', () => {
     expect(intlDigits('')).toBe('')
   })
   it('builds Messenger, WhatsApp and Viber links; skips unsafe or empty ones', () => {
-    expect(chatLinks({ messenger: 'https://m.me/onit', whatsapp: '09171234567', viber: '+639171234567' }).map((l) => l.href)).toEqual(['https://m.me/onit', 'https://wa.me/639171234567', 'viber://chat?number=%2B639171234567'])
+    expect(chatLinks({ messenger: 'https://m.me/onit', whatsapp: '09171234567', viber: '+639171234567' }).map((l) => l.href)).toEqual(['https://m.me/onit', 'https://api.whatsapp.com/send?phone=639171234567', 'viber://chat?number=%2B639171234567'])
     expect(chatLinks({ messenger: 'javascript:alert(1)' })).toEqual([])
     expect(chatLinks(undefined)).toEqual([])
   })

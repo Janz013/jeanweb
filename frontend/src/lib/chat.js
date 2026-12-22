@@ -12,7 +12,8 @@ export function chatLinks(social = {}) {
   const out = []
   if (social.messenger && /^https:\/\//i.test(social.messenger)) out.push({ id: 'messenger', label: 'Messenger', href: social.messenger })
   const wa = intlDigits(social.whatsapp)
-  if (wa) out.push({ id: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/${wa}` })
+  // WhatsApp's own api.whatsapp.com address: some networks block the wa.me short link.
+  if (wa) out.push({ id: 'whatsapp', label: 'WhatsApp', href: `https://api.whatsapp.com/send?phone=${wa}` })
   const vb = intlDigits(social.viber)
   if (vb) out.push({ id: 'viber', label: 'Viber', href: `viber://chat?number=%2B${vb}` })
   return out

@@ -54,6 +54,9 @@ function formatTime(hhmm) {
   return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
+/** The transparent logo for emails, served by the website (frontend/public/brand). */
+const EMAIL_LOGO = '/brand/logo-email.png';
+
 /** An image URL mail apps can load: only https (a localhost link would show as a broken image). */
 function publicImageUrl(url) {
   if (!url) return null;
@@ -72,9 +75,10 @@ const PAGE_BG = '#e6f4fb';
  */
 function layout(company, title, bodyHtml, { preheader = '', help = true } = {}) {
   // The bundled logos (/brand/…) have a white background; emails use the transparent version on the blue page.
-  // The built-in logo travels inside the email (see mailer.inlineImages), so it shows even where web pictures are hidden.
+  // The logo loads from the website, so Gmail never lists it as an attachment (it did in threads of similar
+  // emails). Only without a public https address (local testing) does it travel inside the email instead.
   const builtIn = !company.logoUrl || company.logoUrl.startsWith('/brand/');
-  const logo = builtIn ? `cid:${mailer.LOGO_CID}` : publicImageUrl(company.logoUrl) ?? `cid:${mailer.LOGO_CID}`;
+  const logo = (builtIn ? publicImageUrl(EMAIL_LOGO) : publicImageUrl(company.logoUrl) ?? publicImageUrl(EMAIL_LOGO)) ?? `cid:${mailer.LOGO_CID}`;
   const site = env.CLIENT_URL.replace(/\/$/, '');
   const contactLine = [company.phone, company.email].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
   const brand = logo

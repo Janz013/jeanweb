@@ -1,4 +1,4 @@
-// The agency logo travels inside every email, so inboxes that hide web pictures still show it. Nothing is sent: fetch is faked.
+// The agency logo loads from the website (no attachment); without a public https address it travels inside the email. Nothing is sent: fetch is faked.
 const mailer = require('../src/config/mailer');
 
 describe('email logo', () => {
@@ -10,7 +10,34 @@ describe('email logo', () => {
     fetchSpy.mockRestore();
   });
 
-  test('the email frame points at the inline logo', async () => {
+  test('the email frame loads the logo from the website, with no attachment', async () => {
+    // A fresh copy of the email code, as on the live website (https address).
+    const before = process.env.CLIENT_URL;
+    process.env.CLIENT_URL = 'https://on-itpalawan.com';
+    const sent = [];
+    try {
+      let liveMailer;
+      let liveEmail;
+      jest.isolateModules(() => {
+        liveMailer = require('../src/config/mailer');
+        liveEmail = require('../src/services/emailService');
+      });
+      const spy = jest.spyOn(liveMailer, 'sendMail').mockImplementation(async (m) => sent.push(m));
+      try {
+        await liveEmail.guestTrackingLink({ contactName: 'Ana', contactEmail: 'ana.logo@e2e.example.com', referenceNo: 'OIP-261220-ABCDEF' }, 'tok');
+      } finally {
+        spy.mockRestore();
+      }
+    } finally {
+      if (before === undefined) delete process.env.CLIENT_URL;
+      else process.env.CLIENT_URL = before;
+    }
+    expect(sent[0].html).toContain('src="https://on-itpalawan.com/brand/logo-email.png"');
+    expect(sent[0].html).not.toContain('cid:');
+    expect(mailer.inlineImages(sent[0].html)).toHaveLength(0);
+  });
+
+  test('without a public https address (local testing) the logo travels inside the email', async () => {
     const emailService = require('../src/services/emailService');
     const sent = [];
     const spy = jest.spyOn(mailer, 'sendMail').mockImplementation(async (m) => sent.push(m));

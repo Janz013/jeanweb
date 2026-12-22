@@ -6,7 +6,6 @@ const mailer = require('../config/mailer');
 const env = require('../config/env');
 const prisma = require('../config/prisma');
 const { ymdOf } = require('../utils/dates');
-const { wiseOption, wisePayUrl } = require('../utils/wiseLink');
 const { depositOf, depositDue } = require('../utils/deposit');
 
 const BRAND = { navy: '#0e3d5c', sea: '#38bdf8' };
@@ -235,29 +234,6 @@ function bookingReceived(b, { guestToken } = {}) {
   );
 }
 
-/** GCash / Maya / bank details (and QR codes) from Website Settings, as an email block. */
-function payOptionsBlock(options) {
-  const rows = options
-    .filter((o) => o && o.method !== 'WISE' && o.method !== 'CASH')
-    .map((o) => {
-      const lines = [o.bankName, o.accountName, o.accountNumber].filter(Boolean);
-      const qr = publicImageUrl(o.qrUrl);
-      const logo = publicImageUrl(o.logoUrl);
-      if (!lines.length && !qr) return '';
-      return `<tr><td style="padding:14px 18px;border-top:1px solid #e2e8f0;vertical-align:top">
-        <div style="font-weight:700;color:${BRAND.navy}">${logo ? `<img src="${esc(logo)}" width="28" height="28" alt="" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:8px;border-radius:6px;border:1px solid #e2e8f0;background:#fff">` : ''}${esc(o.label || o.method)}</div>
-        ${lines.map((l) => `<div style="font-size:14px;color:#334155">${esc(l)}</div>`).join('')}
-        ${o.details ? `<div style="font-size:13px;color:#64748b;margin-top:4px">${esc(o.details)}</div>` : ''}
-        ${qr ? `<div style="margin-top:8px"><a href="${esc(qr)}" style="font-size:14px;font-weight:700;color:#0369a1;text-decoration:none">Show the ${esc(o.label || o.method)} QR code &rarr;</a></div>` : ''}
-      </td></tr>`;
-    })
-    .filter(Boolean);
-  if (!rows.length) return '';
-  return `
-    <h2 style="margin:28px 0 10px;font-size:16px;color:${BRAND.navy}">Ways to pay</h2>
-    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e2e8f0;border-radius:10px;border-collapse:separate">${rows.join('')}</table>`;
-}
-
 /** The half not paid as deposit: paid in person on the tour day. */
 const inPersonLine = (balance) =>
   balance > 0 ? `<p style="margin-top:16px">Remaining balance: <strong>${esc(peso(balance))}</strong>, to be paid in person on the tour day.</p>` : '';
@@ -273,27 +249,21 @@ async function payBlock(b) {
   return depositBlock(b.referenceNo, Number(depositDue(b)));
 }
 
+/** The deposit still to pay. How to pay (GCash, bank, Wise…) is on the reservation page, not in emails. */
 async function depositBlock(referenceNo, due) {
   if (!(due > 0)) return '';
-  const b = { referenceNo };
-  const balance = due;
-  const amountLine = `<p style="margin-top:16px">50% deposit to pay now: <strong>${esc(peso(balance))}</strong>. Please write your reference <strong>${esc(b.referenceNo)}</strong> in the payment message, then tap <strong>I’ve paid</strong> on your reservation page.</p>`;
-  const row = await prisma.websiteSetting.findUnique({ where: { key: 'payment_instructions' } });
-  const options = Array.isArray(row?.value?.options) ? row.value.options : [];
-  const wise = wiseOption(row?.value);
-  const local = payOptionsBlock(options);
-  const wiseHtml = wise
-    ? `<p style="margin-top:16px">You can also pay securely online through Wise, from any country. Your reference <strong>${esc(b.referenceNo)}</strong> is filled in for you.</p>
-    ${button(wisePayUrl(wise.paymentLink, { amount: balance, reference: b.referenceNo, prefillAmount: wise.prefillAmount !== false }), 'Pay with Wise')}`
-    : '';
-  return `
-    ${amountLine}
-    ${local}
-    ${wiseHtml}`;
+  return `<p style="margin-top:16px">50% deposit to pay now: <strong>${esc(peso(due))}</strong>. Open your reservation below to see how to pay. Please write your reference <strong>${esc(referenceNo)}</strong> in the payment message, then tap <strong>I’ve paid</strong> on your reservation page.</p>`;
+}
+
+/** Button to the reservation: straight in with a fresh private link, else the "find my reservation" page. */
+function reservationButton(link, { referenceNo, tripRef = null, label }) {
+  if (!link?.token) return `${button(`${env.CLIENT_URL}/bookings/track`, label)}${note('Open it with the private link from your first email, or enter your reference number and email on that page to get a new link.')}`;
+  const url = link.tripRef || tripRef ? tripUrl(link.tripRef || tripRef, link.token) : trackingUrl(referenceNo, link.token);
+  return `${button(url, label)}${note('This button is your private link to your reservation. Please do not share it. Links in earlier emails no longer work.')}`;
 }
 
 /** To the customer whenever the booking status changes. */
-function bookingStatusChanged(b, { remarks, accepted = false } = {}) {
+function bookingStatusChanged(b, { remarks, accepted = false, link = null } = {}) {
   const key = accepted ? 'ACCEPTED' : b.status;
   const intro = {
     ACCEPTED: 'Good news! Your date is available and we have <strong>accepted</strong> your reservation. To confirm it, please pay the <strong>50% deposit</strong> shown below. The other half is paid in person on the tour day.',
@@ -302,15 +272,13 @@ function bookingStatusChanged(b, { remarks, accepted = false } = {}) {
     CANCELLED: 'Your reservation has been <strong>cancelled</strong>.',
     COMPLETED: 'Thank you for travelling with us! We hope you enjoyed the tour. We would love to hear your feedback.',
   }[key] ?? `Your reservation status is now ${esc(b.status)}.`;
-  const link = `${env.CLIENT_URL}/bookings/track`;
   const compose = async () => `
     <p style="margin:0 0 12px">Hi ${esc(b.contactName)},</p>
     <p style="margin:0">${intro}</p>
     ${remarks ? `<p><strong>Note from our team:</strong> ${esc(remarks)}</p>` : ''}
     ${bookingSummary(b)}
     ${await payBlock(b)}
-    ${button(link, 'Check your reservation')}
-    ${note('Open it with the private link from your first email, or enter your reference number and email on that page to get a new link.')}`;
+    ${reservationButton(link, { referenceNo: b.referenceNo, label: key === 'ACCEPTED' ? 'View your reservation and pay' : 'Check your reservation' })}`;
   return dispatch(
     compose().then((body) => send(b.contactEmail, `Reservation ${STATUS_LABEL[key]?.toLowerCase() ?? 'updated'} (${b.referenceNo})`, `Reservation ${STATUS_LABEL[key]?.toLowerCase() ?? 'update'}`, body, { preheader: `${b.tourPackage?.title ?? 'Your tour'} on ${formatDate(b.travelDate)}` })),
     'bookingStatusChanged'
@@ -383,7 +351,7 @@ function tripReceived(t, { guestToken } = {}) {
  * To the customer when staff confirm, reject, cancel or complete a whole cart reservation.
  * `changed` are the tours that moved (the others keep their own status and are listed too).
  */
-function tripStatusChanged(t, { status, remarks, changed }) {
+function tripStatusChanged(t, { status, remarks, changed, link = null }) {
   const intro = {
     ACCEPTED: 'Good news! Your dates are available and we have <strong>accepted</strong> your reservation. To confirm it, please pay the <strong>50% deposit</strong> shown below. The other half is paid in person on the tour day.',
     CONFIRMED: 'Good news! We received your deposit and your reservation is <strong>confirmed</strong>.',
@@ -401,8 +369,7 @@ function tripStatusChanged(t, { status, remarks, changed }) {
     ${remarks ? `<p><strong>Note from our team:</strong> ${esc(remarks)}</p>` : ''}
     ${tripSummary(t)}
     ${status === 'CONFIRMED' ? inPersonLine(balance) : status === 'ACCEPTED' ? await depositBlock(t.referenceNo, deposit) : ''}
-    ${button(trackPage(), 'Check your reservation')}
-    ${openNote()}`;
+    ${reservationButton(link, { referenceNo: t.referenceNo, tripRef: t.referenceNo, label: status === 'ACCEPTED' ? 'View your reservation and pay' : 'Check your reservation' })}`;
   const word = STATUS_LABEL[status]?.toLowerCase() ?? 'updated';
   return dispatch(compose().then((body) => send(t.contactEmail, `Reservation ${word} (${t.referenceNo})`, `Reservation ${word}`, body)), 'tripStatusChanged');
 }

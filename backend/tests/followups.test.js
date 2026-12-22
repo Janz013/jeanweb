@@ -203,10 +203,11 @@ describe('Reminder emails', () => {
     const claimed = await book(sch, 1);
     const pending = await book(sch, 1); // not accepted yet: nothing to pay
     const confirmed = await book(sch, 1); // deposit paid: the rest is paid in person
+    // Told us they paid (with the first email's link, before accepting replaced it).
+    expect((await request(app).post(`/api/bookings/track/${claimed.booking.referenceNo}/payment-claim`).set('X-Booking-Token', claimed.guestAccessToken).send({ reference: 'BANK-1' })).status).toBe(200);
     await accept(unpaid.booking.id);
     await accept(claimed.booking.id);
     await confirm(confirmed.booking.id);
-    await request(app).post(`/api/bookings/track/${claimed.booking.referenceNo}/payment-claim`).set('X-Booking-Token', claimed.guestAccessToken).send({ reference: 'BANK-1' });
     const mail = captureEmails();
     try {
       await reminders.sendPaymentReminders();

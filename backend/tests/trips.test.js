@@ -164,6 +164,9 @@ describe('Trips: several tours in one checkout', () => {
         const toGuest = mail.sent.filter((m) => m.to === 'lito@example.com');
         expect(toGuest.map((m) => m.subject)).toEqual([`Reservation accepted (${trip.referenceNo})`]);
         expect(toGuest[0].html).toContain('₱4,000');
+        // Its button opens the whole reservation with a fresh private link.
+        expect(toGuest[0].html).toContain(`/trips/${trip.referenceNo}?t=`);
+        expect(toGuest[0].html).not.toContain('Ways to pay');
       } finally {
         mail.restore();
       }

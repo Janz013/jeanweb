@@ -270,12 +270,31 @@ async function accept(bookingId, { actorId = null, remarks = null } = {}) {
   return prisma.booking.findUnique({ where: { id: bookingId }, include: OWNER_INCLUDE });
 }
 
+/**
+ * A fresh private link for the email that asks for the deposit, so its button opens the reservation
+ * page directly (only token hashes are stored). Links in earlier emails stop working. A tour of a cart
+ * reservation shares the trip's link.
+ */
+async function freshLink(b) {
+  const token = randomToken();
+  const hash = sha256(token);
+  if (b.tripId) {
+    await prisma.$transaction([
+      prisma.trip.update({ where: { id: b.tripId }, data: { guestAccessTokenHash: hash } }),
+      prisma.booking.updateMany({ where: { tripId: b.tripId }, data: { guestAccessTokenHash: hash } }),
+    ]);
+    return { token, tripRef: b.trip?.referenceNo ?? null };
+  }
+  await prisma.booking.update({ where: { id: b.id }, data: { guestAccessTokenHash: hash } });
+  return { token, tripRef: null };
+}
+
 /** Staff action from the admin dashboard. */
 async function changeStatusByStaff(bookingId, to, { req, remarks }) {
   if (to === 'ACCEPTED') {
     const booking = await accept(bookingId, { actorId: req.user.id, remarks });
     await activity.log(req, 'BOOKING_ACCEPTED', 'Booking', booking.id, { referenceNo: booking.referenceNo, remarks: remarks || undefined });
-    emailService.bookingStatusChanged(booking, { remarks, accepted: true });
+    emailService.bookingStatusChanged(booking, { remarks, accepted: true, link: await freshLink(booking) });
     return booking;
   }
   if (to === 'REJECTED' && !remarks) throw ApiError.unprocessable('Please give a reason for rejecting', [{ field: 'remarks', message: 'Reason is required' }]);
@@ -360,6 +379,7 @@ module.exports = {
   isUniqueOn,
   transition,
   accept,
+  freshLink,
   changeStatusByStaff,
   assertCustomerCanCancel,
   getByGuestToken,

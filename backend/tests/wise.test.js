@@ -36,38 +36,25 @@ describe('Wise payment link', () => {
     expect((await request(app).get('/api/settings/public')).body.data.payment_instructions.options[1].paymentLink).toBe(WISE);
   });
 
-  test('the accepted email carries a Pay with Wise button for the 50% deposit', async () => {
+  test('the accepted email has no payment methods: its button opens the reservation page, where the customer pays', async () => {
     await setWise({ paymentLink: WISE, prefillAmount: true });
     const sch = await newSchedule({ price: '2500.00' });
-    const booking = await book(sch, 2, 'anna.wise@example.com');
+    const res = await request(app).post('/api/bookings').set('Idempotency-Key', crypto.randomUUID()).send(bookingBody(sch, 2, { contact: { name: 'Anna Schmidt', email: 'anna.wise@example.com', phone: '+49 151 2345 6789' } }));
+    const { booking, guestAccessToken: firstToken } = res.body.data;
     const mail = captureEmails();
     try {
       expect((await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'ACCEPTED' })).status).toBe(200);
       await flush();
       const msg = mail.sent.find((m) => m.to === 'anna.wise@example.com' && /accepted/i.test(m.subject));
-      expect(msg.html).toContain('Pay with Wise');
-      expect(msg.html).toContain(`${WISE}?amount=2500.00&amp;currency=PHP&amp;description=${booking.referenceNo}`);
-    } finally {
-      mail.restore();
-    }
-  });
-
-  test('no Wise button without a link, or when the agency turned off the amount', async () => {
-    const sch = await newSchedule({ price: '2500.00' });
-    await setWise({ paymentLink: null });
-    const a = await book(sch, 1, 'anna.nolink@example.com');
-    await setWise({ paymentLink: WISE, prefillAmount: false });
-    const b = await book(sch, 1, 'anna.noamount@example.com');
-    const mail = captureEmails();
-    try {
-      await setWise({ paymentLink: null });
-      await admin.patch(`/api/admin/bookings/${a.id}/status`).send({ status: 'ACCEPTED' });
-      await flush();
-      await setWise({ paymentLink: WISE, prefillAmount: false });
-      await admin.patch(`/api/admin/bookings/${b.id}/status`).send({ status: 'ACCEPTED' });
-      await flush();
-      expect(mail.sent.find((m) => m.to === 'anna.nolink@example.com' && /accepted/i.test(m.subject)).html).not.toContain('Pay with Wise');
-      expect(mail.sent.find((m) => m.to === 'anna.noamount@example.com' && /accepted/i.test(m.subject)).html).toContain(`${WISE}?description=${b.referenceNo}`);
+      expect(msg.html).not.toContain('Pay with Wise');
+      expect(msg.html).not.toContain(WISE);
+      expect(msg.html).toContain('₱2,500.00');
+      expect(msg.html).toContain('View your reservation and pay');
+      const token = msg.html.match(new RegExp(`/bookings/track/${booking.referenceNo}\\?t=([\\w-]+)`))[1];
+      const track = (t) => request(app).get(`/api/bookings/track/${booking.referenceNo}`).set('X-Booking-Token', t);
+      expect((await track(token)).status).toBe(200);
+      // The link from the first email no longer works.
+      expect((await track(firstToken)).status).toBe(404);
     } finally {
       mail.restore();
     }
@@ -116,7 +103,7 @@ describe('GCash QR code and bank details', () => {
     expect((await request(app).get('/api/settings/public')).body.data.payment_instructions.options[0]).toMatchObject({ logoUrl: LOGO });
   });
 
-  test('the accepted email lists the GCash and bank details', async () => {
+  test('the accepted email does not list the GCash and bank details (they are on the reservation page)', async () => {
     await admin.put('/api/admin/settings/payment_instructions').send({ options: LOCAL });
     const sch = await newSchedule({ price: '1500.00' });
     const booking = await book(sch, 1, 'anna.gcash@example.com');
@@ -125,9 +112,9 @@ describe('GCash QR code and bank details', () => {
       await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'ACCEPTED' });
       await flush();
       const html = mail.sent.find((m) => m.to === 'anna.gcash@example.com' && /accepted/i.test(m.subject)).html;
-      expect(html).toContain('Ways to pay');
-      expect(html).toContain('0917 123 4567');
-      expect(html).toContain('1234-5678-90');
+      expect(html).not.toContain('Ways to pay');
+      expect(html).not.toContain('0917 123 4567');
+      expect(html).not.toContain('1234-5678-90');
       expect(html).toContain('₱1,500.00');
       expect(html).not.toContain('Pay with Wise');
     } finally {

@@ -11,7 +11,6 @@ import TourDetailPage from './pages/public/TourDetailPage'
 import DestinationsPage from './pages/public/DestinationsPage'
 import DestinationDetailPage from './pages/public/DestinationDetailPage'
 import GalleryPage from './pages/public/GalleryPage'
-import GuestReviewsPage from './pages/public/GuestReviewsPage'
 import ContactPage from './pages/public/ContactPage'
 import NotFoundPage from './pages/public/NotFoundPage'
 import BookingWizardPage from './pages/booking/BookingWizardPage'
@@ -69,7 +68,6 @@ export default function App() {
         <Route path="destinations" element={<DestinationsPage />} />
         <Route path="destinations/:slug" element={<DestinationDetailPage />} />
         <Route path="gallery" element={<GalleryPage />} />
-        <Route path="reviews" element={<GuestReviewsPage />} />
         <Route path="contact" element={<ContactPage />} />
         <Route path="privacy" element={<LegalPage kind="privacy" />} />
         <Route path="terms" element={<LegalPage kind="terms" />} />

@@ -31,10 +31,6 @@ module.exports = {
   async publicSettings(_req, res) {
     ok(res, await svc.publicSettings());
   },
-  async listReviews(req, res) {
-    const { items, meta } = await svc.listReviews(req.data);
-    ok(res, items, { meta });
-  },
   async featuredReviews(_req, res) {
     ok(res, await svc.featuredReviews());
   },

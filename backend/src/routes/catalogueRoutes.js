@@ -14,6 +14,7 @@ r.get('/destinations/:slug', validate(v.slug), ctrl.getDestination);
 r.get('/categories', ctrl.listCategories);
 r.get('/gallery', validate(v.gallery), ctrl.gallery);
 r.get('/settings/public', ctrl.publicSettings);
+r.get('/reviews', validate(v.listReviews), ctrl.listReviews);
 r.get('/reviews/featured', ctrl.featuredReviews);
 
 module.exports = r;

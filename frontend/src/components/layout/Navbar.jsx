@@ -8,10 +8,10 @@ import UserMenu, { Avatar } from './UserMenu'
 import useTripCart from '../../hooks/useTripCart'
 
 const linkCls = ({ isActive }) =>
-  `rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-600' : 'text-brand-700 hover:text-sea-600'}`
+  `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-600' : 'text-brand-700 hover:text-sea-600'}`
 /** The same links in white, for the see-through bar over a photo. */
 const clearLinkCls = ({ isActive }) =>
-  `rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-300' : 'text-white/90 hover:text-sea-200'}`
+  `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-300' : 'text-white/90 hover:text-sea-200'}`
 
 /** True once the page has scrolled away from the very top. */
 function useScrolled() {
@@ -71,7 +71,7 @@ export default function Navbar({ photoTop = false }) {
           <img src={clear ? '/brand/logo-wide-light.png' : '/brand/logo-wide-clear.png'} alt="On-It Palawan Travel and Tours" className="h-10 w-auto lg:h-14" />
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">
           {NAV_LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={deskLink}>
               {l.label}
@@ -79,7 +79,7 @@ export default function Navbar({ photoTop = false }) {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           {tripCount > 0 && (
             <Link to="/trip" className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold ${plain}`} aria-label={`My trip, ${tripCount} tour${tripCount === 1 ? '' : 's'}`}>
               <ListChecks size={18} aria-hidden /> My trip
@@ -98,7 +98,7 @@ export default function Navbar({ photoTop = false }) {
 
         <button
           type="button"
-          className={`rounded-lg p-2 lg:hidden ${clear ? 'text-white hover:bg-white/10' : 'text-brand-700 hover:bg-brand-50'}`}
+          className={`rounded-lg p-2 xl:hidden ${clear ? 'text-white hover:bg-white/10' : 'text-brand-700 hover:bg-brand-50'}`}
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'Close menu' : 'Open menu'}
@@ -109,7 +109,7 @@ export default function Navbar({ photoTop = false }) {
       </Container>
 
       {open && (
-        <nav id="mobile-menu" className="border-t border-slate-200 bg-white lg:hidden" aria-label="Mobile">
+        <nav id="mobile-menu" className="border-t border-slate-200 bg-white xl:hidden" aria-label="Mobile">
           <Container className="flex flex-col gap-1 py-4">
             {NAV_LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={linkCls}>

@@ -28,4 +28,5 @@ module.exports = {
     query('featured').optional().isBoolean().toBoolean(),
   ],
   gallery: [query('destination').optional().isSlug(), query('tour').optional().isSlug()],
+  listReviews: [...c.pageQuery, query('tour').optional().isSlug()],
 };

@@ -271,7 +271,7 @@ function review(r, { admin = false } = {}) {
     comment: r.comment,
     adminReply: r.adminReply,
     createdAt: r.createdAt,
-    ...(r.tourPackage && { tourPackage: { id: r.tourPackage.id, title: r.tourPackage.title, slug: r.tourPackage.slug } }),
+    ...(r.tourPackage && { tourPackage: { id: r.tourPackage.id, title: r.tourPackage.title, slug: r.tourPackage.slug, kind: r.tourPackage.kind ?? 'TOUR' } }),
     ...(admin && {
       status: r.status,
       isFeatured: r.isFeatured,

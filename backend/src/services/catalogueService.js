@@ -230,11 +230,39 @@ async function publicSettings() {
 async function featuredReviews(limit = 9) {
   const rows = await prisma.review.findMany({
     where: { status: 'APPROVED', isFeatured: true },
-    include: { tourPackage: { select: { id: true, title: true, slug: true } } },
+    include: { tourPackage: { select: { id: true, title: true, slug: true, kind: true } } },
     orderBy: { createdAt: 'desc' },
     take: limit,
   });
   return rows.map((r) => s.review(r));
+}
+
+/**
+ * The public Reviews page: approved reviews, newest first, with the overall rating and the tours and van
+ * transfers that have reviews (for the filter). `tour` (a slug) narrows to one. Reviews of tours that are
+ * no longer shown on the website are left out; testimonials staff added without a tour are kept.
+ */
+async function listReviews(q) {
+  const pg = paginate(q, 12);
+  const where = q.tour
+    ? { status: 'APPROVED', tourPackage: { ...visiblePackage(), slug: q.tour } }
+    : { status: 'APPROVED', OR: [{ tourPackageId: null }, { tourPackage: visiblePackage() }] };
+  const [rows, total, agg, byTour] = await Promise.all([
+    prisma.review.findMany({ where, include: { tourPackage: { select: { id: true, title: true, slug: true, kind: true } } }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: pg.skip, take: pg.take }),
+    prisma.review.count({ where }),
+    prisma.review.aggregate({ where, _avg: { rating: true } }),
+    prisma.review.groupBy({ by: ['tourPackageId'], where: { status: 'APPROVED', tourPackage: visiblePackage() }, _count: { _all: true } }),
+  ]);
+  const counts = new Map(byTour.map((g) => [g.tourPackageId, g._count._all]));
+  const tours = await prisma.tourPackage.findMany({ where: { id: { in: [...counts.keys()] } }, select: { id: true, title: true, slug: true, kind: true }, orderBy: { title: 'asc' } });
+  return {
+    items: {
+      reviews: rows.map((r) => s.review(r)),
+      summary: { average: total ? Number(agg._avg.rating.toFixed(1)) : 0, count: total },
+      tours: tours.map((t) => ({ slug: t.slug, title: t.title, kind: t.kind, count: counts.get(t.id) })),
+    },
+    meta: pageMeta(pg, total),
+  };
 }
 
 /** Small aggregate used by the homepage (one round-trip). */
@@ -266,6 +294,7 @@ module.exports = {
   gallery,
   publicSettings,
   featuredReviews,
+  listReviews,
   homepage,
   bookableSchedule,
   PUBLIC_SETTING_KEYS,

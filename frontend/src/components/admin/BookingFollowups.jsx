@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { BadgeCheck, Ban, Clock3, MessageSquareWarning } from 'lucide-react'
+import { BadgeCheck, Ban, Clock3, Download, MessageSquareWarning } from 'lucide-react'
 import api from '../../lib/api'
 import { useToast } from '../../context/toast'
 import { Btn, Modal } from './ui'
@@ -37,10 +37,17 @@ export function PaymentClaimBanner({ booking, onRecord, onChanged }) {
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-semibold text-slate-900">The customer says they paid</p>
         <p className="mt-0.5 text-slate-600">
-          Reference <strong className="font-mono">{c.reference}</strong>
+          {c.reference ? (
+            <>
+              Reference <strong className="font-mono">{c.reference}</strong>
+            </>
+          ) : (
+            'No reference given'
+          )}
           {c.amount && <> · {peso(c.amount)}</>} · {when(c.claimedAt)}
         </p>
         {c.note && <p className="mt-0.5 text-slate-600">“{c.note}”</p>}
+        {c.hasProof && <ProofImage bookingId={booking.id} referenceNo={booking.referenceNo} version={c.claimedAt} />}
         <p className="mt-1 text-xs text-slate-500">Check your Wise, GCash or bank account first, then record the payment.</p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -51,6 +58,60 @@ export function PaymentClaimBanner({ booking, onRecord, onChanged }) {
           Not received
         </Btn>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The customer's screenshot of the payment. It is private, so it is loaded with the staff session (not a
+ * public link) and shown from a local copy. Click to see it full size.
+ */
+function ProofImage({ bookingId, referenceNo, version }) {
+  const [state, setState] = useState({ key: null, url: null, failed: false })
+  const [big, setBig] = useState(false)
+  const key = `${bookingId}|${version}`
+  useEffect(() => {
+    let url = null
+    let active = true
+    api
+      .get(`/admin/bookings/${bookingId}/payment-proof`, { responseType: 'blob', timeout: 60000 })
+      .then((res) => {
+        url = URL.createObjectURL(res.data)
+        if (active) setState({ key, url, failed: false })
+        else URL.revokeObjectURL(url)
+      })
+      .catch(() => active && setState({ key, url: null, failed: true }))
+    return () => {
+      active = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [bookingId, key])
+  const ready = state.key === key
+  if (ready && state.failed) return <p className="mt-2 text-sm text-rose-700">The screenshot could not be loaded. Reload the page to try again.</p>
+  return (
+    <div className="mt-2">
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Screenshot of the payment</p>
+      {ready && state.url ? (
+        <button type="button" onClick={() => setBig(true)} className="block overflow-hidden rounded-lg ring-1 ring-slate-200 hover:ring-sea-400" aria-label="See the payment screenshot full size">
+          <img src={state.url} alt={`Payment screenshot for ${referenceNo}`} className="h-32 w-auto max-w-full bg-white object-contain" />
+        </button>
+      ) : (
+        <div className="h-32 w-24 animate-pulse rounded-lg bg-slate-100" aria-label="Loading the screenshot" />
+      )}
+      {big && state.url && (
+        <Modal
+          title={`Payment screenshot · ${referenceNo}`}
+          size="lg"
+          onClose={() => setBig(false)}
+          footer={
+            <a href={state.url} download={`payment-${referenceNo}`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <Download size={16} aria-hidden /> Download
+            </a>
+          }
+        >
+          <img src={state.url} alt={`Payment screenshot for ${referenceNo}`} className="mx-auto max-h-[70vh] w-auto rounded-lg object-contain" />
+        </Modal>
+      )}
     </div>
   )
 }

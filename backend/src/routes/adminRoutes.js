@@ -143,6 +143,17 @@ r.patch('/bookings/:id/meeting-place', validate(v.bookingMeetingPlace), async (r
 r.patch('/bookings/:id/notes', validate(v.bookingNotes), async (req, res) => ok(res, await adminBookings.updateNotes(req.data.id, req.data.adminNotes, req)));
 r.get('/bookings/:id/print', validate(v.id), async (req, res) => adminBookings.printSlip(req.data.id, res));
 r.patch('/bookings/:id/pickup-time', validate(v.bookingPickupTime), async (req, res) => ok(res, await followups.setPickupTime(req.data.id, req.data.pickupTime, req), { message: 'Pick-up time saved' }));
+// The customer's screenshot of their payment: private, so it is passed on only to signed-in staff.
+r.get('/bookings/:id/payment-proof', validate(v.id), async (req, res) => {
+  const proof = await followups.paymentProof(req.data.id);
+  res.set({
+    'Content-Type': proof.contentType,
+    'Content-Disposition': `inline; filename="payment-${proof.referenceNo}.${proof.ext}"`,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.send(proof.buffer);
+});
 r.post('/bookings/:id/payment-claim/dismiss', validate(v.id), async (req, res) => ok(res, await followups.dismissPaymentClaim(req.data.id, req), { message: 'Payment note cleared' }));
 r.post('/bookings/:id/cancel-request', validate(v.bookingCancelRequest), async (req, res) => {
   const data = await followups.resolveCancelRequest(req.data.id, { approve: req.data.approve, remarks: req.data.remarks }, req);

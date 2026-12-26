@@ -6,6 +6,8 @@ node_modules
 coverage
 # Images saved locally in development (no Cloudinary keys yet)
 uploads/
+# Customers' payment screenshots saved locally in development (private)
+private-uploads/
 
 # Database backups (contain customer data: never commit)
 backups/

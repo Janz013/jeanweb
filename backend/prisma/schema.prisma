@@ -412,6 +412,8 @@ model Booking {
   paymentClaimAmount    Decimal?      @map("payment_claim_amount") @db.Decimal(12, 2)
   paymentClaimNote      String?       @map("payment_claim_note") @db.VarChar(500)
   paymentClaimedAt      DateTime?     @map("payment_claimed_at")
+  /// Where the customer's screenshot of the payment is kept (private: only staff can open it). Removed once handled.
+  paymentClaimProof     String?       @map("payment_claim_proof") @db.VarChar(255)
   /// Customer asked to cancel after the online-cancellation cutoff; staff decide.
   cancelRequestedAt     DateTime?     @map("cancel_requested_at")
   cancelRequestReason   String?       @map("cancel_request_reason") @db.VarChar(500)

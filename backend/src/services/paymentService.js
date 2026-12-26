@@ -14,6 +14,7 @@ const { today, dateOnly } = require('../utils/dates');
 const { paginate, pageMeta } = require('../utils/pagination');
 const activity = require('./activityLogService');
 const emailService = require('./emailService');
+const proofs = require('./paymentProofService');
 
 const PAYMENT_INCLUDE = {
   recordedBy: { select: { id: true, firstName: true, lastName: true, email: true } },
@@ -87,6 +88,7 @@ function afterChange(booking, payment) {
 
 async function record(bookingId, data, req) {
   const paymentDate = assertPaymentDate(data.paymentDate);
+  const handledProofs = [];
   const { payment, booking } = await prisma.$transaction(async (tx) => {
     const b = await lockBooking(tx, bookingId);
     if (b.partnerAgency) throw ApiError.conflict('Payments are not tracked for guests from a partner agency');
@@ -109,10 +111,12 @@ async function record(bookingId, data, req) {
     });
     // The customer's "I've paid" note has now been handled.
     if (data.type === 'PAYMENT' && b.paymentClaimedAt) {
-      await tx.booking.update({ where: { id: bookingId }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null } });
+      await tx.booking.update({ where: { id: bookingId }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null, paymentClaimProof: null } });
+      handledProofs.push(b.paymentClaimProof);
     }
     return { payment: p, booking: await recompute(tx, bookingId) };
   });
+  proofs.removeAll(handledProofs); // the screenshot has done its job
   await activity.log(req, data.type === 'REFUND' ? 'REFUND_RECORDED' : 'PAYMENT_RECORDED', 'ManualPayment', payment.id, {
     referenceNo: booking.referenceNo, amount: data.amount, method: data.method, paymentStatus: booking.paymentStatus,
   });
@@ -227,6 +231,7 @@ async function recordForTrip(tripId, data, req) {
   const amount = D(data.amount);
   if (amount.lte(0)) throw ApiError.unprocessable('Amount must be more than zero', [{ field: 'amount', message: 'Must be more than 0' }]);
 
+  const handledProofs = [];
   const { trip, rows } = await prisma.$transaction(async (tx) => {
     const t = await tx.trip.findUnique({ where: { id: tripId }, select: { id: true, referenceNo: true } });
     if (!t) throw ApiError.notFound('Reservation not found');
@@ -267,13 +272,15 @@ async function recordForTrip(tripId, data, req) {
         data: { bookingId: b.id, type: 'PAYMENT', amount: part, method: data.method, paymentDate, transactionReference: data.transactionReference || null, notes, recordedById: req.user.id },
       });
       if (b.paymentClaimedAt) {
-        await tx.booking.update({ where: { id: b.id }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null } });
+        await tx.booking.update({ where: { id: b.id }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null, paymentClaimProof: null } });
+        handledProofs.push(b.paymentClaimProof);
       }
       await recompute(tx, b.id);
       created.push({ payment: p, referenceNo: b.referenceNo });
     }
     return { trip: t, rows: created };
   });
+  proofs.removeAll(handledProofs);
   await activity.log(req, 'PAYMENT_RECORDED', 'Trip', trip.id, {
     referenceNo: trip.referenceNo, amount: amount.toFixed(2), method: data.method, split: rows.map((r) => ({ referenceNo: r.referenceNo, amount: r.payment.amount.toFixed(2) })),
   });

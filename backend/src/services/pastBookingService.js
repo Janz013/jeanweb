@@ -4,11 +4,13 @@
  * Only reservations whose travel date has passed (before today, Manila time) can be listed or deleted.
  * Deleting one removes its travelers, history and recorded payments with it. A guest review is kept on the
  * tour page: only its link to the reservation is cleared. A trip (several tours sent together) is removed
- * once none of its reservations is left, and staff notifications pointing at a deleted reservation go too.
+ * once none of its reservations is left; staff notifications pointing at a deleted reservation and any
+ * payment screenshot the customer sent go too.
  */
 const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const activity = require('./activityLogService');
+const proofs = require('./paymentProofService');
 const { dateOnly, today, ymdOf } = require('../utils/dates');
 
 const LIST_LIMIT = 500;
@@ -70,7 +72,7 @@ async function removeMany(ids, req) {
   const result = await prisma.$transaction(async (tx) => {
     const found = await tx.booking.findMany({
       where: { id: { in: unique } },
-      select: { id: true, referenceNo: true, travelDate: true, status: true, numTravelers: true, scheduleId: true, tripId: true },
+      select: { id: true, referenceNo: true, travelDate: true, status: true, numTravelers: true, scheduleId: true, tripId: true, paymentClaimProof: true },
     });
     if (found.length !== unique.length) throw ApiError.notFound('Some of these reservations no longer exist. Please reload the list.');
     const now = today();
@@ -91,8 +93,9 @@ async function removeMany(ids, req) {
     const trips = tripIds.length ? await tx.trip.deleteMany({ where: { id: { in: tripIds }, bookings: { none: {} } } }) : { count: 0 };
     await tx.notification.deleteMany({ where: { link: { in: unique.map((id) => `/admin/reservations/${id}`) } } });
 
-    return { deleted: found.length, trips: trips.count, referenceNos: found.map((b) => b.referenceNo).sort() };
+    return { deleted: found.length, trips: trips.count, referenceNos: found.map((b) => b.referenceNo).sort(), proofKeys: found.map((b) => b.paymentClaimProof) };
   });
+  proofs.removeAll(result.proofKeys);
 
   await activity.log(req, 'BOOKINGS_DELETED', 'Booking', null, { count: result.deleted, referenceNos: result.referenceNos.slice(0, 100) });
   return { deleted: result.deleted, trips: result.trips };

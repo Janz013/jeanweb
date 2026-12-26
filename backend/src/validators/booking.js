@@ -58,7 +58,8 @@ module.exports = {
   trackPaymentClaim: [
     reference(),
     header('x-booking-token').isString().trim().isLength({ min: 20, max: 200 }).withMessage('Missing access token'),
-    body('reference').isString().trim().notEmpty().withMessage('Enter the reference or transaction number of your payment').bail().isLength({ max: 120 }).withMessage('Must be 120 characters or fewer'),
+    // Optional when a screenshot is sent (the service checks that one of them is there).
+    body('reference').optional({ values: 'falsy' }).isString().trim().isLength({ max: 120 }).withMessage('Must be 120 characters or fewer'),
     body('amount').optional({ values: 'falsy' }).isFloat({ gt: 0, max: 100000000 }).withMessage('Enter the amount you paid').toFloat(),
     c.optionalText('note', 500),
   ],

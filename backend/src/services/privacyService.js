@@ -9,6 +9,7 @@
 const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const activity = require('./activityLogService');
+const proofs = require('./paymentProofService');
 const { today } = require('../utils/dates');
 
 const ERASED_NAME = 'Erased customer';
@@ -22,6 +23,7 @@ const DEFAULT_RETENTION_YEARS = 5;
 async function eraseBookings(tx, ids, now) {
   if (!ids.length) return 0;
   const where = { id: { in: ids } };
+  const screenshots = await tx.booking.findMany({ where: { ...where, paymentClaimProof: { not: null } }, select: { paymentClaimProof: true } });
   const r = await tx.booking.updateMany({
     where,
     data: {
@@ -34,12 +36,14 @@ async function eraseBookings(tx, ids, now) {
       guestAccessTokenHash: null,
       paymentClaimReference: null,
       paymentClaimNote: null,
+      paymentClaimProof: null,
       cancelRequestReason: null,
       personalDataErasedAt: now,
     },
   });
   await tx.bookingGuest.updateMany({ where: { bookingId: { in: ids } }, data: { fullName: ERASED_NAME, birthDate: null, gender: null, nationality: null } });
   await tx.review.updateMany({ where: { bookingId: { in: ids } }, data: { reviewerName: 'Former guest' } });
+  proofs.removeAll(screenshots.map((b) => b.paymentClaimProof)); // payment screenshots are personal data too
   // Staff notifications quote names and references.
   await tx.notification.deleteMany({ where: { link: { in: ids.map((id) => `/admin/reservations/${id}`) } } });
   return r.count;

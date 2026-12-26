@@ -498,7 +498,8 @@ function adminPaymentClaim(b) {
   if (!env.ADMIN_NOTIFY_EMAILS.length) return Promise.resolve();
   const body = `
     <p><strong>${esc(b.contactName)}</strong> says they paid for reservation <strong>${esc(b.referenceNo)}</strong>.</p>
-    <p>Reference: <strong>${esc(b.paymentClaimReference)}</strong>${b.paymentClaimAmount != null ? `<br>Amount: <strong>${esc(peso(b.paymentClaimAmount))}</strong>` : ''}${b.paymentClaimNote ? `<br>Note: ${esc(b.paymentClaimNote)}` : ''}</p>
+    <p>Reference: <strong>${b.paymentClaimReference ? esc(b.paymentClaimReference) : 'not given'}</strong>${b.paymentClaimAmount != null ? `<br>Amount: <strong>${esc(peso(b.paymentClaimAmount))}</strong>` : ''}${b.paymentClaimNote ? `<br>Note: ${esc(b.paymentClaimNote)}` : ''}</p>
+    ${b.paymentClaimProof ? '<p>They added a <strong>screenshot of the payment</strong>: open the reservation in the admin to see it.</p>' : ''}
     <p>Please check your Wise, GCash or bank account, then record the payment.</p>
     ${button(`${env.CLIENT_URL}/admin/reservations/${b.id}`, 'Open reservation')}`;
   return dispatch(send(env.ADMIN_NOTIFY_EMAILS, `Payment to check: ${b.referenceNo}`, 'Customer says they paid', body, { help: false }), 'adminPaymentClaim');

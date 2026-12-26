@@ -236,6 +236,40 @@ describe('Reservation follow-ups (staff)', () => {
     expect(within(dialog).getByLabelText(/Transaction/)).toHaveValue('WISE-778')
   })
 
+  it('shows the customer\'s payment screenshot, loaded with the staff session, full size on click', async () => {
+    const user = userEvent.setup()
+    URL.createObjectURL = vi.fn(() => 'blob:proof')
+    URL.revokeObjectURL = vi.fn()
+    const b = booking({ status: 'CONFIRMED', paymentClaim: { ...claim, reference: null, hasProof: true } })
+    const image = new Blob(['png'], { type: 'image/png' })
+    api.get.mockImplementation(async (path, config) => {
+      if (path === '/admin/bookings/10') return { data: { success: true, data: b } }
+      if (path === '/admin/bookings/10/payment-proof') {
+        expect(config).toMatchObject({ responseType: 'blob' })
+        return { data: image }
+      }
+      throw apiError(404, `No mock for ${path}`)
+    })
+    renderAt('/admin/reservations/10', <Route path="/admin/reservations/:id" element={<ReservationDetailPage />} />, { auth: fakeAuth(adminUser) })
+    expect(await screen.findByText('No reference given', { exact: false })).toBeInTheDocument()
+    const thumb = await screen.findByRole('button', { name: 'See the payment screenshot full size' })
+    expect(URL.createObjectURL).toHaveBeenCalledWith(image)
+    expect(within(thumb).getByRole('img')).toHaveAttribute('src', 'blob:proof')
+    await user.click(thumb)
+    const dialog = await screen.findByRole('dialog', { name: /Payment screenshot/ })
+    expect(within(dialog).getByRole('link', { name: /Download/ })).toHaveAttribute('href', 'blob:proof')
+  })
+
+  it('says so when the screenshot cannot be loaded', async () => {
+    const b = booking({ status: 'CONFIRMED', paymentClaim: { ...claim, hasProof: true } })
+    api.get.mockImplementation(async (path) => {
+      if (path === '/admin/bookings/10') return { data: { success: true, data: b } }
+      throw apiError(404, 'The screenshot is no longer available')
+    })
+    renderAt('/admin/reservations/10', <Route path="/admin/reservations/:id" element={<ReservationDetailPage />} />, { auth: fakeAuth(adminUser) })
+    expect(await screen.findByText(/The screenshot could not be loaded/)).toBeInTheDocument()
+  })
+
   it('"Not received" clears the note', async () => {
     const user = userEvent.setup()
     const b = booking({ status: 'CONFIRMED', paymentClaim: claim })

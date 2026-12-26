@@ -88,7 +88,7 @@ describe('A partner guest’s reservation page', () => {
 
   it('after the tour, copies a link to the review form', async () => {
     const user = userEvent.setup()
-    const url = 'https://on-itpalawan.com/bookings/track/OIP-261216-AB12CD?t=abc123abc123abc123abc123'
+    const url = 'https://on-itpalawan.com/review/abc123abc123abc123abc1'
     api.post.mockResolvedValue({ data: { success: true, data: { url } } })
     const writeText = vi.fn().mockResolvedValue()
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
@@ -99,9 +99,9 @@ describe('A partner guest’s reservation page', () => {
     expect(screen.getByLabelText('Review link')).toHaveValue(url)
   })
 
-  it('says when the guest already reviewed', async () => {
-    open({ ...partnerBooking({ status: 'COMPLETED' }), hasReview: true })
-    expect(await screen.findByText(/This guest left a review/)).toBeInTheDocument()
+  it('says when every traveler already reviewed', async () => {
+    open({ ...partnerBooking({ status: 'COMPLETED' }), numTravelers: 2, hasReview: true, reviewCount: 2 })
+    expect(await screen.findByText(/All 2 travelers left a review/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Copy review link' })).not.toBeInTheDocument()
   })
 })

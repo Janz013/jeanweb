@@ -16,7 +16,7 @@ const DETAIL_INCLUDE = {
   guests: { orderBy: [{ isLead: 'desc' }, { id: 'asc' }] },
   payments: { orderBy: [{ paymentDate: 'asc' }, { id: 'asc' }], include: { recordedBy: userSel, updatedBy: userSel, voidedBy: userSel } },
   statusHistory: { orderBy: { createdAt: 'asc' }, include: { changedBy: userSel } },
-  review: { select: { id: true } },
+  reviews: { select: { id: true } },
   trip: { select: { id: true, referenceNo: true, _count: { select: { bookings: true } } } },
 };
 

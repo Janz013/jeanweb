@@ -137,28 +137,53 @@ function CancelPanel({ booking, token, onChanged }) {
   )
 }
 
+/** The group's review link, for the lead traveler to share: each traveler can leave their own review. */
+function GroupReviewLink({ booking }) {
+  const url = `${window.location.origin}/review/${booking.reviewKey}`
+  return (
+    <div className="mt-5 border-t border-slate-100 pt-4" data-testid="group-review-link">
+      <p className="text-sm font-semibold text-slate-800">Travelled with others?</p>
+      <p className="mt-1 text-sm text-slate-600">
+        Share this link with everyone who joined, for example in your group chat. Each of the {booking.numTravelers} travelers can leave their own review. The link only opens the review form, not your reservation.
+      </p>
+      <div className="mt-2 flex items-center gap-2">
+        <label htmlFor="group-review-url" className="sr-only">
+          Review link for your group
+        </label>
+        <input id="group-review-url" readOnly value={url} onFocus={(e) => e.target.select()} className={`${inputCls(false)} min-w-0 flex-1 font-mono text-xs`} />
+        <CopyButton text={url} />
+      </div>
+    </div>
+  )
+}
+
 function ReviewPanel({ booking, token, onChanged }) {
   const [thanks, setThanks] = useState(null)
   const { register, handleSubmit, setError, setValue, control, formState } = useForm({ defaultValues: { rating: 0, title: '', comment: '', reviewerName: booking.contactName } })
   const rating = useWatch({ control, name: 'rating' })
   if (booking.status !== 'COMPLETED') return null
+  // One review per traveler: the lead can review here, the others from the shared group link.
+  const count = booking.reviewCount ?? (booking.hasReview ? 1 : 0)
+  const open = count < booking.numTravelers
+  const share = booking.reviewKey && booking.numTravelers > 1 && open ? <GroupReviewLink booking={booking} /> : null
   if (thanks) {
     return (
       <Card>
         <p className="text-sea-800" role="status">
           {thanks}
         </p>
+        {share}
       </Card>
     )
   }
-  if (booking.hasReview) return null
+  if (!open) return null
 
   const onSubmit = async (v) => {
     try {
       const body = { rating: v.rating, ...(v.title.trim() && { title: v.title.trim() }), ...(v.comment.trim() && { comment: v.comment.trim() }), ...(v.reviewerName.trim() && { reviewerName: v.reviewerName.trim() }) }
       const res = await api.post(`/bookings/track/${booking.referenceNo}/review`, body, { headers: { 'X-Booking-Token': token } })
       setThanks(res.data.message || 'Thank you! Your review will appear once approved.')
-      onChanged({ ...booking, hasReview: true })
+      onChanged({ ...booking, hasReview: true, reviewCount: count + 1 })
     } catch (err) {
       applyServerErrors(err, setError, ['rating', 'title', 'comment', 'reviewerName'])
     }
@@ -196,6 +221,7 @@ function ReviewPanel({ booking, token, onChanged }) {
           {formState.isSubmitting ? 'Sending…' : 'Send review'}
         </button>
       </form>
+      {share}
     </Card>
   )
 }

@@ -4,7 +4,7 @@ import Container from '../../components/ui/Container'
 import Photo from '../../components/ui/Photo'
 import SectionHeading from '../../components/ui/SectionHeading'
 import { EmptyState, ErrorState, PageSkeleton } from '../../components/ui/States'
-import TourCard from '../../components/catalogue/TourCard'
+import TourCarousel from '../../components/catalogue/TourCarousel'
 import NotFoundPage from './NotFoundPage'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
@@ -58,11 +58,7 @@ export default function DestinationDetailPage() {
         <div className="mt-14">
           <SectionHeading eyebrow="Tours" title={`Tours in ${d.name}`} />
           {d.packages?.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {d.packages.map((t, i) => (
-                <TourCard key={t.id} tour={t} index={i} />
-              ))}
-            </div>
+            <TourCarousel tours={d.packages} label={`Tours in ${d.name}`} />
           ) : (
             <EmptyState icon={Compass} title="No tours here yet">
               <Link to="/tours" className="font-semibold text-brand-700 underline">

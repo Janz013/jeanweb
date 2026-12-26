@@ -2,8 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import TourCard from './TourCard'
 
-/** One row of tour cards that slides sideways: swipe or scroll on touch, arrow buttons on larger screens. */
-export default function TourCarousel({ tours, label = 'Tours' }) {
+// How wide each card is: on phones most of the screen, so the next card peeks in and shows there is more.
+const FULL = 'w-[82%] sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] xl:w-[calc((100%-3.75rem)/4)]'
+// Next to the filter column (Tour Packages page): fewer cards per view.
+const NARROW = 'w-[82%] sm:w-[calc((100%-1.25rem)/2)] xl:w-[calc((100%-2.5rem)/3)]'
+
+/**
+ * One row of tour cards that slides sideways: swipe or scroll on touch, arrow buttons on larger screens.
+ * `narrow` for a row beside the filters; `startIndex` keeps the fallback photos varied across rows.
+ */
+export default function TourCarousel({ tours, label = 'Tours', narrow = false, startIndex = 0 }) {
   const track = useRef(null)
   const [ends, setEnds] = useState({ start: true, end: true })
 
@@ -41,12 +49,12 @@ export default function TourCarousel({ tours, label = 'Tours' }) {
       <ul
         ref={track}
         onScroll={measure}
-        className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-4 pb-4 pt-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto scroll-smooth px-4 pb-4 pt-1 sm:scroll-px-0 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {tours.map((t, i) => (
-          <li key={t.id} className="flex w-[82%] shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] xl:w-[calc((100%-3.75rem)/4)]">
+          <li key={t.id} className={`flex shrink-0 snap-start ${narrow ? NARROW : FULL}`}>
             <div className="flex w-full flex-col [&>article]:flex-1">
-              <TourCard tour={t} index={i} />
+              <TourCard tour={t} index={startIndex + i} />
             </div>
           </li>
         ))}

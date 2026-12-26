@@ -401,6 +401,9 @@ model Booking {
   adminNotes            String?       @map("admin_notes") @db.Text
   /// SHA-256 of the guest tracking token (guest bookings only). The raw token is only ever emailed.
   guestAccessTokenHash  String?       @map("guest_access_token_hash") @db.Char(64)
+  /// Shared review link for the whole group (/review/<key>), made when the tour is completed.
+  /// Accepts one review per traveler. Not secret like the reservation link: it only opens the review form.
+  reviewKey             String?       @unique @map("review_key") @db.VarChar(40)
   /// Client-generated key per booking attempt: prevents duplicate submissions.
   idempotencyKey        String?       @unique @map("idempotency_key") @db.VarChar(64)
   /// Set when the reservation was sent together with others in one trip (several tours, one checkout).
@@ -447,7 +450,7 @@ model Booking {
   guests        BookingGuest[]
   statusHistory BookingStatusHistory[]
   payments      ManualPayment[]
-  review        Review?
+  reviews       Review[] // one per traveler at most, from the shared review link
 
   @@index([customerId])
   @@index([tripId])
@@ -561,7 +564,7 @@ model ManualPayment {
 /// Featured + approved reviews appear as homepage testimonials.
 model Review {
   id            Int          @id @default(autoincrement())
-  bookingId     Int?         @unique @map("booking_id")
+  bookingId     Int?         @map("booking_id")
   tourPackageId Int?         @map("tour_package_id")
   customerId    Int?         @map("customer_id")
   reviewerName  String       @map("reviewer_name") @db.VarChar(150)
@@ -570,6 +573,8 @@ model Review {
   comment       String?      @db.Text
   status        ReviewStatus @default(PENDING)
   isFeatured    Boolean      @default(false) @map("is_featured")
+  /// Sent from the secret review link (/review/<key>) the admin gives to travelers.
+  viaLink       Boolean      @default(false) @map("via_link")
   adminReply    String?      @map("admin_reply") @db.Text
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
@@ -578,6 +583,7 @@ model Review {
   tourPackage TourPackage? @relation(fields: [tourPackageId], references: [id], onDelete: Restrict)
   customer    User?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
+  @@index([bookingId])
   @@index([tourPackageId, status])
   @@index([customerId])
   @@index([status, isFeatured])

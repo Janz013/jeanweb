@@ -194,7 +194,7 @@ module.exports = {
   inquiryUpdate: [c.idParam(), body('status').optional().isIn(['NEW', 'IN_PROGRESS', 'RESOLVED']), body('assignedToId').optional({ values: 'null' }).isInt({ min: 1 }).toInt(), c.optionalText('response', 5000)],
   inquiryArchive: [c.idParam(), c.bool('archived')],
 
-  reviewList: [...c.pageQuery, query('status').optional().isIn(['PENDING', 'APPROVED', 'HIDDEN']), optInt('tourPackageId'), query('featured').optional().isBoolean().toBoolean(), query('source').optional().isIn(['ADMIN', 'BOOKING'])],
+  reviewList: [...c.pageQuery, query('status').optional().isIn(['PENDING', 'APPROVED', 'HIDDEN']), optInt('tourPackageId'), query('featured').optional().isBoolean().toBoolean(), query('source').optional().isIn(['ADMIN', 'BOOKING', 'LINK'])],
   testimonialCreate: [c.requiredText('reviewerName', 'Name', 150), body('rating').isInt({ min: 1, max: 5 }).toInt(), c.optionalText('title', 200), c.optionalText('comment', 3000), body('tourPackageId').optional({ values: 'null' }).isInt({ min: 1 }).toInt(), c.bool('isFeatured').optional()],
   reviewUpdate: [c.idParam(), body('status').optional().isIn(['PENDING', 'APPROVED', 'HIDDEN']), c.bool('isFeatured').optional(), c.optionalText('adminReply', 3000), body('reviewerName').optional().isString().withMessage('Name is required').trim().isLength({ min: 1, max: 150 }).withMessage('Use 1–150 characters'), body('rating').optional().isInt({ min: 1, max: 5 }).toInt(), c.optionalText('title', 200), c.optionalText('comment', 3000)],
 

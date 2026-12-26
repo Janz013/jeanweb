@@ -214,6 +214,22 @@ async function send(to, subject, title, bodyHtml, { preheader = '', help = true 
 
 // ─────────────────────────────── Links ───────────────────────────────
 
+/** The group's shared review link for a completed tour (one review per traveler). */
+const reviewUrl = (key) => `${env.CLIENT_URL}/review/${encodeURIComponent(key)}`;
+
+/**
+ * Review buttons after a tour: one per tour, with the shared link the lead traveler can forward to the
+ * group so that every traveler, not only the lead, can review.
+ */
+function reviewBlock(reviews) {
+  const many = reviews.length > 1;
+  const buttons = reviews.map((r) => button(reviewUrl(r.key), many ? `Review ${r.title ?? 'this tour'}` : 'Leave a review')).join('');
+  const group = reviews.some((r) => r.travelers > 1)
+    ? note(`Travelled as a group? Please share ${many ? 'these links' : 'this link'} with everyone who joined, for example in your group chat: each traveler can leave their own review. ${many ? 'Each link' : 'The link'} only opens the review form, not your reservation.`)
+    : '';
+  return `${buttons}${group}`;
+}
+
 const trackingUrl = (ref, token) => `${env.CLIENT_URL}/bookings/track/${encodeURIComponent(ref)}?t=${encodeURIComponent(token)}`;
 
 // ─────────────────────────────── Emails ───────────────────────────────
@@ -269,7 +285,7 @@ function reservationButton(link, { referenceNo, tripRef = null, label }) {
 }
 
 /** To the customer whenever the booking status changes. */
-function bookingStatusChanged(b, { remarks, accepted = false, link = null } = {}) {
+function bookingStatusChanged(b, { remarks, accepted = false, link = null, reviews = null } = {}) {
   const key = accepted ? 'ACCEPTED' : b.status;
   const intro = {
     ACCEPTED: 'Good news! Your date is available and we have <strong>accepted</strong> your reservation. To confirm it, please pay the <strong>50% deposit</strong> shown below. The other half is paid in person on the tour day.',
@@ -284,7 +300,7 @@ function bookingStatusChanged(b, { remarks, accepted = false, link = null } = {}
     ${remarks ? `<p><strong>Note from our team:</strong> ${esc(remarks)}</p>` : ''}
     ${bookingSummary(b)}
     ${await payBlock(b)}
-    ${reservationButton(link, { referenceNo: b.referenceNo, label: key === 'ACCEPTED' ? 'View your reservation and pay' : key === 'COMPLETED' && link?.token ? 'Leave a review' : 'Check your reservation' })}`;
+    ${key === 'COMPLETED' && reviews?.length ? reviewBlock(reviews) : reservationButton(link, { referenceNo: b.referenceNo, label: key === 'ACCEPTED' ? 'View your reservation and pay' : 'Check your reservation' })}`;
   return dispatch(
     compose().then((body) => send(b.contactEmail, `Reservation ${STATUS_LABEL[key]?.toLowerCase() ?? 'updated'} (${b.referenceNo})`, `Reservation ${STATUS_LABEL[key]?.toLowerCase() ?? 'update'}`, body, { preheader: `${b.tourPackage?.title ?? 'Your tour'} on ${formatDate(b.travelDate)}` })),
     'bookingStatusChanged'
@@ -358,6 +374,7 @@ function tripReceived(t, { guestToken } = {}) {
  * `changed` are the tours that moved (the others keep their own status and are listed too).
  */
 function tripStatusChanged(t, { status, remarks, changed, link = null }) {
+  const reviews = status === 'COMPLETED' ? changed.filter((b) => b.reviewKey).map((b) => ({ title: b.tourPackage?.title, key: b.reviewKey, travelers: b.numTravelers })) : [];
   const intro = {
     ACCEPTED: 'Good news! Your dates are available and we have <strong>accepted</strong> your reservation. To confirm it, please pay the <strong>50% deposit</strong> shown below. The other half is paid in person on the tour day.',
     CONFIRMED: 'Good news! We received your deposit and your reservation is <strong>confirmed</strong>.',
@@ -375,7 +392,7 @@ function tripStatusChanged(t, { status, remarks, changed, link = null }) {
     ${remarks ? `<p><strong>Note from our team:</strong> ${esc(remarks)}</p>` : ''}
     ${tripSummary(t)}
     ${status === 'CONFIRMED' ? inPersonLine(balance) : status === 'ACCEPTED' ? await depositBlock(t.referenceNo, deposit) : ''}
-    ${reservationButton(link, { referenceNo: t.referenceNo, tripRef: t.referenceNo, label: status === 'ACCEPTED' ? 'View your reservation and pay' : status === 'COMPLETED' && link?.token ? 'Open your reservation to leave a review' : 'Check your reservation' })}`;
+    ${reviews.length ? reviewBlock(reviews) : reservationButton(link, { referenceNo: t.referenceNo, tripRef: t.referenceNo, label: status === 'ACCEPTED' ? 'View your reservation and pay' : 'Check your reservation' })}`;
   const word = STATUS_LABEL[status]?.toLowerCase() ?? 'updated';
   return dispatch(compose().then((body) => send(t.contactEmail, `Reservation ${word} (${t.referenceNo})`, `Reservation ${word}`, body)), 'tripStatusChanged');
 }

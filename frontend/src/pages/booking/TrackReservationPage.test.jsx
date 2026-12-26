@@ -42,6 +42,21 @@ describe('TrackReservationPage', () => {
     expect(screen.queryByRole('heading', { name: 'Need to cancel?' })).not.toBeInTheDocument()
   })
 
+  it('after the tour the lead can review and gets the link to share with the group', async () => {
+    respond({ ...trackedBooking({ status: 'COMPLETED', travelDate: inDays(-1) }), numTravelers: 3, hasReview: false, reviewCount: 1, reviewKey: 'groupKeyGroupKeyGroup1' })
+    renderAt(`/bookings/track/${REF}?t=${TOKEN}`, routes)
+    expect(await screen.findByRole('heading', { name: 'How was your tour?' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Review link for your group')).toHaveValue(`${window.location.origin}/review/groupKeyGroupKeyGroup1`)
+    expect(screen.getByTestId('group-review-link')).toHaveTextContent('Each of the 3 travelers can leave their own review')
+  })
+
+  it('no review form once every traveler has reviewed', async () => {
+    respond({ ...trackedBooking({ status: 'COMPLETED', travelDate: inDays(-1) }), numTravelers: 2, hasReview: true, reviewCount: 2, reviewKey: 'groupKeyGroupKeyGroup1' })
+    renderAt(`/bookings/track/${REF}?t=${TOKEN}`, routes)
+    await screen.findByText(REF, { exact: false })
+    expect(screen.queryByRole('heading', { name: 'How was your tour?' })).not.toBeInTheDocument()
+  })
+
   it('takes the token from the emailed link, hides it from the address bar and shows the reservation', async () => {
     respond(trackedBooking({ travelDate: inDays(30) }))
     renderAt(`/bookings/track/${REF}?t=${TOKEN}`, routes)

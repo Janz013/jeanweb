@@ -70,7 +70,7 @@ describe('ToursPage', () => {
     renderTours()
     const headings = await screen.findAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual(['El Nido(1 tour)', 'Puerto Princesa(1 tour)'])
-    const elNidoSection = screen.getByRole('region', { name: /El Nido/ })
+    const elNidoSection = screen.getByRole('region', { name: 'El Nido tours' }) // the destination's carousel
     expect(elNidoSection).toHaveTextContent('El Nido Tour A')
     expect(elNidoSection).not.toHaveTextContent('Underground River Tour')
     expect(screen.getByRole('link', { name: /About Puerto Princesa/ })).toHaveAttribute('href', '/destinations/puerto-princesa')

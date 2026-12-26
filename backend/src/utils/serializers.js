@@ -251,7 +251,8 @@ function booking(b, { admin = false } = {}) {
         ...(admin && { changedBy: userRef(h.changedBy) }),
       })),
     }),
-    ...(b.review !== undefined && { hasReview: Boolean(b.review) }),
+    // The group's shared review link (/review/<key>) once the tour is completed: one review per traveler.
+    ...(b.reviews !== undefined && { hasReview: b.reviews.length > 0, reviewCount: b.reviews.length, reviewKey: b.status === 'COMPLETED' ? (b.reviewKey ?? null) : null }),
     ...(b.trip !== undefined && { trip: b.trip ? { referenceNo: b.trip.referenceNo, ...(admin && { id: b.trip.id, tours: b.trip._count?.bookings }) } : null }),
     ...(admin && {
       adminNotes: b.adminNotes,
@@ -279,7 +280,7 @@ function review(r, { admin = false } = {}) {
       bookingId: r.bookingId,
       bookingReference: r.booking?.referenceNo ?? null,
       customerId: r.customerId,
-      source: r.bookingId ? 'BOOKING' : 'ADMIN',
+      source: r.bookingId ? 'BOOKING' : r.viaLink ? 'LINK' : 'ADMIN',
     }),
   };
 }

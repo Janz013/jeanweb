@@ -5,7 +5,7 @@ import Container from '../../components/ui/Container'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
 import { CardSkeletons, EmptyState, ErrorState } from '../../components/ui/States'
-import TourCard from '../../components/catalogue/TourCard'
+import TourCarousel from '../../components/catalogue/TourCarousel'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import { addDaysYmd, todayYmd } from '../../lib/dates'
@@ -40,11 +40,8 @@ function DestinationGroup({ group, startIndex, words, van }) {
           </Link>
         )}
       </div>
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {tours.map((t, i) => (
-          <TourCard key={t.id} tour={t} index={startIndex + i} />
-        ))}
-      </div>
+      {/* Every tour of one destination in one row that slides sideways. */}
+      <TourCarousel tours={tours} narrow startIndex={startIndex} label={`${destination ? destination.name : words.other} ${words.many}`} />
     </section>
   )
 }
@@ -189,7 +186,8 @@ export default function ToursPage({ kind = 'TOUR' }) {
             </button>
           </aside>
 
-          <div>
+          {/* min-w-0: a long row of tours slides inside, instead of widening the page. */}
+          <div className="min-w-0">
             {!loading && !error && meta && (
               <p className="mb-4 text-sm text-slate-600" aria-live="polite">
                 {meta.total} {meta.total === 1 ? words.one : words.many} found

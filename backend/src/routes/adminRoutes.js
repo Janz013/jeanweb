@@ -26,6 +26,7 @@ const adminTrips = require('../services/adminTripService');
 const users = require('../services/userAdminService');
 const inquiries = require('../services/inquiryService');
 const reviews = require('../services/reviewService');
+const reviewLink = require('../services/reviewLinkService');
 const settings = require('../services/settingsService');
 const stats = require('../services/statsService');
 const reports = require('../services/reportService');
@@ -213,6 +214,9 @@ r.patch('/inquiries/:id', validate(v.inquiryUpdate), async (req, res) => ok(res,
 r.patch('/inquiries/:id/archive', validate(v.inquiryArchive), async (req, res) => ok(res, await inquiries.setArchived(req.data.id, req.data.archived, req)));
 
 // ── Reviews & testimonials ──
+// The secret review link for travelers (admin only): copy it, or make a new one so the old one stops working.
+r.get('/review-link', adminOnly, async (req, res) => ok(res, await reviewLink.get(req)));
+r.post('/review-link/renew', adminOnly, async (req, res) => ok(res, await reviewLink.renew(req), { message: 'New review link made. The old link no longer works.' }));
 r.get('/reviews', validate(v.reviewList), async (req, res) => {
   const { items, meta } = await reviews.list(req.data);
   ok(res, items, { meta });

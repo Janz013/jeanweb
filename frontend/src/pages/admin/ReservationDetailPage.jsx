@@ -87,7 +87,7 @@ function ReviewLinkPanel({ booking }) {
       setUrl(res.data.data.url)
       try {
         await navigator.clipboard.writeText(res.data.data.url)
-        notify('Review link copied. Paste it in a chat with the guest.')
+        notify('Review link copied. Paste it in a chat with the group.')
       } catch {
         notify('Review link ready. Copy it from the box.')
       }
@@ -99,18 +99,28 @@ function ReviewLinkPanel({ booking }) {
   }
   return (
     <Panel title="Review">
-      {booking.hasReview ? (
+      {(booking.reviewCount ?? (booking.hasReview ? 1 : 0)) >= booking.numTravelers ? (
         <p className="text-sm text-slate-600">
-          This guest left a review.{' '}
+          {booking.numTravelers > 1 ? `All ${booking.numTravelers} travelers left a review.` : 'This guest left a review.'}{' '}
           <Link to="/admin/reviews" className="font-semibold text-sea-700 hover:underline">
             Open reviews
           </Link>
         </p>
       ) : (
         <>
-          <p className="text-sm text-slate-600">Send the guest a private link to the review form, for example by WhatsApp or Messenger. The review shows on the website after you approve it.</p>
+          <p className="text-sm text-slate-600">
+            Send this link to the group, for example by WhatsApp or Messenger: each of the {booking.numTravelers} traveler{booking.numTravelers === 1 ? '' : 's'} can leave their own review. Reviews show on the website after you approve them.
+          </p>
+          {booking.reviewCount > 0 && (
+            <p className="mt-1 text-sm text-slate-600">
+              {booking.reviewCount} of {booking.numTravelers} reviewed so far.{' '}
+              <Link to="/admin/reviews" className="font-semibold text-sea-700 hover:underline">
+                Open reviews
+              </Link>
+            </p>
+          )}
           <Btn variant="outline" size="sm" className="mt-3" onClick={make} disabled={busy}>
-            <Copy size={14} aria-hidden /> {busy ? 'Making link…' : url ? 'Copy a new link' : 'Copy review link'}
+            <Copy size={14} aria-hidden /> {busy ? 'Getting link…' : 'Copy review link'}
           </Btn>
           {url && (
             <>
@@ -118,7 +128,6 @@ function ReviewLinkPanel({ booking }) {
                 Review link
               </label>
               <input id="review-url" readOnly value={url} onFocus={(e) => e.target.select()} className={`${inputCls(false)} mt-3 font-mono text-xs`} />
-              <p className="mt-2 text-xs text-slate-500">Earlier links to this reservation no longer work.</p>
             </>
           )}
         </>

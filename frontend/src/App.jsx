@@ -12,6 +12,7 @@ import DestinationsPage from './pages/public/DestinationsPage'
 import DestinationDetailPage from './pages/public/DestinationDetailPage'
 import GalleryPage from './pages/public/GalleryPage'
 import ContactPage from './pages/public/ContactPage'
+import ReviewLinkPage from './pages/public/ReviewLinkPage'
 import NotFoundPage from './pages/public/NotFoundPage'
 import BookingWizardPage from './pages/booking/BookingWizardPage'
 import FindReservationPage from './pages/booking/FindReservationPage'
@@ -78,6 +79,8 @@ export default function App() {
         <Route path="bookings/track/:referenceNo" element={<TrackReservationPage />} />
         <Route path="trip" element={<TripPage />} />
         <Route path="trips/:referenceNo" element={<TripTrackPage />} />
+        {/* Hidden review page: no menu link; the admin gives the link to travelers. */}
+        <Route path="review/:key" element={<ReviewLinkPage />} />
 
         {/* Staff login (travelers never log in). */}
         <Route element={<GuestOnly />}>

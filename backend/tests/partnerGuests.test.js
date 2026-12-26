@@ -19,7 +19,6 @@ afterAll(async () => {
 const agency = 'Island Hoppers Travel';
 const addGuest = (extra = {}) =>
   admin.post('/api/admin/bookings/partner').send({ partnerAgency: agency, tourPackageId: tour.id, travelDate: ymdOf(addDays(today(), -1)), numTravelers: 3, contact: { name: 'Lena Fischer' }, ...extra });
-const tokenOf = (url) => new URL(url).searchParams.get('t');
 
 test('adds a guest from another agency with no amounts and no emails, on a closed departure', async () => {
   const mail = captureEmails();
@@ -49,18 +48,28 @@ test('adds a guest from another agency with no amounts and no emails, on a close
     await flush();
     expect(mail.sent).toHaveLength(0); // no email address
 
+    // The group's review link: the same link every time, for all 3 travelers.
     const link = await admin.post(`/api/admin/bookings/${b.id}/review-link`);
     expect(link.status).toBe(200);
-    expect(link.body.data.url).toContain(`/bookings/track/${b.referenceNo}?t=`);
-    const token = tokenOf(link.body.data.url);
-    const page = await request(app).get(`/api/bookings/track/${b.referenceNo}`).set('X-Booking-Token', token);
+    expect(link.body.data).toMatchObject({ reviews: 0, travelers: 3 });
+    expect(link.body.data.url).toMatch(/\/review\/[\w-]{20,}$/);
+    expect((await admin.post(`/api/admin/bookings/${b.id}/review-link`)).body.data.url).toBe(link.body.data.url);
+    const key = link.body.data.url.split('/review/')[1];
+    const page = await request(app).get(`/api/review-link/${key}`);
     expect(page.status).toBe(200);
-    expect(page.body.data.booking ?? page.body.data).toMatchObject({ partnerAgency: agency });
+    expect(page.body.data).toMatchObject({ mode: 'BOOKING', tour: { id: tour.id }, travelers: 3, reviewed: 0 });
+    // The link opens only the review form: nothing about the reservation itself.
+    expect(JSON.stringify(page.body)).not.toMatch(/Lena|referenceNo|contact/);
 
-    const review = await request(app).post(`/api/bookings/track/${b.referenceNo}/review`).set('X-Booking-Token', token).send({ rating: 5, comment: 'Lovely tour' });
-    expect(review.status).toBe(201);
-    expect(await prisma.review.findUnique({ where: { bookingId: b.id } })).toMatchObject({ status: 'PENDING', tourPackageId: tour.id, reviewerName: 'Lena Fischer' });
-    // One review per guest.
+    const send = (name) => request(app).post(`/api/review-link/${key}/reviews`).send({ rating: 5, reviewerName: name, comment: 'Lovely tour' });
+    for (const name of ['Lena Fischer', 'Jonas Fischer', 'Mia Fischer']) expect((await send(name)).status).toBe(201);
+    const reviews = await prisma.review.findMany({ where: { bookingId: b.id }, orderBy: { id: 'asc' } });
+    expect(reviews.map((r) => r.reviewerName)).toEqual(['Lena Fischer', 'Jonas Fischer', 'Mia Fischer']);
+    expect(reviews[0]).toMatchObject({ status: 'PENDING', tourPackageId: tour.id, viaLink: false });
+    // One review per traveler: a fourth is refused, and staff are told everyone reviewed.
+    const fourth = await send('Someone Else');
+    expect(fourth.status).toBe(409);
+    expect(fourth.body.message).toMatch(/All 3 travelers/);
     expect((await admin.post(`/api/admin/bookings/${b.id}/review-link`)).status).toBe(409);
   } finally {
     mail.restore();
@@ -85,10 +94,10 @@ test('a guest with an email gets only the "Completed" email, with a button to re
     expect(msg.html).toContain('Leave a review');
     expect(msg.html).toContain(`Booked through`);
     expect(msg.html).not.toContain('Total');
-    const ref = res.body.data.referenceNo;
-    const url = msg.html.match(new RegExp(`https?://[^"]*/bookings/track/${ref}\\?t=[^"]+`))[0].replace(/&amp;/g, '&');
-    const page = await request(app).get(`/api/bookings/track/${ref}`).set('X-Booking-Token', tokenOf(url));
-    expect(page.status).toBe(200);
+    // The group's review link, to share with everyone who joined.
+    expect(msg.html).toContain('share this link with everyone who joined');
+    const key = msg.html.match(/https?:\/\/[^"]*\/review\/([\w-]+)/)[1];
+    expect((await request(app).get(`/api/review-link/${key}`)).body.data).toMatchObject({ mode: 'BOOKING', travelers: 3 });
   } finally {
     mail.restore();
   }

@@ -4,11 +4,12 @@ const { body, header, query, param } = require('express-validator');
 const prisma = require('../config/prisma');
 const validate = require('../middleware/validate');
 const { authenticate, optionalAuth } = require('../middleware/authenticate');
-const { inquiryLimiter, trackLimiter } = require('../middleware/rateLimiters');
+const { inquiryLimiter, trackLimiter, reviewLinkLimiter } = require('../middleware/rateLimiters');
 const c = require('../validators/common');
 const { reference } = require('../validators/booking');
 const inquiryService = require('../services/inquiryService');
 const reviewService = require('../services/reviewService');
+const reviewLink = require('../services/reviewLinkService');
 const s = require('../utils/serializers');
 const { ok, created } = require('../utils/respond');
 const { paginate, pageMeta } = require('../utils/pagination');
@@ -51,6 +52,24 @@ r.post(
   async (req, res) => {
     created(res, await reviewService.createByGuest(req.data.referenceNo, req.data['x-booking-token'], req.data), { message: 'Thank you! Your review will appear once approved.' });
   }
+);
+
+// ── Review links (/review/<key>): the admin's general link, or a reservation's group link ──
+const linkKey = param('key').isString().trim().isLength({ min: 10, max: 100 }).withMessage('This review link is not complete');
+r.get('/review-link/:key', trackLimiter, validate([linkKey]), async (req, res) => ok(res, await reviewLink.info(req.data.key)));
+r.post(
+  '/review-link/:key/reviews',
+  reviewLinkLimiter,
+  validate([
+    linkKey,
+    body('tourPackageId').optional({ values: 'null' }).isInt({ min: 1 }).withMessage('Choose a tour').toInt(), // general link only
+    body('rating').isInt({ min: 1, max: 5 }).withMessage('Please choose a rating').toInt(),
+    c.requiredText('reviewerName', 'Your name', 150),
+    c.optionalText('title', 200),
+    c.optionalText('comment', 3000),
+    body('website').optional().isEmpty().withMessage('Spam detected'), // honeypot
+  ]),
+  async (req, res) => created(res, await reviewLink.create(req.data.key, req.data), { message: 'Thank you! Your review will appear once approved.' })
 );
 
 // ── Notifications (logged-in staff and admins) ──

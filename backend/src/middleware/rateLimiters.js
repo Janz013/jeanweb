@@ -20,6 +20,8 @@ module.exports = {
   trackLimiter: make(15, 60, 'Too many requests. Please try again later.'),
   // Reservation submissions.
   bookingLimiter: make(60, 20, 'Too many reservation attempts. Please try again later.'),
+  // Reviews sent from the secret review link (a whole tour group may share one hotel Wi-Fi).
+  reviewLinkLimiter: make(60, 40, 'Too many reviews sent. Please try again later.'),
   // Contact form.
   inquiryLimiter: make(60, 10, 'Too many messages sent. Please try again later.'),
 };

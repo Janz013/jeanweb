@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { Eye, EyeOff, MessageSquareReply, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { Copy, Eye, EyeOff, MessageSquareReply, Pencil, Plus, RefreshCw, Star, Trash2 } from 'lucide-react'
 import api from '../../lib/api'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
@@ -19,6 +19,7 @@ import { STATUS_TONE, titleCase } from '../../lib/adminStatus'
 import { applyServerErrors } from '../../lib/formErrors'
 import Select from '../../components/ui/Select'
 import { useConfirm } from '../../context/confirm'
+import { useAuth } from '../../context/auth'
 
 const STATUSES = [
   { value: 'PENDING', label: 'Waiting for approval' },
@@ -27,8 +28,66 @@ const STATUSES = [
 ]
 const SOURCES = [
   { value: 'BOOKING', label: 'From travelers' },
+  { value: 'LINK', label: 'From the review link' },
   { value: 'ADMIN', label: 'Added by staff' },
 ]
+const SOURCE_LABEL = { BOOKING: 'From a traveler', LINK: 'From the review link', ADMIN: 'Added by staff' }
+
+/**
+ * The secret review link (admin only). Every traveler of a tour can use it to review a tour of their
+ * choice; the admin sends it by chat. "Make a new link" stops the old one working.
+ */
+function ReviewLinkBox() {
+  const confirm = useConfirm()
+  const { notify } = useToast()
+  const { data, error, reload } = useApi('/admin/review-link')
+  const [busy, setBusy] = useState(false)
+  const url = data?.key ? `${window.location.origin}/review/${data.key}` : ''
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      notify('Review link copied. Paste it in a chat with the travelers.')
+    } catch {
+      notify('Copy the link from the box.', 'error')
+    }
+  }
+  const renew = async () => {
+    if (!(await confirm({ title: 'Make a new review link?', message: 'The link you sent before stops working. Send the new link to travelers from now on.', confirmLabel: 'Make a new link' }))) return
+    setBusy(true)
+    try {
+      await api.post('/admin/review-link/renew')
+      notify('New review link made. The old link no longer works.')
+      reload()
+    } catch (err) {
+      notify(err.message, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Panel title="Review link for travelers" className="mb-5">
+      <p className="text-sm text-slate-600">Send this link to everyone on a tour, not only the lead traveler. Each of them can choose the tour they joined and leave a review. The page is not in the menu, and reviews show on the website after you approve them.</p>
+      {error ? (
+        <ErrorState error={error} onRetry={reload} className="mt-3" />
+      ) : (
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label htmlFor="review-link-url" className="sr-only">
+            Review link
+          </label>
+          <input id="review-link-url" readOnly value={url} placeholder="Loading…" onFocus={(e) => e.target.select()} className={`${inputCls(false)} min-w-0 flex-1 font-mono text-xs`} />
+          <div className="flex gap-2">
+            <Btn size="sm" onClick={copy} disabled={!url}>
+              <Copy size={14} aria-hidden /> Copy link
+            </Btn>
+            <Btn variant="outline" size="sm" onClick={renew} disabled={!url || busy}>
+              <RefreshCw size={14} aria-hidden /> {busy ? 'Making…' : 'Make a new link'}
+            </Btn>
+          </div>
+        </div>
+      )}
+    </Panel>
+  )
+}
 
 function TestimonialForm({ review, tours, onClose, onSaved }) {
   const editing = Boolean(review)
@@ -144,6 +203,7 @@ function ReplyForm({ review, onClose, onSaved }) {
 export default function ReviewsPage() {
   const confirm = useConfirm()
   usePageTitle('Reviews')
+  const { user } = useAuth()
   const { notify } = useToast()
   const [filters, setFilters] = useUrlFilters(['status', 'source', 'tourPackageId'])
   const { data: tours } = useApi('/admin/tours', { limit: 100 })
@@ -160,10 +220,11 @@ export default function ReviewsPage() {
     }
   }
   const remove = async (r) => {
-    if (!(await confirm({ title: `Delete the testimonial from ${r.reviewerName}?`, message: 'It is removed from the website. This cannot be undone.', confirmLabel: 'Delete testimonial' }))) return
+    const what = r.source === 'LINK' ? 'review' : 'testimonial'
+    if (!(await confirm({ title: `Delete the ${what} from ${r.reviewerName}?`, message: 'It is removed from the website. This cannot be undone.', confirmLabel: `Delete ${what}` }))) return
     try {
       await api.delete(`/admin/reviews/${r.id}`)
-      notify('Testimonial deleted')
+      notify(what === 'review' ? 'Review deleted' : 'Testimonial deleted')
       reload()
     } catch (err) {
       notify(err.message, 'error')
@@ -186,6 +247,7 @@ export default function ReviewsPage() {
           </Btn>
         }
       />
+      {user?.role === 'ADMIN' && <ReviewLinkBox />}
       <Panel padded={false}>
         <FilterBar
           activeCount={['status', 'source', 'tourPackageId'].filter((k) => filters[k]).length}
@@ -210,7 +272,7 @@ export default function ReviewsPage() {
                     <StarRating value={r.rating} />
                     <Badge tone={STATUS_TONE[r.status]}>{r.status === 'PENDING' ? 'Waiting for approval' : titleCase(r.status)}</Badge>
                     {r.isFeatured && <Badge tone="brand">Featured</Badge>}
-                    <span className="text-xs text-slate-500">{r.source === 'BOOKING' ? 'From a traveler' : 'Added by staff'}</span>
+                    <span className="text-xs text-slate-500">{SOURCE_LABEL[r.source] ?? 'Added by staff'}</span>
                   </div>
                   {r.title && <p className="mt-2 font-semibold text-slate-800">{r.title}</p>}
                   {r.comment && <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{r.comment}</p>}
@@ -250,14 +312,14 @@ export default function ReviewsPage() {
                     <MessageSquareReply size={14} aria-hidden /> Reply
                   </Btn>
                   {r.source === 'ADMIN' && (
-                    <>
-                      <Btn variant="ghost" size="sm" onClick={() => setModal({ type: 'testimonial', review: r })} aria-label="Edit testimonial">
-                        <Pencil size={14} aria-hidden />
-                      </Btn>
-                      <Btn variant="ghost" size="sm" onClick={() => remove(r)} aria-label="Delete testimonial">
-                        <Trash2 size={14} className="text-rose-700" aria-hidden />
-                      </Btn>
-                    </>
+                    <Btn variant="ghost" size="sm" onClick={() => setModal({ type: 'testimonial', review: r })} aria-label="Edit testimonial">
+                      <Pencil size={14} aria-hidden />
+                    </Btn>
+                  )}
+                  {r.source !== 'BOOKING' && (
+                    <Btn variant="ghost" size="sm" onClick={() => remove(r)} aria-label={r.source === 'LINK' ? 'Delete review' : 'Delete testimonial'}>
+                      <Trash2 size={14} className="text-rose-700" aria-hidden />
+                    </Btn>
                   )}
                 </div>
               </li>

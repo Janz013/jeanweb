@@ -1,7 +1,7 @@
 /**
  * Marks confirmed reservations as completed by itself the day after the tour ends (its last day, for
  * tours of several days), the same as staff pressing "Mark completed": the traveler gets the thank-you
- * email that asks for a review. Reservations still waiting for their deposit (PENDING) are left alone.
+ * email with the group's review link. Reservations still waiting for their deposit (PENDING) are left alone.
  * A cart reservation sends one email for all of its tours completed in the same run.
  * Safe with two servers: bookingService.transition only moves a reservation that is still CONFIRMED.
  */
@@ -57,8 +57,7 @@ async function runOnce(now = today()) {
         include: { bookings: { include: DETAIL_INCLUDE, orderBy: [{ travelDate: 'asc' }, { id: 'asc' }] } },
       });
       if (!t?.contactEmail) continue;
-      const link = await bookings.freshLink({ ...t.bookings[0], tripId: t.id, trip: { referenceNo: t.referenceNo } });
-      emailService.tripStatusChanged(t, { status: 'COMPLETED', changed: t.bookings.filter((b) => ids.includes(b.id)), link });
+      emailService.tripStatusChanged(t, { status: 'COMPLETED', changed: t.bookings.filter((b) => ids.includes(b.id)) });
     } catch (err) {
       console.error('[auto-complete] email failed:', err.message); // the reservation stays completed
     }

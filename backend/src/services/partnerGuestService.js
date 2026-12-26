@@ -9,7 +9,6 @@ const ApiError = require('../utils/ApiError');
 const { today, addDays, dateOnly, ymdOf } = require('../utils/dates');
 const { randomToken, sha256 } = require('../utils/tokens');
 const { generateReferenceNo } = require('../utils/referenceNo');
-const bookingService = require('./bookingService');
 const activity = require('./activityLogService');
 const env = require('../config/env');
 
@@ -114,19 +113,22 @@ async function agencies() {
 }
 
 /**
- * A private link to the review form, for staff to send by chat (WhatsApp, Messenger). Works for any
- * completed reservation that has no review yet. Earlier links to the reservation stop working.
+ * The group's shared review link, for staff to send by chat (WhatsApp, Messenger). Works for any
+ * completed reservation until every traveler has reviewed. It is the same link every time.
  */
 async function reviewLink(bookingId, req) {
-  const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { review: { select: { id: true } }, trip: { select: { referenceNo: true } } } });
+  const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { _count: { select: { reviews: true } } } });
   if (!b) throw ApiError.notFound('Reservation not found');
   if (b.status !== 'COMPLETED') throw ApiError.conflict('Mark the reservation completed first: guests can review after the tour');
-  if (b.review) throw ApiError.conflict('This guest already left a review');
+  if (b._count.reviews >= b.numTravelers) throw ApiError.conflict(b.numTravelers === 1 ? 'This guest already left a review' : `All ${b.numTravelers} travelers already left a review`);
   if (b.personalDataErasedAt) throw ApiError.conflict('This reservation’s details were erased');
-  // Straight to the tour's own page (where the review form is), even for a tour of a cart reservation.
-  const link = await bookingService.freshLink(b);
+  let key = b.reviewKey;
+  if (!key) {
+    key = randomToken(16);
+    await prisma.booking.update({ where: { id: b.id }, data: { reviewKey: key } });
+  }
   await activity.log(req, 'REVIEW_LINK_CREATED', 'Booking', b.id, { referenceNo: b.referenceNo });
-  return { url: `${env.CLIENT_URL}/bookings/track/${encodeURIComponent(b.referenceNo)}?t=${encodeURIComponent(link.token)}` };
+  return { url: `${env.CLIENT_URL}/review/${encodeURIComponent(key)}`, reviews: b._count.reviews, travelers: b.numTravelers };
 }
 
 module.exports = { create, agencies, reviewLink, PAST_DAYS };

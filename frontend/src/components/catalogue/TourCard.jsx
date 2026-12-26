@@ -19,20 +19,20 @@ export default function TourCard({ tour, index = 0 }) {
           <span className="absolute left-2.5 top-2.5 rounded-full bg-accent-600 px-2.5 py-0.5 text-xs font-semibold text-white shadow">Featured</span>
         )}
       </Link>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         {tour.destination && (
           <p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-sea-600">
             <MapPin size={12} aria-hidden /> {van && tour.routeFrom ? `${tour.routeFrom} → ${tour.destination.name}` : tour.destination.name}
           </p>
         )}
-        <h3 className="text-base font-bold leading-snug">
+        <h3 className="text-[15px] font-bold leading-snug sm:text-base">
           <Link to={href} className="hover:text-sea-600 focus-visible:underline">
             {tour.title}
           </Link>
         </h3>
         {tour.rating?.count > 0 && <StarRating value={tour.rating.average} count={tour.rating.count} size={12} className="mt-1" />}
-        <p className="mt-1.5 line-clamp-2 text-sm text-slate-600">{tour.shortDescription}</p>
-        <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+        <p className="mt-1 line-clamp-2 text-[13px] text-slate-600 sm:mt-1.5 sm:text-sm">{tour.shortDescription}</p>
+        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500 sm:mt-3">
           <li className="flex items-center gap-1">
             <Clock size={13} aria-hidden /> {van ? tour.travelTime || 'Van transfer' : duration(tour.durationDays, tour.durationNights)}
           </li>
@@ -41,13 +41,14 @@ export default function TourCard({ tour, index = 0 }) {
             {tour.nextDeparture ? `Next: ${formatDate(tour.nextDeparture, { month: 'short', day: 'numeric' })}` : 'No open dates'}
           </li>
         </ul>
-        <div className="mt-auto flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
+        {/* The button moves under the price when a long price leaves no room beside it. */}
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-2 border-t border-slate-100 pt-2.5 sm:pt-3">
           {/* Label and price in two columns, so two prices line up. */}
           <dl className="grid min-w-0 grid-cols-[auto_1fr] items-baseline gap-x-2 gap-y-0.5" data-testid="card-prices">
             {prices.map((p) => (
               <Fragment key={p.type}>
                 <dt className="text-[11px] text-slate-500">{tourTypeLabel(p.type, { van })}</dt>
-                <dd className={`whitespace-nowrap font-display font-bold text-brand-700 ${prices.length > 1 ? 'text-base' : 'text-lg'}`}>
+                <dd className={`whitespace-nowrap font-display font-bold text-brand-700 ${prices.length > 1 ? 'text-[15px] sm:text-base' : 'text-base sm:text-lg'}`}>
                   {peso(p.amount)}
                   <span className="font-sans text-xs font-normal text-slate-500"> / {p.unit}</span>
                 </dd>
@@ -56,7 +57,7 @@ export default function TourCard({ tour, index = 0 }) {
           </dl>
           <Link
             to={href}
-            className="shrink-0 rounded-lg bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-800"
+            className="ml-auto shrink-0 rounded-lg bg-brand-700 px-2.5 py-1.5 text-[13px] font-semibold text-white transition hover:bg-brand-800 sm:px-3 sm:text-sm"
             aria-label={`View ${tour.title}`}
           >
             {van ? 'View trip' : 'View tour'}

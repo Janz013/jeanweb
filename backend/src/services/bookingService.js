@@ -22,7 +22,7 @@ const OWNER_INCLUDE = {
   guests: { orderBy: [{ isLead: 'desc' }, { id: 'asc' }] },
   payments: { orderBy: { paymentDate: 'asc' } },
   statusHistory: { orderBy: { createdAt: 'asc' } },
-  review: { select: { id: true } },
+  reviews: { select: { id: true } },
   trip: { select: { referenceNo: true } },
 };
 
@@ -225,7 +225,8 @@ async function transition(bookingId, to, { actorId = null, remarks = null, by = 
     const data = {
       status: to,
       ...(to === 'CONFIRMED' && { confirmedAt: now }),
-      ...(to === 'COMPLETED' && { completedAt: now }),
+      // The group's shared review link is made when the tour is completed.
+      ...(to === 'COMPLETED' && { completedAt: now, reviewKey: b.reviewKey ?? randomToken(16) }),
       ...(to === 'CANCELLED' && { cancelledAt: now, cancellationReason: remarks || null }),
       ...(to === 'REJECTED' && { cancellationReason: remarks || null }),
     };
@@ -247,14 +248,9 @@ async function transition(bookingId, to, { actorId = null, remarks = null, by = 
 async function afterStatusChange(booking, { remarks, notifyStaffMessage } = {}) {
   // A partner agency's guest hears from us only when the tour is done, to invite a review.
   if (!booking.partnerAgency || booking.status === 'COMPLETED') {
-    // "Completed" asks for a review: its button opens the reservation (and its review form) directly.
-    let link = null;
-    try {
-      if (booking.status === 'COMPLETED' && booking.contactEmail && !booking.review && !booking.tripId) link = await freshLink(booking);
-    } catch (err) {
-      console.error('[email] could not make a review link:', err.message); // the email still goes, with the general link
-    }
-    emailService.bookingStatusChanged(booking, { remarks, link });
+    // "Completed" asks for reviews: the lead traveler gets the group's review link to share.
+    const reviews = booking.status === 'COMPLETED' && booking.reviewKey ? [{ title: booking.tourPackage?.title, key: booking.reviewKey, travelers: booking.numTravelers }] : null;
+    emailService.bookingStatusChanged(booking, { remarks, reviews });
   }
   if (notifyStaffMessage) {
     notify.notifyStaff({ type: 'BOOKING', title: 'Reservation cancelled', message: notifyStaffMessage, link: `/admin/reservations/${booking.id}` });

@@ -8,6 +8,7 @@ import { adminUser, staffUser, trackedBooking } from '../../test/fixtures'
 import ReservationDetailPage from './ReservationDetailPage'
 import PaymentsPage from './PaymentsPage'
 import InquiryDetailPage from './InquiryDetailPage'
+import InquiriesPage from './InquiriesPage'
 import ReportsPage from './ReportsPage'
 import NotificationBell from '../../components/admin/NotificationBell'
 import { todayYmd } from '../../lib/dates'
@@ -142,13 +143,14 @@ describe('InquiryDetailPage', () => {
     const user = userEvent.setup()
     mockGet(api, {
       '/admin/inquiries/4': { data: inquiry },
+      '/admin/inquiries': { data: [inquiry], meta: { page: 1, totalPages: 1, statusCounts: { NEW: 1 } } },
       '/admin/staff': { data: [{ id: 2, fullName: 'Staff Member', status: 'ACTIVE' }, { id: 3, fullName: 'Old Staff', status: 'INACTIVE' }] },
     })
     api.patch.mockImplementation(async (_url, body) => ({ data: { success: true, data: { ...inquiry, ...(body.response && { response: body.response, respondedAt: '2026-12-16T03:00:00.000Z', status: 'RESOLVED' }), ...(body.assignedToId && { assignedTo: { id: 2, name: 'Staff Member' } }) } } }))
     renderAt('/admin/inquiries/4', <Route path="/admin/inquiries/:id" element={<InquiryDetailPage />} />, { auth: fakeAuth(staffUser) })
-    expect(await screen.findByText('Do you have group rates?')).toBeInTheDocument()
+    expect(await within(await screen.findByRole('log', { name: 'Conversation' })).findByText('Do you have group rates?')).toBeInTheDocument()
 
-    const assign = screen.getByLabelText(/^Assigned to/, { selector: 'select' })
+    const assign = within(screen.getByRole('region', { name: 'Inquiry details' })).getByLabelText(/^Assigned to/, { selector: 'select' })
     await waitFor(() => expect(within(assign).getByRole('option', { name: 'Staff Member', hidden: true })).toBeInTheDocument())
     expect(within(assign).queryByRole('option', { name: 'Old Staff', hidden: true })).not.toBeInTheDocument()
     await user.selectOptions(assign, '2')
@@ -159,7 +161,52 @@ describe('InquiryDetailPage', () => {
     await user.type(screen.getByLabelText(/Message to Ana Cruz/), 'Yes, 10% off for 10+ pax.')
     await user.click(screen.getByRole('button', { name: /Send reply/ }))
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/admin/inquiries/4', { response: 'Yes, 10% off for 10+ pax.', status: 'RESOLVED' }))
-    expect(await screen.findByText('Last reply sent')).toBeInTheDocument()
+    // The reply appears in the conversation as our message.
+    const log = screen.getByRole('log', { name: 'Conversation' })
+    expect(await within(log).findByText('Yes, 10% off for 10+ pax.')).toBeInTheDocument()
+    expect(within(log).getByText('Do you have group rates?')).toBeInTheDocument()
+  })
+
+  it('shows every reply in order, ours on the right with who sent it', async () => {
+    const replies = [
+      { id: 1, body: 'Yes, 10% off.', createdAt: '2026-12-16T03:00:00.000Z', sentBy: 'Staff Member' },
+      { id: 2, body: 'Shall I hold 15 seats?', createdAt: '2026-12-16T04:00:00.000Z', sentBy: 'On-It Admin' },
+    ]
+    mockGet(api, {
+      '/admin/inquiries/4': { data: { ...inquiry, status: 'IN_PROGRESS', response: replies[1].body, replies } },
+      '/admin/inquiries': { data: [{ ...inquiry, response: replies[1].body }], meta: { page: 1, totalPages: 1, statusCounts: {} } },
+      '/admin/staff': { data: [] },
+    })
+    renderAt('/admin/inquiries/4', <Route path="/admin/inquiries/:id" element={<InquiryDetailPage />} />, { auth: fakeAuth(staffUser) })
+    const log = await screen.findByRole('log', { name: 'Conversation' })
+    await within(log).findByText('Shall I hold 15 seats?')
+    const texts = within(log).getAllByText(/10% off|hold 15 seats|group rates\?/).map((el) => el.textContent)
+    expect(texts.at(-2)).toContain('Yes, 10% off.')
+    expect(texts.at(-1)).toContain('Shall I hold 15 seats?')
+    expect(within(log).getByText(/On-It Admin · Emailed/)).toBeInTheDocument()
+    // The conversation list beside it shows "You:" and the latest reply.
+    expect(screen.getByRole('region', { name: 'Conversations' })).toHaveTextContent('You: Shall I hold 15 seats?')
+  })
+})
+
+describe('InquiriesPage', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('lists conversations like a messenger and filters by status', async () => {
+    const user = userEvent.setup()
+    const rows = [
+      { id: 4, name: 'Ana Cruz', email: 'ana@example.com', subject: 'Group rates', message: 'Do you have group rates?', status: 'NEW', response: null, respondedAt: null, createdAt: '2026-12-16T02:00:00.000Z' },
+      { id: 5, name: 'Ben Reyes', email: 'ben@example.com', subject: 'Pick-up', message: 'Can you pick us up?', status: 'RESOLVED', response: 'Yes we can.', respondedAt: '2026-12-16T05:00:00.000Z', createdAt: '2026-12-16T01:00:00.000Z' },
+    ]
+    mockGet(api, { '/admin/inquiries': { data: rows, meta: { page: 1, totalPages: 1, statusCounts: { NEW: 1, RESOLVED: 1 } } }, '/admin/staff': { data: [] } })
+    renderAt('/admin/inquiries', <Route path="/admin/inquiries" element={<InquiriesPage />} />, { auth: fakeAuth(staffUser) })
+    const list = await screen.findByRole('region', { name: 'Conversations' })
+    const ana = await within(list).findByRole('link', { name: /Ana Cruz/ })
+    expect(ana).toHaveAttribute('href', '/admin/inquiries/4')
+    expect(within(list).getByRole('link', { name: /Ben Reyes/ })).toHaveTextContent('You: Yes we can.')
+    expect(screen.getByText('Choose a conversation')).toBeInTheDocument()
+    await user.click(within(list).getByRole('button', { name: /^New/ }))
+    expect(location()).toBe('/admin/inquiries?status=NEW')
   })
 })
 

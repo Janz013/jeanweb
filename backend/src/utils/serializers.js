@@ -318,6 +318,7 @@ function inquiry(i) {
     archivedAt: i.archivedAt,
     isArchived: Boolean(i.archivedAt),
     assignedTo: userRef(i.assignedTo),
+    ...(i.replies && { replies: i.replies.map((r) => ({ id: r.id, body: r.body, createdAt: r.createdAt, sentBy: r.sentBy ? fullName(r.sentBy) : null })) }),
     userId: i.userId,
     createdAt: i.createdAt,
     updatedAt: i.updatedAt,

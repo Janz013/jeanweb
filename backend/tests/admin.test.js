@@ -448,6 +448,14 @@ describe('Inquiries', () => {
       await flush();
       expect(mail.sent.find((m) => m.to === 'maria@example.com' && m.subject.startsWith('Re:'))).toBeTruthy();
       expect(mail.sent.find((m) => m.to === 'agency@test.local' && /inquiry/i.test(m.subject))).toBeTruthy();
+      // A second reply: the conversation keeps both, oldest first, with who sent them.
+      const second = await staff.patch(`/api/admin/inquiries/${inq.id}`).send({ response: 'Shall I hold 15 seats for you?' });
+      expect(second.body.data.response).toBe('Shall I hold 15 seats for you?');
+      const thread = (await staff.get(`/api/admin/inquiries/${inq.id}`)).body.data;
+      expect(thread.replies.map((r) => r.body)).toEqual(['Yes! 10% off for 10+ pax.', 'Shall I hold 15 seats for you?']);
+      expect(thread.replies[0].sentBy).toBe('Staff Member');
+      // The list stays light: no replies in it.
+      expect(inbox.body.data[0].replies).toBeUndefined();
       await staff.patch(`/api/admin/inquiries/${inq.id}`).send({ status: 'RESOLVED' });
       expect((await staff.patch(`/api/admin/inquiries/${inq.id}/archive`).send({ archived: true })).body.data.isArchived).toBe(true);
       expect((await staff.get('/api/admin/inquiries').query({ q: subject })).body.data).toHaveLength(0);

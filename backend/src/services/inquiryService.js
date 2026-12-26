@@ -7,6 +7,8 @@ const notify = require('./notificationService');
 const activity = require('./activityLogService');
 
 const include = { assignedTo: { select: { id: true, firstName: true, lastName: true, email: true } } };
+// The whole conversation: every reply emailed, oldest first.
+const threadInclude = { ...include, replies: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { sentBy: { select: { id: true, firstName: true, lastName: true } } } } };
 
 /** Public contact form. */
 async function create(data, user) {
@@ -36,7 +38,7 @@ async function list(q) {
 }
 
 async function get(id) {
-  const i = await prisma.inquiry.findUnique({ where: { id }, include });
+  const i = await prisma.inquiry.findUnique({ where: { id }, include: threadInclude });
   if (!i) throw ApiError.notFound('Inquiry not found');
   return s.inquiry(i);
 }
@@ -57,7 +59,11 @@ async function update(id, data, req) {
     patch.respondedAt = new Date();
     if (!data.status && current.status === 'NEW') patch.status = 'IN_PROGRESS';
   }
-  const i = await prisma.inquiry.update({ where: { id }, data: patch, include });
+  const i = await prisma.$transaction(async (tx) => {
+    // Each reply is kept, so the conversation shows them all.
+    if (data.response) await tx.inquiryReply.create({ data: { inquiryId: id, body: data.response, sentById: req.user?.id ?? null } });
+    return tx.inquiry.update({ where: { id }, data: patch, include: threadInclude });
+  });
   if (data.response) emailService.inquiryResponse(i);
   await activity.log(req, data.response ? 'INQUIRY_RESPONDED' : 'INQUIRY_UPDATED', 'Inquiry', id, { status: patch.status, assignedToId: patch.assignedToId });
   return s.inquiry(i);
@@ -66,7 +72,7 @@ async function update(id, data, req) {
 async function setArchived(id, archived, req) {
   const current = await prisma.inquiry.findUnique({ where: { id } });
   if (!current) throw ApiError.notFound('Inquiry not found');
-  const i = await prisma.inquiry.update({ where: { id }, data: { archivedAt: archived ? new Date() : null }, include });
+  const i = await prisma.inquiry.update({ where: { id }, data: { archivedAt: archived ? new Date() : null }, include: threadInclude });
   await activity.log(req, archived ? 'INQUIRY_ARCHIVED' : 'INQUIRY_UNARCHIVED', 'Inquiry', id);
   return s.inquiry(i);
 }

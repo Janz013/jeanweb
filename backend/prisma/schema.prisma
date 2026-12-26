@@ -149,6 +149,7 @@ model User {
   notifications      Notification[]
   inquiriesAssigned  Inquiry[]              @relation("InquiryAssignee")
   inquiriesSubmitted Inquiry[]              @relation("InquirySubmitter")
+  inquiryReplies     InquiryReply[]
   activityLogs       ActivityLog[]
   settingsEdited     WebsiteSetting[]
 
@@ -627,6 +628,7 @@ model Inquiry {
 
   user       User? @relation("InquirySubmitter", fields: [userId], references: [id], onDelete: SetNull)
   assignedTo User? @relation("InquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  replies    InquiryReply[]
 
   @@index([status])
   @@index([archivedAt])
@@ -634,6 +636,22 @@ model Inquiry {
   @@index([userId])
   @@index([createdAt])
   @@map("inquiries")
+}
+
+/// Every reply staff emailed for an inquiry, shown as a conversation (inquiries.response keeps the last one).
+model InquiryReply {
+  id        Int      @id @default(autoincrement())
+  inquiryId Int      @map("inquiry_id")
+  body      String   @db.Text
+  sentById  Int?     @map("sent_by_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  inquiry Inquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  sentBy  User?   @relation(fields: [sentById], references: [id], onDelete: SetNull)
+
+  @@index([inquiryId, createdAt])
+  @@index([sentById])
+  @@map("inquiry_replies")
 }
 
 model ActivityLog {

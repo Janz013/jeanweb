@@ -64,6 +64,7 @@ async function eraseInquiries(tx, ids, now) {
     where: { id: { in: ids } },
     data: { name: ERASED_NAME, email: ERASED_EMAIL, phone: null, subject: ERASED_TEXT, message: ERASED_TEXT, response: null, personalDataErasedAt: now },
   });
+  await tx.inquiryReply.deleteMany({ where: { inquiryId: { in: ids } } }); // replies can repeat their details
   await tx.notification.deleteMany({ where: { link: { in: ids.map((id) => `/admin/inquiries/${id}`) } } });
   return r.count;
 }

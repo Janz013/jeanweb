@@ -61,6 +61,8 @@ describe('Erasing a customer’s personal details', () => {
     await admin.post(`/api/admin/bookings/${booking.id}/payments`).send({ type: 'PAYMENT', amount: 500, method: 'CASH', paymentDate: new Date().toISOString().slice(0, 10) });
     await admin.patch(`/api/admin/bookings/${booking.id}/status`).send({ status: 'CANCELLED', remarks: 'Customer asked' });
     await request(app).post('/api/inquiries').send({ name: 'Maria Privacy', email, phone: '09171234567', subject: 'Question', message: 'Do you go to Coron?' });
+    const inq = await prisma.inquiry.findFirst({ where: { email }, orderBy: { id: 'desc' } });
+    await admin.patch(`/api/admin/inquiries/${inq.id}`).send({ response: 'Hi Maria Privacy, yes we do.' });
 
     const res = await admin.post('/api/admin/customers/erase').send({ email: email.toUpperCase(), confirm: true });
     expect(res.status).toBe(200);
@@ -73,6 +75,7 @@ describe('Erasing a customer’s personal details', () => {
     expect(Number(row.amountPaid)).toBe(500);
     expect(row.payments).toHaveLength(1);
     expect(await prisma.inquiry.count({ where: { email } })).toBe(0);
+    expect(await prisma.inquiryReply.count({ where: { inquiryId: inq.id } })).toBe(0); // replies can repeat their details
 
     // The private link no longer opens the reservation, and the person is gone from Customers.
     expect((await request(app).get(`/api/bookings/track/${booking.referenceNo}`).set('X-Booking-Token', guestAccessToken)).status).not.toBe(200);

@@ -33,8 +33,10 @@ describe('TourDetailPage', () => {
     expect(screen.getByText('Buffet Lunch')).toBeInTheDocument()
     expect(screen.getByText('Bring a valid ID.')).toBeInTheDocument()
     expect(screen.getByText('Wear clothes that can get wet.')).toBeInTheDocument()
-    expect(screen.getByText(/up to 1 day before the departure/)).toBeInTheDocument()
-    expect(screen.getByText(/non-refundable/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Cancel online up to 1 day before/).length).toBeGreaterThan(0) // in the booking card
+    // The full cancellation policy is shown in the booking form, not repeated on the tour page.
+    expect(screen.queryByRole('heading', { name: 'Cancellation policy' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/non-refundable/)).not.toBeInTheDocument()
     expect(screen.queryByText(/guests per booking/)).not.toBeInTheDocument()
     // The title is set in an effect; wait for it instead of racing it.
     await waitFor(() => expect(document.title).toMatch(/^Underground River Tour \|/))

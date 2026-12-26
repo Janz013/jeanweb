@@ -48,8 +48,9 @@ function TripItem({ item, price, problem, error, meetingPoint }) {
   const set = (n) => updateTripItem(item.scheduleId, { numTravelers: Math.min(max, Math.max(item.minTravelers, n)) })
   const message = error || problem
   return (
-    <li className={`flex flex-col gap-4 rounded-2xl bg-white p-4 ring-1 sm:flex-row ${message ? 'ring-rose-300' : 'ring-slate-200'}`}>
-      <div className="h-28 w-full shrink-0 overflow-hidden rounded-xl sm:h-24 sm:w-36">
+    <li className={`flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 sm:flex-row sm:gap-4 ${message ? 'ring-rose-300' : 'ring-slate-200'}`}>
+      {/* On phones the tour name is enough: the photo would push everything down. */}
+      <div className="hidden shrink-0 overflow-hidden rounded-xl sm:block sm:h-24 sm:w-36">
         <Photo src={item.coverImageUrl} alt="" width={300} variant={item.tourId} className="h-full w-full" />
       </div>
       <div className="min-w-0 flex-1">
@@ -203,18 +204,18 @@ export default function TripPage() {
   }
 
   return (
-    <Container className="py-10 sm:py-14">
+    <Container className="py-6 sm:py-14">
       <h1 className="text-3xl font-extrabold sm:text-4xl">My trip</h1>
       <p className="mt-2 text-slate-600">Reserve all your tours at once. Once our team accepts them, you pay a 50% deposit to confirm your tours. The rest is paid in person on the tour day.</p>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 grid gap-8 lg:grid-cols-3">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 grid gap-6 sm:mt-8 lg:grid-cols-3 lg:gap-8">
         {/* Honeypot: hidden from people, filled in by bots. */}
         <div className="hidden" aria-hidden>
           <label>
             Website <input tabIndex={-1} autoComplete="off" {...register('website')} />
           </label>
         </div>
-        <div className="space-y-8 lg:col-span-2">
+        <div className="space-y-6 sm:space-y-8 lg:col-span-2">
           <section aria-labelledby="trip-tours">
             <h2 id="trip-tours" className="mb-3 text-xl font-bold">
               Tours ({items.length})
@@ -229,7 +230,7 @@ export default function TripPage() {
             </Link>
           </section>
 
-          <section aria-labelledby="trip-lead" className="rounded-2xl bg-white p-6 ring-1 ring-slate-200">
+          <section aria-labelledby="trip-lead" className="rounded-2xl bg-white px-4 py-5 ring-1 ring-slate-200 sm:p-6">
             <h2 id="trip-lead" className="text-xl font-bold">
               Lead traveler details
             </h2>
@@ -267,7 +268,7 @@ export default function TripPage() {
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-slate-200">
+          <div className="rounded-2xl bg-white px-4 py-5 shadow-lg ring-1 ring-slate-200 sm:p-6">
             <h2 className="text-lg font-bold">Trip summary</h2>
             <dl className="mt-3 space-y-1 text-sm">
               <div className="flex justify-between">

@@ -80,9 +80,9 @@ export default function TripTrackPage() {
   const depositDue = t.bookings.filter((b) => b.status === 'PENDING' && b.acceptedAt).reduce((sum, b) => sum + Number(b.depositDue ?? 0), 0)
 
   return (
-    <Container className="max-w-4xl py-10 sm:py-14">
+    <Container className="max-w-4xl py-6 sm:py-14">
       {location.state?.justBooked && (
-        <div className="mb-6 flex items-start gap-3 rounded-2xl bg-sea-50 p-5 text-sea-900 ring-1 ring-sea-200" role="status">
+        <div className="mb-6 flex items-start gap-3 rounded-2xl bg-sea-50 p-4 text-sea-900 ring-1 ring-sea-200 sm:p-5" role="status">
           <CheckCircle2 size={24} className="shrink-0 text-sea-600" aria-hidden />
           <div>
             <p className="font-semibold">Your reservation was sent: {t.bookings.length} tours.</p>
@@ -96,10 +96,10 @@ export default function TripTrackPage() {
         Lead traveler: <span className="font-medium text-slate-800">{t.contactName}</span> · Estimated total <strong className="text-brand-700">{peso(t.totalAmount)}</strong>
       </p>
 
-      <ul className="mt-8 space-y-3">
+      <ul className="mt-6 space-y-3 sm:mt-8">
         {t.bookings.map((b) => (
           <li key={b.id}>
-            <Link to={`/bookings/track/${b.referenceNo}`} className="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-slate-200 transition hover:ring-sea-300 sm:flex-row sm:items-center">
+            <Link to={`/bookings/track/${b.referenceNo}`} className="flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200 transition hover:ring-sea-300 sm:flex-row sm:items-center sm:p-5">
               <div className="min-w-0 flex-1">
                 <p className="font-display text-lg font-bold text-brand-700">{b.tourPackage?.title}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
@@ -117,7 +117,7 @@ export default function TripTrackPage() {
                   <StatusBadge status={b.paymentStatus} kind="payment" />
                 </p>
               </div>
-              <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+              <div className="flex flex-col gap-1 border-t border-slate-100 pt-3 sm:items-end sm:border-0 sm:pt-0">
                 <span className="font-semibold tabular-nums text-brand-700">{peso(b.totalAmount)}</span>
                 <span className="flex items-center gap-1 text-sm font-semibold text-sea-700">
                   Details, payment and cancellation <ChevronRight size={16} aria-hidden />

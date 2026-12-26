@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useParams, useNavigate } from 'react-router-dom'
-import { Backpack, CalendarDays, Check, ChevronDown, ChevronLeft, Clock, Info, ListPlus, MapPin, Minus, Plus, ShieldAlert, ShieldCheck, Users, X as XIcon } from 'lucide-react'
+import { Backpack, CalendarDays, Check, ChevronDown, ChevronLeft, Clock, Info, ListPlus, MapPin, Minus, Plus, ShieldCheck, Users, X as XIcon } from 'lucide-react'
 import Container from '../../components/ui/Container'
 import Photo from '../../components/ui/Photo'
 import StarRating from '../../components/ui/StarRating'
@@ -16,7 +16,6 @@ import { MAX_TRIP_TOURS, addToTrip, tripItemFrom } from '../../lib/tripCart'
 import { approxPrices } from '../../lib/currency'
 import DepartureCalendar from '../../components/booking/DepartureCalendar'
 import TourTypePicker from '../../components/booking/TourTypePicker'
-import PolicyText from '../../components/booking/PolicyText'
 import { isVan, offeredTypes, priceFor, priceUnit, resolveType, totalFor } from '../../lib/tourType'
 
 function Section({ title, children, id }) {
@@ -348,7 +347,6 @@ export function BookingCard({ tour }) {
 export default function TourDetailPage() {
   const { slug } = useParams()
   const { data: tour, loading, error, reload } = useApi(`/tours/${encodeURIComponent(slug)}`)
-  const { settings } = useSettings()
   usePageTitle(tour?.title)
 
   if (loading) return <PageSkeleton />
@@ -363,7 +361,6 @@ export default function TourDetailPage() {
 
   const requirements = lines(tour.travelRequirements)
   const bring = lines(tour.whatToBring)
-  const policy = settings?.cancellation_policy
 
   return (
     <div className="pb-16">
@@ -524,22 +521,7 @@ export default function TourDetailPage() {
               </Section>
             )}
 
-            <Section title="Cancellation policy" id="policy">
-              {tour.cancellationCutoffDays > 0 && (
-                <p className="mb-3 text-slate-700">
-                  You can cancel a reservation online up to {tour.cancellationCutoffDays} day{tour.cancellationCutoffDays === 1 ? '' : 's'} before the departure date.
-                </p>
-              )}
-              {policy && (
-                <div className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 sm:p-4">
-                  <ShieldAlert size={18} className="mt-0.5 hidden shrink-0 text-rose-800 sm:block" aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <PolicyText policy={policy} summaryClass="font-semibold text-rose-800" casesClass="text-sm text-slate-700" notesClass="text-sm text-slate-600" />
-                  </div>
-                </div>
-              )}
-            </Section>
-
+            {/* The full cancellation and refund policy is shown in the booking form (review step), so not repeated here. */}
             <Section title="Reviews" id="reviews">
               {tour.reviews?.length ? (
                 <div className="grid gap-4 md:grid-cols-2">

@@ -59,10 +59,11 @@ function Summary({ tour, schedule, numTravelers, tourType }) {
   const wholeVan = isPerVehicle(tour, tourType)
   return (
     <aside className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200" aria-label="Reservation summary">
-      <div className="aspect-[16/9] bg-slate-200">
+      {/* On phones the summary comes after the form, so the big photo is left out there. */}
+      <div className="hidden aspect-[16/9] bg-slate-200 sm:block">
         <Photo src={tour.coverImageUrl} alt="" width={600} variant={tour.id} className="h-full w-full" />
       </div>
-      <div className="space-y-3 p-5 text-sm">
+      <div className="space-y-3 p-4 text-sm sm:p-5">
         <p className="font-display text-lg font-bold text-brand-700">{tour.title}</p>
         <p className="text-slate-600" data-testid="summary-type">{tourType ? tourTypeLabel(tourType, { long: true, van }) : van ? 'Shared or private van: not chosen yet' : 'Joiners or private: not chosen yet'}</p>
         <p className="flex items-center gap-2 text-slate-600">
@@ -96,7 +97,7 @@ function PickedDate({ schedule, price, unit = 'person' }) {
       </p>
     )
   return (
-    <div className="self-start rounded-xl bg-sea-50 p-4 ring-1 ring-sea-200" aria-live="polite">
+    <div className="self-start rounded-xl bg-sea-50 p-3 ring-1 ring-sea-200 sm:p-4" aria-live="polite">
       <p className="text-xs font-semibold uppercase tracking-wider text-sea-700">Your departure</p>
       <p className="mt-1 font-display text-lg font-bold text-brand-800">{formatDate(schedule.departureDate, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
       <p className="mt-1 text-sm text-slate-600">
@@ -169,7 +170,7 @@ function StepContact({ register, errors, numTravelers, requirements, meetingPoin
         {numTravelers > 1 ? `, the person in charge of your group of ${numTravelers}` : ''}. We send the confirmation and your private tracking link to this email. No account or password needed.
       </p>
       {requirements.length > 0 && (
-        <div className="rounded-xl bg-brand-50 p-4 text-sm text-brand-900">
+        <div className="rounded-xl bg-brand-50 p-3 text-sm text-brand-900 sm:p-4">
           <p className="font-semibold">Travel requirements</p>
           <ul className="mt-1 list-disc pl-5">
             {requirements.map((r) => (
@@ -448,7 +449,7 @@ export default function BookingWizardPage() {
 
   return (
     <div className="bg-slate-50">
-      <Container className="py-8 sm:py-12">
+      <Container className="py-6 sm:py-12">
         <Link to={packagePath(tour)} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-sea-700 hover:underline">
           <ChevronLeft size={16} aria-hidden /> {isVan(tour) ? 'Back to the van transfer' : 'Back to tour'}
         </Link>
@@ -458,18 +459,19 @@ export default function BookingWizardPage() {
           <Stepper steps={STEPS} current={step} />
         </div>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
-          <form onSubmit={step === REVIEW ? handleSubmit(onSubmit) : onContinue} noValidate className="rounded-2xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
+        <div className="mt-6 grid gap-6 sm:mt-8 lg:grid-cols-[1fr_340px] lg:gap-8">
+          <form onSubmit={step === REVIEW ? handleSubmit(onSubmit) : onContinue} noValidate className="rounded-2xl bg-white px-4 py-5 ring-1 ring-slate-200 sm:p-8">
             {/* Honeypot: hidden from people, filled in by bots. */}
             <div className="hidden" aria-hidden>
               <label>
                 Website <input tabIndex={-1} autoComplete="off" {...register('website')} />
               </label>
             </div>
-            <h2 ref={headingRef} tabIndex={-1} className="mb-5 text-xl font-bold outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="mb-4 text-xl font-bold outline-none sm:mb-5">
               {STEP_TITLES[step]}
             </h2>
-            <div className="mb-5">
+            {/* Space only when there is a message to show. */}
+            <div className={errors.root?.message ? 'mb-5' : ''}>
               <FormAlert>{errors.root?.message}</FormAlert>
             </div>
 
@@ -479,7 +481,7 @@ export default function BookingWizardPage() {
 
             {/* On phones the actions stick to the bottom of the screen, so a long
                 date list never hides the Continue button. */}
-            <div className="sticky bottom-0 z-10 -mx-6 mt-8 flex items-center gap-3 border-t border-slate-100 bg-white/95 px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-6 lg:backdrop-blur-none">
+            <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center gap-2 sm:gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-8 sm:mt-8 sm:px-8 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-6 lg:backdrop-blur-none">
               {step > DATE ? (
                 <button type="button" onClick={() => goTo(step - 1)} className="-ml-3 inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 sm:ml-0 sm:px-4">
                   <ChevronLeft size={16} aria-hidden /> Back
@@ -495,7 +497,7 @@ export default function BookingWizardPage() {
                   Continue <ChevronRight size={16} aria-hidden />
                 </button>
               ) : (
-                <button type="submit" disabled={isSubmitting} className="min-h-11 rounded-lg bg-accent-600 px-5 font-semibold sm:px-6 text-white hover:bg-accent-700 disabled:opacity-60">
+                <button type="submit" disabled={isSubmitting} className="min-h-11 whitespace-nowrap rounded-lg bg-accent-600 px-4 text-sm font-semibold sm:px-6 sm:text-base text-white hover:bg-accent-700 disabled:opacity-60">
                   {isSubmitting ? 'Sending…' : 'Send reservation'}
                 </button>
               )}

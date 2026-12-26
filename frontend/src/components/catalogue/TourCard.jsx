@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { CalendarDays, Clock, MapPin } from 'lucide-react'
 import Photo from '../ui/Photo'
 import StarRating from '../ui/StarRating'
-import { duration, formatDate, peso } from '../../lib/format'
+import { duration, formatDate, formatTime, peso } from '../../lib/format'
 import { isVan, offeredTypes, packagePath, priceFor, priceUnit, tourTypeLabel } from '../../lib/tourType'
 
 export default function TourCard({ tour, index = 0 }) {
@@ -41,6 +41,19 @@ export default function TourCard({ tour, index = 0 }) {
             {tour.nextDeparture ? `Next: ${formatDate(tour.nextDeparture, { month: 'short', day: 'numeric' })}` : 'No open dates'}
           </li>
         </ul>
+        {/* Vans run several trips a day: every time it leaves that day. */}
+        {van && tour.departureTimes?.length > 0 && (
+          <div className="mt-2" data-testid="departure-times">
+            <p className="text-[11px] font-medium text-slate-500">{tour.departureTimes.length === 1 ? 'Departure time' : 'Departure times'}</p>
+            <ul className="mt-1 flex flex-wrap gap-1">
+              {tour.departureTimes.map((t) => (
+                <li key={t} className="rounded-md bg-sea-50 px-1.5 py-0.5 text-xs font-medium tabular-nums text-sea-800 ring-1 ring-sea-100">
+                  {formatTime(t)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {/* The button moves under the price when a long price leaves no room beside it. */}
         <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-2 border-t border-slate-100 pt-2.5 sm:pt-3">
           {/* Label and price in two columns, so two prices line up. */}

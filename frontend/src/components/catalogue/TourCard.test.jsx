@@ -44,3 +44,32 @@ describe('TourCard prices', () => {
     expect(p.getByText(/4,000/)).toHaveTextContent('/ van')
   })
 })
+
+describe('TourCard departure times', () => {
+  const card = (tour) =>
+    render(
+      <MemoryRouter>
+        <TourCard tour={tour} />
+      </MemoryRouter>,
+    )
+
+  it('a van lists every time it leaves that day', () => {
+    const { getByTestId } = card({ ...base, kind: 'VAN', routeFrom: 'Puerto Princesa', departureTimes: ['07:00', '10:00', '13:30'] })
+    const box = within(getByTestId('departure-times'))
+    expect(box.getByText('Departure times')).toBeInTheDocument()
+    expect(box.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['7:00 AM', '10:00 AM', '1:30 PM'])
+  })
+
+  it('one time says "Departure time"; a van with no times shows nothing', () => {
+    const one = card({ ...base, kind: 'VAN', departureTimes: ['08:00'] })
+    expect(within(one.getByTestId('departure-times')).getByText('Departure time')).toBeInTheDocument()
+    one.unmount()
+    const none = card({ ...base, kind: 'VAN', departureTimes: [] })
+    expect(none.queryByTestId('departure-times')).not.toBeInTheDocument()
+  })
+
+  it('tour cards do not show the times row', () => {
+    const { queryByTestId } = card({ ...base, departureTimes: ['07:00'] })
+    expect(queryByTestId('departure-times')).not.toBeInTheDocument()
+  })
+})

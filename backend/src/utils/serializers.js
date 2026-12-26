@@ -115,6 +115,7 @@ function tourCard(t) {
     destination: t.destination ? { id: t.destination.id, name: t.destination.name, slug: t.destination.slug } : undefined,
     category: t.category ? { id: t.category.id, name: t.category.name, slug: t.category.slug } : undefined,
     ...(t.nextDeparture !== undefined && { nextDeparture: t.nextDeparture }),
+    ...(t.departureTimes !== undefined && { departureTimes: t.departureTimes }),
     ...(t.rating !== undefined && { rating: t.rating }),
   };
 }

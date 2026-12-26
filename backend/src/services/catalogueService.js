@@ -28,8 +28,16 @@ const cardInclude = {
   images: { orderBy: { sortOrder: 'asc' }, take: 1 },
 };
 
-/** Adds nextDeparture + rating to package cards (2 grouped queries, no N+1). */
-async function decorateCards(packages) {
+/** The times a daily tour or van leaves when no departure is open: its daily times, else its one pick-up time. */
+const dailyTimes = (p) => (Array.isArray(p.dailyDepartureTimes) && p.dailyDepartureTimes.length ? p.dailyDepartureTimes : p.dailyDepartureTime ? [p.dailyDepartureTime] : []);
+const byClock = (a, b) => a.localeCompare(b);
+
+/**
+ * Adds nextDeparture, departureTimes and rating to package cards (3 queries, no N+1).
+ * departureTimes: every time it leaves on that day (a van can run several trips a day), for the
+ * searched date when there is one, else for the next open date.
+ */
+async function decorateCards(packages, { date = null } = {}) {
   const ids = packages.map((p) => p.id);
   if (!ids.length) return [];
   const [next, ratings] = await Promise.all([
@@ -37,9 +45,16 @@ async function decorateCards(packages) {
     prisma.review.groupBy({ by: ['tourPackageId'], where: { tourPackageId: { in: ids }, status: 'APPROVED' }, _avg: { rating: true }, _count: { _all: true } }),
   ]);
   const nextBy = new Map(next.map((n) => [n.tourPackageId, ymdOf(n._min.departureDate)]));
+  const dayOf = (id) => (date ? ymdOf(date) : nextBy.get(id));
+  const days = ids.filter((id) => dayOf(id)).map((id) => ({ tourPackageId: id, departureDate: dateOnly(dayOf(id)) }));
+  const onDay = days.length
+    ? await prisma.tourSchedule.findMany({ where: bookableSchedule({ OR: days, departureTime: { not: null } }), select: { tourPackageId: true, departureTime: true } })
+    : [];
+  const timesBy = new Map();
+  for (const r of onDay) timesBy.set(r.tourPackageId, [...new Set([...(timesBy.get(r.tourPackageId) ?? []), r.departureTime])].sort(byClock));
   const rateBy = new Map(ratings.map((r) => [r.tourPackageId, { average: Number(r._avg.rating?.toFixed(1) ?? 0), count: r._count._all }]));
   return packages.map((p) =>
-    s.tourCard({ ...p, nextDeparture: nextBy.get(p.id) ?? null, rating: rateBy.get(p.id) ?? { average: 0, count: 0 } })
+    s.tourCard({ ...p, nextDeparture: nextBy.get(p.id) ?? null, departureTimes: timesBy.get(p.id) ?? [...dailyTimes(p)].sort(byClock), rating: rateBy.get(p.id) ?? { average: 0, count: 0 } })
   );
 }
 
@@ -91,13 +106,13 @@ async function listTours(q) {
   const where = { AND: and };
   if (q.sort === 'popular') {
     const { rows, total } = await popularPage(where, pg);
-    return { items: await decorateCards(rows), meta: pageMeta(pg, total) };
+    return { items: await decorateCards(rows, { date: q.date && dateOnly(q.date) }), meta: pageMeta(pg, total) };
   }
   const [rows, total] = await Promise.all([
     prisma.tourPackage.findMany({ where, include: cardInclude, orderBy: TOUR_SORTS[q.sort] ?? TOUR_SORTS.featured, skip: pg.skip, take: pg.take }),
     prisma.tourPackage.count({ where }),
   ]);
-  return { items: await decorateCards(rows), meta: pageMeta(pg, total) };
+  return { items: await decorateCards(rows, { date: q.date && dateOnly(q.date) }), meta: pageMeta(pg, total) };
 }
 
 async function getTour(slug) {

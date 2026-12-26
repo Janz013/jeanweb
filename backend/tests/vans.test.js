@@ -77,6 +77,24 @@ describe('On the website', () => {
     expect(dest.packages.map((t) => t.slug)).not.toContain(v.slug);
   });
 
+  test('the card lists every departure time of the day', async () => {
+    const v = await createVan();
+    const card = async (q = {}) => (await request(app).get('/api/tours').query({ kind: 'VAN', limit: 100, ...q })).body.data.find((t) => t.slug === v.slug);
+    const first = await card();
+    expect(first.departureTimes).toEqual(['07:00', '10:00']);
+
+    // A trip switched off on the next date is not listed for that date.
+    const next = await prisma.tourSchedule.findFirst({ where: { tourPackageId: v.id, departureDate: addDays(today(), 1), departureTime: '10:00' } });
+    await prisma.tourSchedule.update({ where: { id: next.id }, data: { status: 'CLOSED' } });
+    expect((await card()).departureTimes).toEqual(['07:00']);
+    // Searching another date shows that date's times.
+    expect((await card({ date: ymdOf(addDays(today(), 2)) })).departureTimes).toEqual(['07:00', '10:00']);
+
+    // No open dates at all: the van's usual daily times.
+    await prisma.tourSchedule.updateMany({ where: { tourPackageId: v.id }, data: { status: 'CLOSED' } });
+    expect((await card()).departureTimes).toEqual(['07:00', '10:00']);
+  });
+
   test('each day has a departure at every time', async () => {
     const v = await createVan();
     const detail = (await request(app).get(`/api/tours/${v.slug}`)).body.data;

@@ -23,7 +23,7 @@ import { forgetToken, getToken, saveToken } from '../../lib/trackingToken'
 
 function Card({ title, children, className = '' }) {
   return (
-    <section className={`rounded-2xl bg-white p-5 ring-1 ring-slate-200 sm:p-6 ${className}`}>
+    <section className={`rounded-2xl bg-white px-4 py-5 ring-1 ring-slate-200 sm:p-6 ${className}`}>
       {title && <h2 className="mb-3 text-lg font-bold">{title}</h2>}
       {children}
     </section>
@@ -50,14 +50,14 @@ function CopyButton({ text }) {
 
 function Confirmation({ booking }) {
   return (
-    <div className="mb-8 rounded-2xl bg-sea-600 p-6 text-white shadow-lg sm:p-8" role="status">
+    <div className="mb-6 rounded-2xl bg-sea-600 px-4 py-5 text-white shadow-lg sm:mb-8 sm:p-8" role="status">
       <p className="flex items-center gap-2 text-lg font-bold">
         <CheckCircle2 aria-hidden /> Reservation received!
       </p>
       <p className="mt-2 text-sea-50">
         Thank you, {booking.contactName.split(' ')[0]}. Your spot is saved while our team reviews your reservation. We will email you once it is confirmed.
       </p>
-      <div className="mt-5 rounded-xl bg-white/10 p-4">
+      <div className="mt-4 rounded-xl bg-white/10 p-3 sm:mt-5 sm:p-4">
         <p className="text-xs uppercase tracking-wide text-sea-100">Your reference number</p>
         <p className="font-display text-2xl font-bold tracking-wider sm:text-3xl" data-testid="reference-no">
           {booking.referenceNo}

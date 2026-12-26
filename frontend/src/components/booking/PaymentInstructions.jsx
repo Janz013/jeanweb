@@ -86,7 +86,7 @@ export default function PaymentInstructions({ compact = false, booking = null })
   const wise = options.find((o) => o.method === 'WISE' && isWiseLink(o.paymentLink))
   const wiseUrl = wise && booking?.status === 'PENDING' && booking?.acceptedAt && balance > 0 ? wisePayUrl(wise.paymentLink, { amount: balance, reference: booking.referenceNo, prefillAmount: wise.prefillAmount !== false }) : null
   return (
-    <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-200" aria-labelledby="pay-heading">
+    <section className="rounded-2xl bg-white px-4 py-5 ring-1 ring-slate-200 sm:p-6" aria-labelledby="pay-heading">
       <h2 id="pay-heading" className="flex items-center gap-2 text-lg font-bold">
         <Banknote size={20} className="text-sea-600" aria-hidden /> How to pay
       </h2>
@@ -99,7 +99,7 @@ export default function PaymentInstructions({ compact = false, booking = null })
         </p>
       )}
       {wiseUrl && (
-        <div className="mt-4 rounded-xl bg-sea-50 p-4 ring-1 ring-sea-200">
+        <div className="mt-4 rounded-xl bg-sea-50 p-3 ring-1 ring-sea-200 sm:p-4">
           <p className="text-sm text-slate-700">
             Pay the deposit of <strong>{peso(balance)}</strong> online from any country through Wise. Your reference <strong>{booking.referenceNo}</strong> is filled in for you.
           </p>
@@ -110,7 +110,7 @@ export default function PaymentInstructions({ compact = false, booking = null })
         </div>
       )}
       {!compact && options.length > 0 && (
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-3">
           {options.map((o, i) => {
             const lines = [o.bankName, o.accountName].filter(Boolean)
             if (o.method === 'WISE' && isWiseLink(o.paymentLink) && lines.length === 0 && !o.details) lines.push('Pay online by card or bank transfer through Wise once your reservation is accepted.')
@@ -118,8 +118,8 @@ export default function PaymentInstructions({ compact = false, booking = null })
             const qr = o.method !== 'CASH' && o.method !== 'WISE' ? o.qrUrl : null
             const empty = lines.length === 0 && !o.accountNumber && !o.details && !qr
             return (
-              <li key={`${o.method}-${i}`} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
-                <div className="flex items-start gap-3">
+              <li key={`${o.method}-${i}`} className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200 sm:p-4">
+                <div className="flex items-start gap-2.5 sm:gap-3">
                   <PaymentLogo option={o} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-brand-700">{o.label}</p>

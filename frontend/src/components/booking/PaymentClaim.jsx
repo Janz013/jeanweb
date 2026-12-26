@@ -38,12 +38,12 @@ export default function PaymentClaim({ booking, token, onChanged }) {
   }
 
   return (
-    <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-200">
+    <section className="rounded-2xl bg-white px-4 py-5 ring-1 ring-slate-200 sm:p-6">
       <h2 className="mb-2 flex items-center gap-2 text-lg font-bold">
         <BadgeCheck size={20} className="text-sea-600" aria-hidden /> Already paid?
       </h2>
       {claim && !open ? (
-        <div className="rounded-xl bg-sea-50 p-4 text-sm text-sea-900 ring-1 ring-sea-200" role="status">
+        <div className="rounded-xl bg-sea-50 p-3 text-sm text-sea-900 ring-1 ring-sea-200 sm:p-4" role="status">
           <p className="flex items-center gap-2 font-semibold">
             <Clock3 size={16} aria-hidden /> We are checking your payment
           </p>

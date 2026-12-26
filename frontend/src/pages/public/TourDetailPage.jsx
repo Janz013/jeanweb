@@ -21,8 +21,8 @@ import { isVan, offeredTypes, priceFor, priceUnit, resolveType, totalFor } from 
 
 function Section({ title, children, id }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
-      <h2 className="mb-4 text-xl font-bold">{title}</h2>
+    <section id={id} className="scroll-mt-24 rounded-2xl bg-white px-4 py-5 ring-1 ring-slate-200 sm:p-8">
+      <h2 className="mb-3 text-xl font-bold sm:mb-4">{title}</h2>
       {children}
     </section>
   )
@@ -197,7 +197,7 @@ export function BookingCard({ tour }) {
     )
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-lg ring-1 ring-slate-200">
+    <div className="rounded-2xl bg-white p-4 shadow-lg ring-1 ring-slate-200 sm:p-5">
       {offered.length < 2 && (
         <div className="mb-3">
           <TourTypePicker tour={tour} schedule={null} value={tourType} onChange={setType} compact />
@@ -415,7 +415,7 @@ export default function TourDetailPage() {
             <Gallery tour={tour} />
 
             <Section title="Overview">
-              {tour.shortDescription && <p className="mb-3 text-lg font-medium text-brand-700">{tour.shortDescription}</p>}
+              {tour.shortDescription && <p className="mb-3 font-medium text-brand-700 sm:text-lg">{tour.shortDescription}</p>}
               <p className="whitespace-pre-line text-slate-600">{tour.description}</p>
               {tour.meetingPoint && (
                 <p className="mt-4 flex items-start gap-2 rounded-lg bg-sea-50 p-3 text-sm text-sea-900">
@@ -531,8 +531,8 @@ export default function TourDetailPage() {
                 </p>
               )}
               {policy && (
-                <div className="flex items-start gap-2 rounded-xl bg-rose-50 p-4">
-                  <ShieldAlert size={18} className="mt-0.5 shrink-0 text-rose-800" aria-hidden />
+                <div className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 sm:p-4">
+                  <ShieldAlert size={18} className="mt-0.5 hidden shrink-0 text-rose-800 sm:block" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <PolicyText policy={policy} summaryClass="font-semibold text-rose-800" casesClass="text-sm text-slate-700" notesClass="text-sm text-slate-600" />
                   </div>

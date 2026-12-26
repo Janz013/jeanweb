@@ -31,8 +31,8 @@ export default function AboutPage() {
         <Loading />
       ) : (
         <>
-          <section className="py-16">
-            <Container className="grid gap-12 lg:grid-cols-2 lg:items-center">
+          <section className="py-10 sm:py-16">
+            <Container className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
               <div>
                 <SectionHeading eyebrow="Who we are" title="Local, licensed, and on it" />
                 <div className="space-y-4 text-slate-600">
@@ -40,15 +40,15 @@ export default function AboutPage() {
                   {about.history && <p>{about.history}</p>}
                 </div>
               </div>
-              <img src="/brand/logo.jpg" alt={`${name} logo`} className="mx-auto w-full max-w-sm rounded-3xl bg-white p-6 shadow-lg ring-1 ring-slate-200" />
+              <img src="/brand/logo.jpg" alt={`${name} logo`} className="mx-auto w-full max-w-[14rem] rounded-3xl bg-white p-4 shadow-lg ring-1 ring-slate-200 sm:max-w-sm sm:p-6" />
             </Container>
           </section>
 
           {statements.length > 0 && (
-            <section className="bg-white py-16">
-              <Container className="grid gap-6 md:grid-cols-2">
+            <section className="bg-white py-10 sm:py-16">
+              <Container className="grid gap-4 md:grid-cols-2 md:gap-6">
                 {statements.map((s) => (
-                  <div key={s.title} className="rounded-2xl bg-brand-50 p-8">
+                  <div key={s.title} className="rounded-2xl bg-brand-50 p-5 sm:p-8">
                     <s.icon className="mb-3 text-sea-600" aria-hidden />
                     <h2 className="text-xl font-bold">{s.title}</h2>
                     <p className="mt-2 text-slate-600">{s.text}</p>
@@ -58,7 +58,7 @@ export default function AboutPage() {
             </section>
           )}
 
-          <section className="py-16">
+          <section className="py-10 sm:py-16">
             <Container className="grid gap-10 lg:grid-cols-2">
               {about.services?.length > 0 && (
                 <div>
@@ -88,11 +88,11 @@ export default function AboutPage() {
           </section>
 
           {policy && (
-            <section id="policies" className="scroll-mt-24 bg-white py-16">
+            <section id="policies" className="scroll-mt-24 bg-white py-10 sm:py-16">
               <Container className="max-w-3xl">
                 <SectionHeading eyebrow="Policies" title="Cancellation and refunds" />
-                <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-6">
-                  <ShieldAlert className="mt-0.5 shrink-0 text-rose-800" size={20} aria-hidden />
+                <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:p-6">
+                  <ShieldAlert className="mt-0.5 hidden shrink-0 text-rose-800 sm:block" size={20} aria-hidden />
                   <div className="min-w-0 flex-1">
                     <PolicyText policy={policy} summaryClass="font-semibold text-rose-800" casesClass="text-slate-700" notesClass="text-sm text-slate-600" />
                   </div>

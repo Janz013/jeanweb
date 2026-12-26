@@ -109,7 +109,7 @@ async function record(bookingId, data, req) {
     });
     // The customer's "I've paid" note has now been handled.
     if (data.type === 'PAYMENT' && b.paymentClaimedAt) {
-      await tx.booking.update({ where: { id: bookingId }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null } });
+      await tx.booking.update({ where: { id: bookingId }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null, paymentClaimProofSentAt: null } });
     }
     return { payment: p, booking: await recompute(tx, bookingId) };
   });
@@ -267,7 +267,7 @@ async function recordForTrip(tripId, data, req) {
         data: { bookingId: b.id, type: 'PAYMENT', amount: part, method: data.method, paymentDate, transactionReference: data.transactionReference || null, notes, recordedById: req.user.id },
       });
       if (b.paymentClaimedAt) {
-        await tx.booking.update({ where: { id: b.id }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null } });
+        await tx.booking.update({ where: { id: b.id }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null, paymentClaimProofSentAt: null } });
       }
       await recompute(tx, b.id);
       created.push({ payment: p, referenceNo: b.referenceNo });

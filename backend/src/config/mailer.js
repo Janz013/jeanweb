@@ -46,11 +46,18 @@ function inlineImages(html) {
 /** For nodemailer (Gmail API and SMTP): inline parts of a multipart/related message. */
 const nodemailerParts = (inline) => inline.map((a) => ({ filename: a.filename, contentType: a.contentType, cid: a.cid, content: Buffer.from(a.base64, 'base64'), contentDisposition: 'inline' }));
 
+/** Files sent with an email (e.g. a customer's payment screenshot): [{ filename, contentType, content: Buffer }]. */
+const fileParts = (files = []) => files.map((f) => ({ filename: f.filename, contentType: f.contentType, content: f.content }));
+
 const RESEND_URL = 'https://api.resend.com/emails';
 
 /** Sends through Resend. Throws with Resend's own explanation (never the key) when it refuses. */
-async function sendWithResend({ to, subject, html, text }) {
+async function sendWithResend({ to, subject, html, text, attachments = [] }) {
   const inline = inlineImages(html);
+  const all = [
+    ...inline.map((a) => ({ filename: a.filename, content: a.base64, content_type: a.contentType, content_id: a.cid })),
+    ...attachments.map((f) => ({ filename: f.filename, content: f.content.toString('base64'), content_type: f.contentType })),
+  ];
   const res = await fetch(RESEND_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -60,7 +67,7 @@ async function sendWithResend({ to, subject, html, text }) {
       subject,
       html,
       text,
-      ...(inline.length && { attachments: inline.map((a) => ({ filename: a.filename, content: a.base64, content_type: a.contentType, content_id: a.cid })) }),
+      ...(all.length && { attachments: all }),
       ...(env.MAIL_REPLY_TO && { reply_to: env.MAIL_REPLY_TO }),
     }),
     signal: AbortSignal.timeout(15_000),
@@ -105,7 +112,7 @@ async function gmailAccessToken() {
  * Sends through the Gmail API as GMAIL_USER (Gmail always sends from the signed-in address, so only the
  * name is taken from MAIL_FROM). Throws with Google's explanation, never the secrets.
  */
-async function sendWithGmail({ to, subject, html, text }, { retried = false } = {}) {
+async function sendWithGmail({ to, subject, html, text, attachments = [] }, { retried = false } = {}) {
   const name = displayName(env.MAIL_FROM);
   const raw = await new MailComposer({
     from: name ? { name, address: env.GMAIL_USER } : env.GMAIL_USER,
@@ -113,7 +120,7 @@ async function sendWithGmail({ to, subject, html, text }, { retried = false } = 
     subject,
     html,
     text,
-    attachments: nodemailerParts(inlineImages(html)),
+    attachments: [...nodemailerParts(inlineImages(html)), ...fileParts(attachments)],
     ...(env.MAIL_REPLY_TO && { replyTo: env.MAIL_REPLY_TO }),
   })
     .compile()
@@ -128,7 +135,7 @@ async function sendWithGmail({ to, subject, html, text }, { retried = false } = 
   const body = await res.json().catch(() => ({}));
   if (res.status === 401 && !retried) {
     gmailToken = null; // the cached token was revoked early: get a fresh one once
-    return sendWithGmail({ to, subject, html, text }, { retried: true });
+    return sendWithGmail({ to, subject, html, text, attachments }, { retried: true });
   }
   if (!res.ok) {
     const err = new Error(`Gmail refused the email (${res.status}): ${body.error?.message ?? res.statusText}`);
@@ -138,10 +145,10 @@ async function sendWithGmail({ to, subject, html, text }, { retried = false } = 
   return { messageId: body.id };
 }
 
-async function sendMail({ to, subject, html, text }) {
-  if (env.emailProvider === 'resend') return sendWithResend({ to, subject, html, text });
-  if (env.emailProvider === 'gmail') return sendWithGmail({ to, subject, html, text });
-  const info = await transporter.sendMail({ from: env.MAIL_FROM, to, subject, html, text, attachments: nodemailerParts(inlineImages(html)), ...(env.MAIL_REPLY_TO && { replyTo: env.MAIL_REPLY_TO }) });
+async function sendMail({ to, subject, html, text, attachments = [] }) {
+  if (env.emailProvider === 'resend') return sendWithResend({ to, subject, html, text, attachments });
+  if (env.emailProvider === 'gmail') return sendWithGmail({ to, subject, html, text, attachments });
+  const info = await transporter.sendMail({ from: env.MAIL_FROM, to, subject, html, text, attachments: [...nodemailerParts(inlineImages(html)), ...fileParts(attachments)], ...(env.MAIL_REPLY_TO && { replyTo: env.MAIL_REPLY_TO }) });
   if (!env.mailConfigured && !quiet) console.log('[mailer] (not sent)', { to, subject });
   return info;
 }

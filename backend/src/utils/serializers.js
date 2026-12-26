@@ -218,7 +218,9 @@ function booking(b, { admin = false } = {}) {
     specialRequests: b.specialRequests,
     meetingPlace: b.meetingPlace ?? null,
     pickupTime: b.pickupTime ?? null,
-    paymentClaim: b.paymentClaimedAt ? { reference: b.paymentClaimReference, amount: b.paymentClaimAmount != null ? money(b.paymentClaimAmount) : null, note: b.paymentClaimNote, claimedAt: b.paymentClaimedAt } : null,
+    paymentClaim: b.paymentClaimedAt
+      ? { reference: b.paymentClaimReference, amount: b.paymentClaimAmount != null ? money(b.paymentClaimAmount) : null, note: b.paymentClaimNote, claimedAt: b.paymentClaimedAt, proofSentAt: b.paymentClaimProofSentAt ?? null }
+      : null,
     cancelRequest: b.cancelRequestedAt ? { requestedAt: b.cancelRequestedAt, reason: b.cancelRequestReason } : null,
     cancellationReason: b.cancellationReason,
     confirmedAt: b.confirmedAt,

@@ -29,7 +29,7 @@ module.exports = {
   },
 
   async trackPaymentClaim(req, res) {
-    const b = await followups.claimPayment(req.data.referenceNo, req.data['x-booking-token'], { reference: req.data.reference, amount: req.data.amount ?? null, note: req.data.note });
+    const b = await followups.claimPayment(req.data.referenceNo, req.data['x-booking-token'], { reference: req.data.reference?.trim() || null, amount: req.data.amount ?? null, note: req.data.note, proof: req.file ?? null });
     ok(res, s.booking(b), { message: 'Thank you! We will check your payment and confirm it by email.' });
   },
 

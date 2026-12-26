@@ -37,10 +37,17 @@ export function PaymentClaimBanner({ booking, onRecord, onChanged }) {
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-semibold text-slate-900">The customer says they paid</p>
         <p className="mt-0.5 text-slate-600">
-          Reference <strong className="font-mono">{c.reference}</strong>
+          {c.reference ? (
+            <>
+              Reference <strong className="font-mono">{c.reference}</strong>
+            </>
+          ) : (
+            'No reference given'
+          )}
           {c.amount && <> · {peso(c.amount)}</>} · {when(c.claimedAt)}
         </p>
         {c.note && <p className="mt-0.5 text-slate-600">“{c.note}”</p>}
+        {c.proofSentAt && <p className="mt-0.5 font-medium text-slate-700">Screenshot of the payment emailed to your official email on {when(c.proofSentAt)}.</p>}
         <p className="mt-1 text-xs text-slate-500">Check your Wise, GCash or bank account first, then record the payment.</p>
       </div>
       <div className="flex flex-wrap gap-2">

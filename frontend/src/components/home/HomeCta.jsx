@@ -14,9 +14,9 @@ const ACTIONS = [
  */
 export default function HomeCta() {
   return (
-    <section className="border-t border-white/10 bg-brand-950/75 py-16 text-white backdrop-blur-sm sm:py-20">
+    <section className="border-t border-white/10 bg-brand-950/75 py-10 text-white backdrop-blur-sm sm:py-20">
       <Container>
-        <div className="mb-10 text-center">
+        <div className="mb-6 text-center sm:mb-10">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-sea-300">Plan your trip</p>
           <h2 className="text-2xl font-bold text-white sm:text-3xl">Ready for the Underground River?</h2>
           <p className="mx-auto mt-3 max-w-2xl text-brand-100">Pick a date, reserve your tour, and we will take care of the rest.</p>
@@ -26,7 +26,7 @@ export default function HomeCta() {
             <li key={a.to}>
               <Link
                 to={a.to}
-                className="group grid h-full grid-cols-[auto_1fr] gap-x-4 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:bg-white/10 hover:ring-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea-300 sm:p-6 md:flex md:flex-col"
+                className="group grid h-full grid-cols-[auto_1fr] gap-x-3 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 sm:gap-x-4 transition hover:-translate-y-0.5 hover:bg-white/10 hover:ring-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea-300 sm:p-6 md:flex md:flex-col"
               >
                 <span className="row-span-3 flex h-11 w-11 items-center justify-center rounded-full bg-sea-400 text-brand-900 md:mb-4">
                   <a.icon size={20} aria-hidden />

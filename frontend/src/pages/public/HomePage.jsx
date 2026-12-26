@@ -74,7 +74,7 @@ export default function HomePage() {
         <>
           {/* Tours, Destinations and Why choose us sit on a frosted panel so they read easily over the photo */}
           {/* Tours */}
-          <section className="bg-white/60 backdrop-blur-md py-16 sm:py-20">
+          <section className="bg-white/60 backdrop-blur-md py-10 sm:py-20">
             <Container>
               <SectionHeading
                 eyebrow="Tour packages"
@@ -96,7 +96,7 @@ export default function HomePage() {
 
           {/* Destinations */}
           {(loading || data?.featuredDestinations?.length > 0) && (
-            <section className="bg-white/60 backdrop-blur-md py-16 sm:py-20">
+            <section className="bg-white/60 backdrop-blur-md py-10 sm:py-20">
               <Container>
                 <SectionHeading
                   eyebrow="Destinations"
@@ -110,7 +110,7 @@ export default function HomePage() {
                 {loading ? (
                   <CardSkeletons />
                 ) : (
-                  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                     {data.featuredDestinations.map((d, i) => <DestinationCard key={d.id} destination={d} index={i} />)}
                   </div>
                 )}
@@ -120,7 +120,7 @@ export default function HomePage() {
 
           {/* Why choose us */}
           {why.length > 0 && (
-            <section className="bg-white/60 backdrop-blur-md py-16 sm:py-20">
+            <section className="bg-white/60 backdrop-blur-md py-10 sm:py-20">
               <Container>
                 <SectionHeading eyebrow="Why On-It Palawan" title="Travel with a local team you can trust" align="center" />
                 <ul className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
@@ -136,9 +136,9 @@ export default function HomePage() {
           )}
 
           {/* How it works */}
-          <section className="bg-brand-950/75 py-16 text-white backdrop-blur-sm sm:py-20">
+          <section className="bg-brand-950/75 py-10 text-white backdrop-blur-sm sm:py-20">
             <Container>
-              <div className="mb-10 text-center">
+              <div className="mb-6 text-center sm:mb-10">
                 <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-sea-300">How booking works</p>
                 <h2 className="text-2xl font-bold text-white sm:text-3xl">Reserve now, pay us directly</h2>
                 <p className="mx-auto mt-3 max-w-2xl text-brand-100">No card or e-wallet checkout on the website. Your spot is saved while we review your reservation.</p>
@@ -146,7 +146,7 @@ export default function HomePage() {
               {/* Phones: icon beside the text, so the four steps take less scrolling */}
               <ol className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
                 {STEPS.map((s, i) => (
-                  <li key={s.title} className="grid grid-cols-[auto_1fr] gap-x-4 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10 sm:block sm:p-6">
+                  <li key={s.title} className="grid grid-cols-[auto_1fr] gap-x-3 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 sm:block sm:gap-x-4 sm:p-6">
                     <span className="row-span-2 flex h-11 w-11 items-center justify-center rounded-full bg-sea-400 text-brand-900 sm:mb-4">
                       <s.icon size={20} aria-hidden />
                     </span>
@@ -162,10 +162,10 @@ export default function HomePage() {
 
           {/* Testimonials */}
           {data?.testimonials?.length > 0 && (
-            <section className="bg-white/60 backdrop-blur-md py-16 sm:py-20">
+            <section className="bg-white/60 backdrop-blur-md py-10 sm:py-20">
               <Container>
                 <SectionHeading eyebrow="Testimonials" title="What our guests say" align="center" />
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
                   {data.testimonials.map((r) => (
                     <ReviewCard key={r.id} review={r} />
                   ))}

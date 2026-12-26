@@ -23,8 +23,8 @@ import { forgetToken, getToken, saveToken } from '../../lib/trackingToken'
 
 function Card({ title, children, className = '' }) {
   return (
-    <section className={`rounded-2xl bg-white p-6 ring-1 ring-slate-200 ${className}`}>
-      {title && <h2 className="mb-4 text-lg font-bold">{title}</h2>}
+    <section className={`rounded-2xl bg-white p-5 ring-1 ring-slate-200 sm:p-6 ${className}`}>
+      {title && <h2 className="mb-3 text-lg font-bold">{title}</h2>}
       {children}
     </section>
   )
@@ -288,10 +288,13 @@ export default function TrackReservationPage() {
   // Pay online only the 50% deposit, once staff accepted the reservation; the rest is paid in person.
   const depositDue = Number(b.depositDue ?? 0)
   const showPayInfo = b.status === 'PENDING' && Boolean(b.acceptedAt) && depositDue > 0
+  // Nothing to show about money on a rejected or cancelled reservation that was never paid.
+  const showMoney = Boolean(b.partnerAgency) || !['REJECTED', 'CANCELLED'].includes(b.status) || Number(b.amountPaid) > 0 || b.payments?.length > 0
 
   return (
     <div className="bg-slate-50">
-      <Container className="py-8 sm:py-12">
+      <Container className="py-6 sm:py-10">
+        <div className="mx-auto max-w-3xl">
         {location.state?.justBooked && <Confirmation booking={b} />}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -307,7 +310,7 @@ export default function TrackReservationPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <StatusBadge status={statusKey(b)} />
-            <StatusBadge status={b.paymentStatus} kind="payment" />
+            {showMoney && !b.partnerAgency && <StatusBadge status={b.paymentStatus} kind="payment" />}
           </div>
         </div>
         <p className="mt-2 text-slate-600">{statusInfo(b)?.help}</p>
@@ -318,8 +321,9 @@ export default function TrackReservationPage() {
           </div>
         )}
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]">
-          <div className="space-y-6">
+        {/* One column, most useful first: what to do now, the trip, money, then the record. */}
+        <div className="mt-6 space-y-4">
+            <ReviewPanel booking={b} token={token} onChanged={onChanged} />
             <Card title="Trip">
               <p className="font-display text-lg font-bold text-brand-700">
                 {b.tourPackage?.slug ? (
@@ -378,27 +382,8 @@ export default function TrackReservationPage() {
               )}
               {b.specialRequests && <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">Special requests: {b.specialRequests}</p>}
             </Card>
-
-            {showPayInfo && <PaymentInstructions booking={b} />}
-
-            {b.statusHistory?.length > 0 && (
-              <Card title="History">
-                <ol className="space-y-3 border-l-2 border-slate-200 pl-4">
-                  {b.statusHistory.map((h, i) => (
-                    <li key={i} className="text-sm">
-                      <p className="font-medium text-slate-800">{historyLabel(h)}</p>
-                      <p className="text-xs text-slate-500">{new Date(h.createdAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })}</p>
-                      {h.remarks && <p className="text-slate-600">{h.remarks}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </Card>
-            )}
-
-            <ReviewPanel booking={b} token={token} onChanged={onChanged} />
-          </div>
-
-          <div className="space-y-6">
+            {showMoney && (
+              <>
             {b.partnerAgency ? (
               <Card title="Booked through">
                 <p className="text-sm font-medium">{b.partnerAgency}</p>
@@ -461,7 +446,11 @@ export default function TrackReservationPage() {
               <p className="mt-4 text-xs text-slate-500">Payments are recorded by our staff when they receive them. No payment is taken on this website.</p>
             </Card>
             )}
-
+              </>
+            )}
+            {showPayInfo && <PaymentInstructions booking={b} />}
+            {/* A partner agency's guest pays and cancels through that agency. */}
+            {!b.partnerAgency && <PaymentClaim booking={b} token={token} onChanged={onChanged} />}
             <Card title="Contact details">
               <p className="text-sm font-medium">{b.contactName}</p>
               {b.contactEmail && <p className="text-sm text-slate-600">{b.contactEmail}</p>}
@@ -474,15 +463,21 @@ export default function TrackReservationPage() {
                 with your reference number.
               </p>
             </Card>
-
-            {/* A partner agency's guest pays and cancels through that agency. */}
-            {!b.partnerAgency && (
-              <>
-                <PaymentClaim booking={b} token={token} onChanged={onChanged} />
-                <CancelPanel booking={b} token={token} onChanged={onChanged} />
-              </>
+            {b.statusHistory?.length > 0 && (
+              <Card title="History">
+                <ol className="space-y-3 border-l-2 border-slate-200 pl-4">
+                  {b.statusHistory.map((h, i) => (
+                    <li key={i} className="text-sm">
+                      <p className="font-medium text-slate-800">{historyLabel(h)}</p>
+                      <p className="text-xs text-slate-500">{new Date(h.createdAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })}</p>
+                      {h.remarks && <p className="text-slate-600">{h.remarks}</p>}
+                    </li>
+                  ))}
+                </ol>
+              </Card>
             )}
-          </div>
+            {!b.partnerAgency && <CancelPanel booking={b} token={token} onChanged={onChanged} />}
+        </div>
         </div>
       </Container>
     </div>

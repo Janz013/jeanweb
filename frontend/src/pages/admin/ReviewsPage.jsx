@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { Copy, Eye, EyeOff, MessageSquareReply, Pencil, Plus, RefreshCw, Star, Trash2 } from 'lucide-react'
+import { Copy, Eye, EyeOff, Link2, MessageSquareReply, Pencil, Plus, RefreshCw, Star, Trash2 } from 'lucide-react'
 import api from '../../lib/api'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
@@ -34,10 +34,10 @@ const SOURCES = [
 const SOURCE_LABEL = { BOOKING: 'From a traveler', LINK: 'From the review link', ADMIN: 'Added by staff' }
 
 /**
- * The secret review link (admin only). Every traveler of a tour can use it to review a tour of their
- * choice; the admin sends it by chat. "Make a new link" stops the old one working.
+ * The general review link (admin only), in a window opened from the page header. Anyone the admin
+ * sends it to can review a tour of their choice. "Make a new link" stops the old one working.
  */
-function ReviewLinkBox() {
+function ReviewLinkModal({ onClose }) {
   const confirm = useConfirm()
   const { notify } = useToast()
   const { data, error, reload } = useApi('/admin/review-link')
@@ -65,17 +65,25 @@ function ReviewLinkBox() {
     }
   }
   return (
-    <Panel title="Review link for travelers" className="mb-5">
+    <Modal
+      title="Review link for travelers"
+      onClose={onClose}
+      footer={
+        <Btn variant="ghost" onClick={onClose}>
+          Close
+        </Btn>
+      }
+    >
       <p className="text-sm text-slate-600">Send this link to everyone on a tour, not only the lead traveler. Each of them can choose the tour they joined and leave a review. The page is not in the menu, and reviews show on the website after you approve them.</p>
       {error ? (
         <ErrorState error={error} onRetry={reload} className="mt-3" />
       ) : (
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="mt-4 space-y-2">
           <label htmlFor="review-link-url" className="sr-only">
             Review link
           </label>
-          <input id="review-link-url" readOnly value={url} placeholder="Loading…" onFocus={(e) => e.target.select()} className={`${inputCls(false)} min-w-0 flex-1 font-mono text-xs`} />
-          <div className="flex gap-2">
+          <input id="review-link-url" readOnly value={url} placeholder="Loading…" onFocus={(e) => e.target.select()} className={`${inputCls(false)} w-full font-mono text-xs`} />
+          <div className="flex flex-wrap gap-2">
             <Btn size="sm" onClick={copy} disabled={!url}>
               <Copy size={14} aria-hidden /> Copy link
             </Btn>
@@ -85,7 +93,8 @@ function ReviewLinkBox() {
           </div>
         </div>
       )}
-    </Panel>
+      <p className="mt-3 text-xs text-slate-500">Guests who booked with us also get their own group link by email when their tour is completed.</p>
+    </Modal>
   )
 }
 
@@ -242,12 +251,18 @@ export default function ReviewsPage() {
         title="Reviews"
         subtitle="Travelers can review a completed tour from their reservation link. Reviews appear on the website once approved."
         actions={
-          <Btn onClick={() => setModal({ type: 'testimonial' })}>
-            <Plus size={16} aria-hidden /> Add testimonial
-          </Btn>
+          <>
+            {user?.role === 'ADMIN' && (
+              <Btn variant="outline" onClick={() => setModal({ type: 'link' })}>
+                <Link2 size={16} aria-hidden /> Review link
+              </Btn>
+            )}
+            <Btn onClick={() => setModal({ type: 'testimonial' })}>
+              <Plus size={16} aria-hidden /> Add testimonial
+            </Btn>
+          </>
         }
       />
-      {user?.role === 'ADMIN' && <ReviewLinkBox />}
       <Panel padded={false}>
         <FilterBar
           activeCount={['status', 'source', 'tourPackageId'].filter((k) => filters[k]).length}
@@ -330,6 +345,7 @@ export default function ReviewsPage() {
       <Pagination page={meta?.page ?? 1} totalPages={meta?.totalPages} onChange={(page) => setFilters({ page })} />
       {modal?.type === 'testimonial' && <TestimonialForm review={modal.review} tours={tours ?? []} onClose={() => setModal(null)} onSaved={saved} />}
       {modal?.type === 'reply' && <ReplyForm review={modal.review} onClose={() => setModal(null)} onSaved={saved} />}
+      {modal?.type === 'link' && <ReviewLinkModal onClose={() => setModal(null)} />}
     </>
   )
 }

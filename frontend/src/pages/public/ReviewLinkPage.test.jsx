@@ -86,7 +86,11 @@ describe('ReviewsPage: the review link box', () => {
     mockGet(api, routes)
     api.post.mockResolvedValue({ data: { success: true, data: { key: 'new' } } })
     renderAt('/admin/reviews', <Route path="/admin/reviews" element={<ReviewsPage />} />, { auth: fakeAuth(adminUser) })
-    expect(await screen.findByRole('heading', { name: 'Review link for travelers' })).toBeInTheDocument()
+    // Closed until the "Review link" button beside "Add testimonial" opens it.
+    expect(screen.queryByRole('heading', { name: 'Review link for travelers' })).not.toBeInTheDocument()
+    expect(api.get).not.toHaveBeenCalledWith('/admin/review-link', expect.anything())
+    await userEvent.click(await screen.findByRole('button', { name: 'Review link' }))
+    expect(await screen.findByRole('dialog', { name: 'Review link for travelers' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText('Review link')).toHaveValue(`${window.location.origin}/review/${KEY}`))
     // Outside the admin layout the browser's own "OK / Cancel" box asks first.
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -100,7 +104,8 @@ describe('ReviewsPage: the review link box', () => {
     mockGet(api, routes)
     renderAt('/admin/reviews', <Route path="/admin/reviews" element={<ReviewsPage />} />, { auth: fakeAuth(staffUser) })
     expect(await screen.findByText(/No reviews here yet/)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Review link for travelers' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Review link' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Add testimonial/ })).toBeInTheDocument()
     expect(api.get).not.toHaveBeenCalledWith('/admin/review-link', expect.anything())
   })
 })

@@ -159,7 +159,7 @@ export default function TripDetailPage() {
           <Panel title={`Tours (${t.bookings.length})`} padded={false}>
             <ul className="divide-y divide-slate-100">
               {t.bookings.map((b) => (
-                <li key={b.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+                <li key={b.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5">
                   <div className="min-w-0">
                     <Link to={`/admin/reservations/${b.id}`} className="font-display font-bold text-brand-700 hover:underline">
                       {b.tourPackage?.title}
@@ -175,7 +175,8 @@ export default function TripDetailPage() {
                       <StatusBadge status={b.paymentStatus} kind="payment" />
                     </p>
                   </div>
-                  <div className="text-right text-sm">
+                  {/* On phones the amounts sit under the details, left-aligned; on computers to the right. */}
+                  <div className="w-full text-sm sm:w-auto sm:text-right">
                     <p className="font-semibold tabular-nums text-slate-800">{peso(b.totalAmount)}</p>
                     {Number(b.balance) > 0 && !['REJECTED', 'CANCELLED'].includes(b.status) && <p className="tabular-nums text-rose-700">Balance {peso(b.balance)}</p>}
                     <Link to={`/admin/reservations/${b.id}`} className="mt-1 inline-block text-xs font-semibold text-sea-700 hover:underline">

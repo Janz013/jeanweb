@@ -125,11 +125,12 @@ function BookingRow({ b, onDone, line = false }) {
         </span>
       </td>
       <td className="px-4 py-3">
+        {/* One group, so on phones the phone number sits under the name. */}
         {!line && (
-          <>
+          <span className="block">
             <span className="block font-medium text-slate-800">{b.contactName}</span>
             <span className="block text-xs text-slate-500">{b.contactPhone}</span>
-          </>
+          </span>
         )}
       </td>
       <td className="px-4 py-3 text-slate-700">{b.tourPackage?.title}</td>
@@ -207,16 +208,20 @@ function TripRows({ trip, rows, onDone }) {
           <span className="block text-xs text-slate-500">{formatDate(first.createdAt?.slice(0, 10))}</span>
         </td>
         <td className="px-4 py-3">
-          <span className="block font-medium text-slate-800">{first.contactName}</span>
-          <span className="block text-xs text-slate-500">{first.contactPhone}</span>
+          <span className="block">
+            <span className="block font-medium text-slate-800">{first.contactName}</span>
+            <span className="block text-xs text-slate-500">{first.contactPhone}</span>
+          </span>
         </td>
         <td className="px-4 py-3 font-semibold text-brand-700">
           {trip.tours ?? rows.length} tours
           {(trip.tours ?? rows.length) > rows.length && <span className="block text-xs font-normal text-slate-500">{rows.length} shown here</span>}
         </td>
         <td className="whitespace-nowrap px-4 py-3">
-          {formatDate(dates[0])}
-          {dates.at(-1) !== dates[0] && <span className="block text-xs text-slate-500">to {formatDate(dates.at(-1))}</span>}
+          <span className="block">
+            {formatDate(dates[0])}
+            {dates.at(-1) !== dates[0] && <span className="block text-xs text-slate-500">to {formatDate(dates.at(-1))}</span>}
+          </span>
         </td>
         <td className="px-4 py-3 text-right tabular-nums">{sum(active, 'numTravelers')}</td>
         <td className="px-4 py-3 text-right">

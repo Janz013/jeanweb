@@ -210,9 +210,16 @@
     text-align: left;
   }
   .rtable tbody > tr > td[data-label='']::before { content: none; }
+  /* Several pieces in one cell (name and phone, date and time) stack on the right, beside the label,
+     instead of squeezing side by side. */
+  .rtable tbody > tr > td:not(:first-child) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1rem; justify-items: end; overflow-wrap: anywhere; }
+  .rtable tbody > tr > td:not(:first-child)::before { grid-column: 1; grid-row: 1 / span 12; align-self: center; justify-self: start; }
+  .rtable tbody > tr > td:not(:first-child) > * { grid-column: 2; }
   .rtable tbody > tr > td:empty { display: none; }
+  /* A cell whose only content is an empty box (e.g. no actions for this row): no label row either. */
+  .rtable tbody > tr > td:has(> :only-child:empty) { display: none; }
   /* The first cell (reference, name or tour) is the card's title: no column label, left-aligned. */
-  .rtable tbody > tr > td:first-child { justify-content: flex-start; text-align: left; padding-bottom: 0.5rem !important; }
+  .rtable tbody > tr > td:first-child { justify-content: flex-start; flex-wrap: wrap; gap: 0.125rem 0.75rem; text-align: left; padding-bottom: 0.5rem !important; }
   .rtable tbody > tr > td:first-child::before { content: none; }
   .rtable tbody > tr > td:first-child { padding-top: 0 !important; }
 }

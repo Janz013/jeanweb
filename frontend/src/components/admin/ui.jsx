@@ -48,12 +48,12 @@ export function Panel({ title, actions, children, className = '', padded = true 
   return (
     <section className={`admin-card overflow-hidden ${className}`}>
       {(title || actions) && (
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
+        <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
           {title && <h2 className="font-sans text-[15px] font-semibold text-slate-900">{title}</h2>}
           {actions}
         </div>
       )}
-      <div className={padded ? 'p-5' : ''}>{children}</div>
+      <div className={padded ? 'p-4 sm:p-5' : ''}>{children}</div>
     </section>
   )
 }

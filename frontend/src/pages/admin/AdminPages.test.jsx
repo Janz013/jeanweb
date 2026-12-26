@@ -78,6 +78,19 @@ describe('ReservationDetailPage', () => {
   }
   beforeEach(() => vi.clearAllMocks())
 
+  it('History says a reservation completed by the system was completed automatically', async () => {
+    open({
+      ...adminBooking({ status: 'COMPLETED', travelDate: inDays(-1) }),
+      statusHistory: [
+        { fromStatus: null, toStatus: 'PENDING', remarks: null, createdAt: '2026-12-16T02:00:00.000Z', changedBy: null },
+        { fromStatus: 'CONFIRMED', toStatus: 'COMPLETED', remarks: 'Marked completed automatically after the tour', createdAt: '2026-12-21T02:00:00.000Z', changedBy: null },
+      ],
+    })
+    const history = (await screen.findByRole('heading', { name: 'History' })).closest('section')
+    expect(history).toHaveTextContent('automatically')
+    expect(history).not.toHaveTextContent('by the traveler')
+  })
+
   it('a new request: accept asks for the 50% deposit; confirm waits for it', async () => {
     const user = userEvent.setup()
     api.patch.mockResolvedValue({ data: { success: true, data: adminBooking({ acceptedAt: '2026-12-18T03:00:00.000Z' }), message: 'Reservation accepted: the customer was asked for the 50% deposit' } })

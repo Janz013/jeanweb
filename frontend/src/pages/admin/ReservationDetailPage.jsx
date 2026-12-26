@@ -260,8 +260,8 @@ export default function ReservationDetailPage() {
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
+      {/* One column, top to bottom: the trip, who travels, review, payment, contact, notes, history. */}
+      <div className="space-y-6">
           <Panel title="Trip">
             <p className="font-display text-lg font-bold text-brand-700">{b.tourPackage?.title}</p>
             <ul className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
@@ -345,23 +345,6 @@ export default function ReservationDetailPage() {
             </Panel>
           )}
 
-          <Panel title="History">
-            <ol className="space-y-3 border-l-2 border-slate-200 pl-4">
-              {b.statusHistory?.map((h, i) => (
-                <li key={i} className="text-sm">
-                  <p className="font-medium text-slate-800">
-                    {historyLabel(h)}
-                    <span className="font-normal text-slate-500"> · {h.changedBy ? h.changedBy.name : h.fromStatus ? 'by the traveler' : 'submitted online'}</span>
-                  </p>
-                  <p className="text-xs text-slate-500">{new Date(h.createdAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })}</p>
-                  {h.remarks && <p className="text-slate-600">{h.remarks}</p>}
-                </li>
-              ))}
-            </ol>
-          </Panel>
-        </div>
-
-        <div className="space-y-6">
           {b.status === 'COMPLETED' && !b.personalDataErasedAt && <ReviewLinkPanel booking={b} />}
           {partner ? (
             <Panel title="Partner agency">
@@ -485,7 +468,21 @@ export default function ReservationDetailPage() {
           </Panel>
 
           <NotesPanel key={b.id} booking={b} onSaved={(patch) => setOverride({ ...b, ...patch })} />
-        </div>
+
+          <Panel title="History">
+            <ol className="space-y-3 border-l-2 border-slate-200 pl-4">
+              {b.statusHistory?.map((h, i) => (
+                <li key={i} className="text-sm">
+                  <p className="font-medium text-slate-800">
+                    {historyLabel(h)}
+                    <span className="font-normal text-slate-500"> · {h.changedBy ? h.changedBy.name : h.toStatus === 'COMPLETED' ? 'automatically' : h.fromStatus ? 'by the traveler' : 'submitted online'}</span>
+                  </p>
+                  <p className="text-xs text-slate-500">{new Date(h.createdAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })}</p>
+                  {h.remarks && <p className="text-slate-600">{h.remarks}</p>}
+                </li>
+              ))}
+            </ol>
+          </Panel>
       </div>
 
       {payDialog?.mode === 'void' ? (

@@ -154,8 +154,8 @@ export default function TripDetailPage() {
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
+      {/* One column, top to bottom: the tours, payment, then who booked. */}
+      <div className="space-y-6">
           <Panel title={`Tours (${t.bookings.length})`} padded={false}>
             <ul className="divide-y divide-slate-100">
               {t.bookings.map((b) => (
@@ -188,9 +188,7 @@ export default function TripDetailPage() {
             </ul>
           </Panel>
           <p className="text-xs text-slate-500">Open a tour to change only that tour: its pick-up time and location, a refund, or cancelling just that tour.</p>
-        </div>
 
-        <div className="space-y-6">
           <Panel title="Payment">
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between">
@@ -258,7 +256,6 @@ export default function TripDetailPage() {
             )}
             {t.bookings[0]?.specialRequests && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">Special requests: {t.bookings[0].specialRequests}</p>}
           </Panel>
-        </div>
       </div>
 
       {paying && (

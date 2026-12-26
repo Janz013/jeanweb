@@ -199,7 +199,7 @@ function toText(title, bodyHtml, company) {
   return `${title}\n\n${text}\n\n--\n${company.name}${contact ? `\n${contact}` : ''}\n${env.CLIENT_URL}`;
 }
 
-async function send(to, subject, title, bodyHtml, { preheader = '', help = true, attachments = [] } = {}) {
+async function send(to, subject, title, bodyHtml, { preheader = '', help = true } = {}) {
   const company = await getCompany();
   const recipients = Array.isArray(to) ? to.filter(Boolean) : [to].filter(Boolean);
   if (!recipients.length) return null;
@@ -208,7 +208,6 @@ async function send(to, subject, title, bodyHtml, { preheader = '', help = true,
     subject,
     html: layout(company, title, bodyHtml, { preheader, help }),
     text: toText(title, bodyHtml, company),
-    ...(attachments.length && { attachments }),
     // Replies go back to the sending account (MAIL_FROM), which is known to work.
   });
 }
@@ -494,30 +493,15 @@ function cancelRequestDeclined(b, { remarks } = {}) {
   return dispatch(send(b.contactEmail, `About your cancellation request (${b.referenceNo})`, 'Your cancellation request', body), 'cancelRequestDeclined');
 }
 
-const PROOF_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-
-/**
- * To the agency: a customer says they paid. With a screenshot of the payment, the screenshot is attached and
- * the email goes to the official address (the company email in Website settings) as well: the website does
- * not keep the image, so this email is where it lives. Resolves to { failed: true } if it could not be sent.
- */
-async function adminPaymentClaim(b, { proof = null } = {}) {
-  const official = proof ? (await getCompany()).email : null;
-  const to = [...new Set([official, ...env.ADMIN_NOTIFY_EMAILS].filter(Boolean).map((e) => e.toLowerCase()))];
-  if (!to.length) return proof ? { failed: true, error: 'No email address to send the screenshot to' } : null;
-  const details = [
-    b.paymentClaimReference && `Reference: <strong>${esc(b.paymentClaimReference)}</strong>`,
-    b.paymentClaimAmount != null && `Amount: <strong>${esc(peso(b.paymentClaimAmount))}</strong>`,
-    b.paymentClaimNote && `Note: ${esc(b.paymentClaimNote)}`,
-  ].filter(Boolean);
+/** To the agency: a customer says they paid. */
+function adminPaymentClaim(b) {
+  if (!env.ADMIN_NOTIFY_EMAILS.length) return Promise.resolve();
   const body = `
     <p><strong>${esc(b.contactName)}</strong> says they paid for reservation <strong>${esc(b.referenceNo)}</strong>.</p>
-    ${details.length ? `<p>${details.join('<br>')}</p>` : ''}
-    ${proof ? '<p>Their screenshot of the payment is attached to this email. The website does not keep a copy, so keep this email.</p>' : ''}
+    <p>Reference: <strong>${esc(b.paymentClaimReference)}</strong>${b.paymentClaimAmount != null ? `<br>Amount: <strong>${esc(peso(b.paymentClaimAmount))}</strong>` : ''}${b.paymentClaimNote ? `<br>Note: ${esc(b.paymentClaimNote)}` : ''}</p>
     <p>Please check your Wise, GCash or bank account, then record the payment.</p>
     ${button(`${env.CLIENT_URL}/admin/reservations/${b.id}`, 'Open reservation')}`;
-  const attachments = proof ? [{ filename: `payment-${b.referenceNo}.${PROOF_EXT[proof.mimetype] ?? 'jpg'}`, contentType: proof.mimetype, content: proof.buffer }] : [];
-  return dispatch(send(to, `Payment to check: ${b.referenceNo}${proof ? ' (screenshot attached)' : ''}`, 'Customer says they paid', body, { help: false, attachments }), 'adminPaymentClaim');
+  return dispatch(send(env.ADMIN_NOTIFY_EMAILS, `Payment to check: ${b.referenceNo}`, 'Customer says they paid', body, { help: false }), 'adminPaymentClaim');
 }
 
 function passwordReset(u, token) {

@@ -7,7 +7,6 @@ const ctrl = require('../controllers/bookingController');
 const v = require('../validators/booking');
 const validate = require('../middleware/validate');
 const { bookingLimiter, lookupLimiter, trackLimiter } = require('../middleware/rateLimiters');
-const { upload, verifyImageSignature } = require('../middleware/upload');
 
 const r = Router();
 
@@ -21,8 +20,7 @@ r.post('/track/lookup', lookupLimiter, validate(v.lookup), ctrl.lookup);
 r.get('/track/:referenceNo', trackLimiter, validate(v.trackGet), ctrl.trackGet);
 r.post('/track/:referenceNo/cancel', trackLimiter, validate(v.trackCancel), ctrl.trackCancel);
 r.patch('/track/:referenceNo/meeting-place', trackLimiter, validate(v.trackMeetingPlace), ctrl.trackMeetingPlace);
-// JSON, or a form with an optional screenshot of the payment ("proof").
-r.post('/track/:referenceNo/payment-claim', trackLimiter, upload.single('proof'), verifyImageSignature, validate(v.trackPaymentClaim), ctrl.trackPaymentClaim);
+r.post('/track/:referenceNo/payment-claim', trackLimiter, validate(v.trackPaymentClaim), ctrl.trackPaymentClaim);
 r.post('/track/:referenceNo/cancel-request', trackLimiter, validate(v.trackCancelRequest), ctrl.trackCancelRequest);
 
 module.exports = r;

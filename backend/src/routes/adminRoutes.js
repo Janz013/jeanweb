@@ -1,6 +1,6 @@
 /**
  * /api/admin/*: every route requires a logged-in ADMIN or STAFF user (checked on the server).
- * ADMIN-only areas: payment voids, staff, settings, reports, activity log.
+ * ADMIN-only areas: payment voids, staff, settings, reports, activity log, deleting past reservations.
  * Handlers are thin: validation in validators/admin.js, logic in services.
  */
 const { Router } = require('express');
@@ -34,6 +34,7 @@ const manifest = require('../services/manifestService');
 const privacy = require('../services/privacyService');
 const partnerGuests = require('../services/partnerGuestService');
 const storage = require('../services/storageService');
+const pastBookings = require('../services/pastBookingService');
 
 const r = Router();
 r.use(authenticate, staffOnly);
@@ -217,6 +218,12 @@ r.get('/settings', adminOnly, async (_req, res) => ok(res, await settings.getAll
 // ── Database storage (ADMIN): sizes, and clean-up of old notifications / activity log ──
 r.get('/storage', adminOnly, async (_req, res) => ok(res, await storage.usage()));
 r.post('/storage/clean-up', adminOnly, async (req, res) => ok(res, await storage.cleanUp(req), { message: 'Clean-up finished' }));
+// ── Delete past reservations (ADMIN): pick dates, tick reservations, delete them for good ──
+r.get('/past-reservations', adminOnly, validate(v.pastBookingList), async (req, res) => ok(res, await pastBookings.list(req.data)));
+r.post('/past-reservations/delete', adminOnly, validate(v.pastBookingDelete), async (req, res) => {
+  const result = await pastBookings.removeMany(req.data.ids, req);
+  ok(res, result, { message: `${result.deleted} reservation${result.deleted === 1 ? '' : 's'} deleted` });
+});
 r.put('/settings/:key', adminOnly, validate(v.settingUpdate), async (req, res) => ok(res, await settings.update(req.params.key, req.body, req), { message: 'Settings saved' }));
 r.post('/uploads', adminOnly, one, verifyImageSignature, async (req, res) => {
   if (!req.file) throw ApiError.badRequest('Please choose an image');

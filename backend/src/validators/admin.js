@@ -147,6 +147,8 @@ module.exports = {
   bookingMeetingPlace: [c.idParam(), body('meetingPlace').exists().bail().optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Must be 255 characters or fewer')],
   bookingNotes: [c.idParam(), body('adminNotes').optional({ values: 'null' }).isString().isLength({ max: 5000 })],
   bookingPickupTime: [c.idParam(), body('pickupTime').exists().withMessage('Enter a pick-up time, or leave it empty').bail().optional({ values: 'null' }).matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('Use a time like 07:30')],
+  pastBookingList: [c.dateYmd('from', 'From', query).optional({ values: 'falsy' }), c.dateYmd('to', 'To', query)],
+  pastBookingDelete: [body('ids').isArray({ min: 1, max: 500 }).withMessage('Tick between 1 and 500 reservations'), body('ids.*').isInt({ min: 1 }).withMessage('Invalid reservation').toInt()],
   partnerGuestCreate: [
     c.requiredText('partnerAgency', 'Agency', 150),
     body('tourPackageId').isInt({ min: 1 }).withMessage('Choose a tour or van transfer').toInt(),

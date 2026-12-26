@@ -92,7 +92,7 @@ export default function StoragePanel() {
                 Activity-log entries older than {Math.round(rules.activityLogDays / 365)} years: <strong className="text-slate-800">{cleanable.activityLogs.toLocaleString('en-US')}</strong>
               </li>
             </ul>
-            <p>This also runs automatically every day. Reservations, payments, tours, reviews and messages are never deleted: they are your business and tax records. Old customers’ personal details are erased separately (Legal &amp; privacy tab).</p>
+            <p>This also runs automatically every day. It never deletes reservations, payments, tours, reviews or messages. To delete past reservations yourself, use the section below. Old customers’ personal details are erased separately (Legal &amp; privacy tab).</p>
           </div>
           <Btn onClick={cleanUp} disabled={busy || nothingToClean}>
             <Sparkles size={16} aria-hidden /> {busy ? 'Cleaning…' : nothingToClean ? 'Nothing to clean' : 'Clean up now'}

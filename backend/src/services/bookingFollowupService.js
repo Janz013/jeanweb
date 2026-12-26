@@ -22,43 +22,27 @@ function assertActive(b) {
 
 // ───────────────────────────── Customer ─────────────────────────────
 
-/** The image type from the file's first bytes (the upload check already refused anything else). */
-const imageType = (buf) => (buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg' : buf[0] === 0x89 && buf[1] === 0x50 ? 'image/png' : 'image/webp');
-
-/**
- * "I've paid": the customer tells us about a payment made on Wise, GCash, bank, etc., with the payment
- * reference, a screenshot of the payment, or both. The screenshot is not stored: it is emailed to the
- * agency's official address, and the claim is saved only once that email went out.
- */
-async function claimPayment(referenceNo, token, { reference, amount, note, proof = null }) {
+/** "I've paid": the customer tells us about a payment made on Wise, GCash, bank, etc. */
+async function claimPayment(referenceNo, token, { reference, amount, note }) {
   const b = await bookings.getByGuestToken(referenceNo, token);
   if (['REJECTED', 'CANCELLED'].includes(b.status)) throw ApiError.conflict(`This reservation is already ${b.status.toLowerCase()}`);
-  if (b.partnerAgency) throw ApiError.conflict('Please settle the payment with the agency you booked with');
   const balance = D(b.totalAmount).sub(D(b.amountPaid));
   if (balance.lte(0)) throw ApiError.conflict('This reservation is already fully paid');
   if (amount != null && D(amount).gt(balance)) {
     throw ApiError.unprocessable(`Amount is more than the balance of ₱${balance.toFixed(2)}`, [{ field: 'amount', message: `Max ₱${balance.toFixed(2)}` }]);
   }
-  // Changing the details later keeps the screenshot already sent.
-  const hadProof = Boolean(b.paymentClaimedAt && b.paymentClaimProofSentAt);
-  if (!reference && !proof && !hadProof) {
-    throw ApiError.unprocessable('Enter the payment reference or add a screenshot of your payment', [{ field: 'reference', message: 'Enter the reference, or add a screenshot below' }]);
-  }
-  const claim = { paymentClaimReference: reference || null, paymentClaimAmount: amount ?? null, paymentClaimNote: note || null };
-  if (proof) {
-    const sent = await emailService.adminPaymentClaim({ ...b, ...claim }, { proof: { buffer: proof.buffer, mimetype: imageType(proof.buffer) } });
-    if (!sent || sent.failed) throw new ApiError(502, 'We could not send your screenshot just now. Please try again in a few minutes.');
-  }
-  const now = new Date();
   const booking = await prisma.booking.update({
     where: { id: b.id },
-    data: { ...claim, paymentClaimedAt: now, ...(proof ? { paymentClaimProofSentAt: now } : !hadProof && { paymentClaimProofSentAt: null }) },
+    data: { paymentClaimReference: reference, paymentClaimAmount: amount ?? null, paymentClaimNote: note || null, paymentClaimedAt: new Date() },
     include: OWNER_INCLUDE,
   });
-  const what = [amount != null && `₱${D(amount).toFixed(2)}`, reference && `reference ${reference}`, proof && 'screenshot emailed'].filter(Boolean).join(', ') || 'details updated';
-  notify.notifyStaff({ type: 'PAYMENT', title: 'Customer says they paid', message: `${booking.referenceNo}: ${what}`, link: `/admin/reservations/${booking.id}` });
-  // Without a new screenshot, the usual note to the staff inbox.
-  if (!proof) emailService.adminPaymentClaim(booking);
+  notify.notifyStaff({
+    type: 'PAYMENT',
+    title: 'Customer says they paid',
+    message: `${booking.referenceNo}: ${amount != null ? `₱${D(amount).toFixed(2)}, ` : ''}reference ${reference}`,
+    link: `/admin/reservations/${booking.id}`,
+  });
+  emailService.adminPaymentClaim(booking);
   return booking;
 }
 
@@ -108,7 +92,7 @@ async function setPickupTime(id, pickupTime, req) {
 async function dismissPaymentClaim(id, req) {
   const b = await load(id);
   if (!b.paymentClaimedAt) return adminBookings.get(id);
-  await prisma.booking.update({ where: { id }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null, paymentClaimProofSentAt: null } });
+  await prisma.booking.update({ where: { id }, data: { paymentClaimReference: null, paymentClaimAmount: null, paymentClaimNote: null, paymentClaimedAt: null } });
   await activity.log(req, 'PAYMENT_CLAIM_DISMISSED', 'Booking', id, { referenceNo: b.referenceNo, reference: b.paymentClaimReference });
   return adminBookings.get(id);
 }

@@ -39,14 +39,6 @@ describe('Email through Resend', () => {
     expect(JSON.parse(init.body)).toEqual({ from: 'On-It Palawan <bookings@onit.example>', to: ['guest@example.com'], subject: 'Hello', html: '<p>Hi</p>', text: 'Hi', reply_to: 'office@example.com' });
   });
 
-  it('sends file attachments (a payment screenshot) as base64', async () => {
-    const { mailer } = loadWith({ RESEND_API_KEY: 're_test_123' });
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: 'em_2' }) });
-    const content = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
-    await mailer.sendMail({ to: 'office@example.com', subject: 'Payment', html: '<p>Hi</p>', text: 'Hi', attachments: [{ filename: 'payment-OIP-1.png', contentType: 'image/png', content }] });
-    expect(JSON.parse(global.fetch.mock.calls[0][1].body).attachments).toEqual([{ filename: 'payment-OIP-1.png', content: content.toString('base64'), content_type: 'image/png' }]);
-  });
-
   it('reports why Resend refused, without the key', async () => {
     const { mailer } = loadWith({ RESEND_API_KEY: 're_secret_456' });
     global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 403, statusText: 'Forbidden', json: async () => ({ message: 'The onit.example domain is not verified.' }) });
@@ -97,17 +89,6 @@ describe('Email through the Gmail API (no domain needed)', () => {
     expect(mime).toMatch(/^Reply-To: office@example\.com\r?$/m);
     expect(mime).toMatch(/^Subject: Reservation confirmed\r?$/m);
     expect(mime).toContain('See you soon');
-  });
-
-  it('attaches files (a payment screenshot) to the message', async () => {
-    const { mailer } = loadWith(GMAIL);
-    global.fetch = jest.fn().mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(sendOk('gm_2'));
-    const content = Buffer.from('fake-png-bytes');
-    await mailer.sendMail({ to: 'office@example.com', subject: 'Payment', html: '<p>Hi</p>', text: 'Hi', attachments: [{ filename: 'payment-OIP-1.png', contentType: 'image/png', content }] });
-    const mime = Buffer.from(JSON.parse(global.fetch.mock.calls[1][1].body).raw, 'base64url').toString('utf8');
-    expect(mime).toMatch(/Content-Type: image\/png; name=payment-OIP-1\.png/);
-    expect(mime).toMatch(/Content-Disposition: attachment; filename=payment-OIP-1\.png/);
-    expect(mime).toContain(content.toString('base64'));
   });
 
   it('reuses the access token, and gets a new one once if Google says it was revoked', async () => {

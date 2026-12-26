@@ -16,6 +16,7 @@ import { isWiseLink } from '../../lib/wiseLink'
 import { EMAIL_RULES, PHONE_PATTERN } from '../../lib/formErrors'
 import Select from '../../components/ui/Select'
 import StoragePanel from '../../components/admin/StoragePanel'
+import PastReservationsPanel from '../../components/admin/PastReservationsPanel'
 import HeroPhotosPanel from '../../components/admin/HeroPhotosPanel'
 import QrUpload from '../../components/admin/QrUpload'
 import LogoUpload from '../../components/admin/LogoUpload'
@@ -498,7 +499,10 @@ export default function SettingsPage() {
           {tab === 'payment_instructions' ? (
             <PaymentInstructionsForm key={tab} value={data[tab]?.value} onSaved={onSaved} />
           ) : tab === 'storage' ? (
-            <StoragePanel />
+            <div className="space-y-6">
+              <StoragePanel />
+              <PastReservationsPanel />
+            </div>
           ) : tab === 'legal' ? (
             <LegalForm key={tab} value={data.legal?.value} onSaved={onSaved} />
           ) : (

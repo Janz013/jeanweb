@@ -1,13 +1,16 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, Clock, MapPin } from 'lucide-react'
 import Photo from '../ui/Photo'
 import StarRating from '../ui/StarRating'
 import { duration, formatDate, peso } from '../../lib/format'
-import { isVan, packagePath } from '../../lib/tourType'
+import { isVan, offeredTypes, packagePath, priceFor, priceUnit, tourTypeLabel } from '../../lib/tourType'
 
 export default function TourCard({ tour, index = 0 }) {
   const van = isVan(tour)
   const href = packagePath(tour)
+  // One price per type the tour offers: joiners (shared) and/or private, each with what it is for.
+  const prices = offeredTypes(tour).map((type) => ({ type, amount: priceFor(tour, null, type), unit: priceUnit(tour, type) }))
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
       <Link to={href} className="relative block aspect-[16/9] overflow-hidden" tabIndex={-1} aria-hidden>
@@ -39,12 +42,18 @@ export default function TourCard({ tour, index = 0 }) {
           </li>
         </ul>
         <div className="mt-auto flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
-          <p>
-            <span className="block text-[11px] text-slate-500">From</span>
-            <span className="font-display text-lg font-bold text-brand-700">{peso(tour.price)}</span>
-            {/* A private-only van shows the price of the whole van. */}
-            <span className="text-xs text-slate-500"> / {van && tour.offersJoiners === false ? 'van' : 'person'}</span>
-          </p>
+          {/* Label and price in two columns, so two prices line up. */}
+          <dl className="grid min-w-0 grid-cols-[auto_1fr] items-baseline gap-x-2 gap-y-0.5" data-testid="card-prices">
+            {prices.map((p) => (
+              <Fragment key={p.type}>
+                <dt className="text-[11px] text-slate-500">{tourTypeLabel(p.type, { van })}</dt>
+                <dd className={`whitespace-nowrap font-display font-bold text-brand-700 ${prices.length > 1 ? 'text-base' : 'text-lg'}`}>
+                  {peso(p.amount)}
+                  <span className="font-sans text-xs font-normal text-slate-500"> / {p.unit}</span>
+                </dd>
+              </Fragment>
+            ))}
+          </dl>
           <Link
             to={href}
             className="shrink-0 rounded-lg bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-800"

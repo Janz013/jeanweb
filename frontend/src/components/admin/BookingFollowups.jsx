@@ -51,7 +51,7 @@ export function PaymentClaimBanner({ booking, onRecord, onChanged }) {
         <p className="mt-1 text-xs text-slate-500">Check your Wise, GCash or bank account first, then record the payment.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Btn variant="sea" size="sm" onClick={onRecord}>
+        <Btn size="sm" onClick={onRecord}>
           Record this payment
         </Btn>
         <Btn variant="outline" size="sm" onClick={dismiss} disabled={busy}>
@@ -149,7 +149,7 @@ export function CancelRequestBanner({ booking, onChanged }) {
           {r.reason && <p className="mt-0.5 text-slate-600">“{r.reason}”</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Btn variant="accent" size="sm" onClick={() => open('approve')}>
+          <Btn variant="danger" size="sm" onClick={() => open('approve')}>
             <Ban size={14} aria-hidden /> Approve and cancel
           </Btn>
           <Btn variant="outline" size="sm" onClick={() => open('decline')}>
@@ -166,7 +166,7 @@ export function CancelRequestBanner({ booking, onChanged }) {
               <Btn variant="ghost" onClick={() => setDecision(null)}>
                 Back
               </Btn>
-              <Btn variant={decision === 'approve' ? 'accent' : 'primary'} type="submit" form="cancel-request-form" disabled={formState.isSubmitting}>
+              <Btn variant={decision === 'approve' ? 'dangerSolid' : 'primary'} type="submit" form="cancel-request-form" disabled={formState.isSubmitting}>
                 {formState.isSubmitting ? 'Saving…' : decision === 'approve' ? 'Cancel reservation' : 'Decline request'}
               </Btn>
             </>

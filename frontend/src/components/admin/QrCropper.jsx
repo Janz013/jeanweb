@@ -106,7 +106,7 @@ export default function QrCropper({ src, label, onCancel, onDone }) {
           <Btn variant="ghost" onClick={onCancel}>
             Cancel
           </Btn>
-          <Btn variant="sea" onClick={save} disabled={!box || saving}>
+          <Btn onClick={save} disabled={!box || saving}>
             {saving ? 'Saving…' : 'Use this crop'}
           </Btn>
         </>

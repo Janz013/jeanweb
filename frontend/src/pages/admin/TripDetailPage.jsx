@@ -21,8 +21,8 @@ import { applyServerErrors } from '../../lib/formErrors'
 
 /** Actions on the whole reservation. Each applies to the tours that can take it (the API decides). */
 const ACTIONS = {
-  ACCEPTED: { label: 'Accept all', icon: Check, variant: 'sea', help: 'The dates work. The traveler gets one email asking for the 50% deposit of every tour, with how to pay. Confirm once the deposit is recorded.', remarks: 'Note to the traveler', requireRemarks: false },
-  CONFIRMED: { label: 'Confirm all', icon: CheckCheck, variant: 'sea', help: 'Every pending tour whose 50% deposit is recorded is confirmed. The traveler gets one email; the rest is paid in person on the tour day.', remarks: 'Note to the traveler', requireRemarks: false },
+  ACCEPTED: { label: 'Accept all', icon: Check, variant: 'primary', help: 'The dates work. The traveler gets one email asking for the 50% deposit of every tour, with how to pay. Confirm once the deposit is recorded.', remarks: 'Note to the traveler', requireRemarks: false },
+  CONFIRMED: { label: 'Confirm all', icon: CheckCheck, variant: 'primary', help: 'Every pending tour whose 50% deposit is recorded is confirmed. The traveler gets one email; the rest is paid in person on the tour day.', remarks: 'Note to the traveler', requireRemarks: false },
   REJECTED: { label: 'Reject', icon: XIcon, variant: 'danger', help: 'Every pending tour is rejected and the traveler is emailed the reason.', remarks: 'Reason (sent to the traveler)', requireRemarks: true },
   CANCELLED: { label: 'Cancel all', icon: Ban, variant: 'danger', help: 'Every pending or confirmed tour is cancelled and the traveler is emailed. Record refunds on each tour.', remarks: 'Reason (sent to the traveler)', requireRemarks: false },
   COMPLETED: { label: 'Mark completed', icon: Flag, variant: 'primary', help: 'Confirmed tours whose date has come are marked completed. The traveler can then leave a review. Confirmed tours are also marked completed by themselves the day after the tour.', remarks: 'Remarks', requireRemarks: false },
@@ -60,7 +60,7 @@ function TripStatusDialog({ trip, to, onClose, onDone }) {
           <Btn variant="ghost" onClick={onClose}>
             Back
           </Btn>
-          <Btn variant={a.variant === 'danger' ? 'accent' : a.variant} type="submit" form="trip-status-form" disabled={formState.isSubmitting}>
+          <Btn variant={a.variant === 'danger' ? 'dangerSolid' : a.variant} type="submit" form="trip-status-form" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? 'Saving…' : a.label}
           </Btn>
         </>
@@ -230,7 +230,7 @@ export default function TripDetailPage() {
               <p className="mt-4 text-sm text-slate-500">No payments recorded yet.</p>
             )}
             {Number(t.balance) > 0 && (
-              <Btn variant="sea" size="sm" className="mt-4" onClick={() => setPaying(true)}>
+              <Btn size="sm" className="mt-4" onClick={() => setPaying(true)}>
                 <Plus size={14} aria-hidden /> Record payment
               </Btn>
             )}

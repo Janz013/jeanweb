@@ -126,7 +126,7 @@ function TripDateDialog({ tour, schedules, trip, onAdd, onClose }) {
           type="button"
           disabled={!picked}
           onClick={() => onAdd(picked)}
-          className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-brand-700 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ListPlus size={16} aria-hidden /> Add to my trip
         </button>
@@ -301,7 +301,7 @@ export function BookingCard({ tour }) {
           type="button"
           disabled={!hasDates}
           onClick={reserve}
-          className="rounded-lg bg-accent-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-accent-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Reserve now
         </button>

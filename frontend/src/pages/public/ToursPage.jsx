@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronRight, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
 import Container from '../../components/ui/Container'
+import Button from '../../components/ui/Button'
 import PageHeader from '../../components/ui/PageHeader'
 import Pagination from '../../components/ui/Pagination'
 import { CardSkeletons, EmptyState, ErrorState } from '../../components/ui/States'
@@ -181,9 +182,9 @@ export default function ToursPage({ kind = 'TOUR' }) {
                 Clear all filters
               </button>
             )}
-            <button type="button" onClick={() => setShowFilters(false)} className="mt-6 w-full rounded-lg bg-brand-700 py-2.5 font-semibold text-white lg:hidden">
+            <Button variant="navy" onClick={() => setShowFilters(false)} className="mt-6 w-full lg:hidden">
               Show results
-            </button>
+            </Button>
           </aside>
 
           {/* min-w-0: a long row of tours slides inside, instead of widening the page. */}

@@ -4,6 +4,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { CalendarDays, CheckCircle2, Copy, Mail, MapPin, Star, Users } from 'lucide-react'
 import api from '../../lib/api'
 import Container from '../../components/ui/Container'
+import Button from '../../components/ui/Button'
 import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
 import { ErrorState, PageSkeleton } from '../../components/ui/States'
@@ -124,12 +125,12 @@ function CancelPanel({ booking, token, onChanged }) {
             <textarea id="cancel-reason" rows={2} className={inputCls(formState.errors.reason)} {...register('reason', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
           </Field>
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={formState.isSubmitting} className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
+            <Button type="submit" variant="danger" disabled={formState.isSubmitting}>
               {formState.isSubmitting ? 'Sending…' : canRequest ? 'Send cancellation request' : 'Yes, cancel my reservation'}
-            </button>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
               Keep my reservation
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -217,9 +218,9 @@ function ReviewPanel({ booking, token, onChanged }) {
         <Field label="Name to show" htmlFor="rv-name" optional error={formState.errors.reviewerName?.message}>
           <input id="rv-name" className={inputCls(formState.errors.reviewerName)} {...register('reviewerName', { maxLength: { value: 150, message: 'Use 150 characters or fewer' } })} />
         </Field>
-        <button type="submit" disabled={formState.isSubmitting} className="rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
+        <Button type="submit" variant="navy" disabled={formState.isSubmitting}>
           {formState.isSubmitting ? 'Sending…' : 'Send review'}
-        </button>
+        </Button>
       </form>
       {share}
     </Card>
@@ -325,7 +326,7 @@ export default function TrackReservationPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm text-slate-500">Reservation</p>
-            <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-wide sm:text-3xl">
+            <h1 className="flex items-center gap-2 font-mono text-2xl font-extrabold sm:text-3xl">
               {b.referenceNo} <CopyButton text={b.referenceNo} />
             </h1>
             {b.trip && (

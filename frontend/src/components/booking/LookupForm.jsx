@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { Mail } from 'lucide-react'
 import api from '../../lib/api'
 import { Field, FormAlert } from '../ui/Form'
+import Button from '../ui/Button'
 import { inputCls } from '../ui/inputCls'
 import { applyServerErrors, EMAIL_RULES } from '../../lib/formErrors'
 
@@ -61,9 +62,9 @@ export default function LookupForm({ defaultReference = '' }) {
       <Field label="Email used for the reservation" htmlFor="lookup-email" error={errors.email?.message}>
         <input id="lookup-email" type="email" autoComplete="email" className={inputCls(errors.email)} aria-invalid={errors.email ? true : undefined} {...register('email', EMAIL_RULES)} />
       </Field>
-      <button type="submit" disabled={isSubmitting} className="w-full rounded-lg bg-brand-700 py-3 font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
+      <Button type="submit" variant="navy" size="lg" disabled={isSubmitting} className="w-full">
         {isSubmitting ? 'Sending…' : 'Email me a link'}
-      </button>
+      </Button>
     </form>
   )
 }

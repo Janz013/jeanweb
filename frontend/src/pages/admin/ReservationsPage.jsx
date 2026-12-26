@@ -63,7 +63,7 @@ function QuickActions({ booking, onDone }) {
   return (
     <div className="flex justify-end gap-1.5">
       {canConfirm && (
-        <Btn variant="sea" size="sm" onClick={confirm} disabled={busy} aria-label={`Confirm ${booking.referenceNo}`}>
+        <Btn size="sm" onClick={confirm} disabled={busy} aria-label={`Confirm ${booking.referenceNo}`}>
           <Check size={14} aria-hidden /> Confirm
         </Btn>
       )}
@@ -79,7 +79,7 @@ function QuickActions({ booking, onDone }) {
               <Btn variant="ghost" onClick={() => setRejecting(false)}>
                 Back
               </Btn>
-              <Btn variant="accent" type="submit" form={`reject-${booking.id}`} disabled={formState.isSubmitting}>
+              <Btn variant="dangerSolid" type="submit" form={`reject-${booking.id}`} disabled={formState.isSubmitting}>
                 {formState.isSubmitting ? 'Saving…' : 'Reject'}
               </Btn>
             </>
@@ -236,7 +236,7 @@ function TripRows({ trip, rows, onDone }) {
         <td className="px-4 py-3">
           <div className="flex justify-end gap-1.5">
             {canConfirm && (
-              <Btn variant="sea" size="sm" className="whitespace-nowrap" onClick={confirmAll} disabled={busy} aria-label={`Confirm all of ${trip.referenceNo}`}>
+              <Btn size="sm" className="whitespace-nowrap" onClick={confirmAll} disabled={busy} aria-label={`Confirm all of ${trip.referenceNo}`}>
                 <Check size={14} aria-hidden /> Confirm all
               </Btn>
             )}

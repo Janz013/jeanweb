@@ -24,8 +24,8 @@ import { applyServerErrors } from '../../lib/formErrors'
 
 /** What staff can do next from each status (mirrors the API's rules; the API decides). */
 const ACTIONS = {
-  ACCEPTED: { label: 'Accept', icon: Check, variant: 'sea', help: 'The date works. The traveler is emailed to pay the 50% deposit, with how to pay. Confirm the reservation once the deposit is recorded.', remarks: 'Note to the traveler', requireRemarks: false },
-  CONFIRMED: { label: 'Confirm', icon: CheckCheck, variant: 'sea', help: 'The 50% deposit is recorded. The traveler is emailed that the reservation is confirmed and that the rest is paid in person on the tour day.', remarks: 'Note to the traveler', requireRemarks: false },
+  ACCEPTED: { label: 'Accept', icon: Check, variant: 'primary', help: 'The date works. The traveler is emailed to pay the 50% deposit, with how to pay. Confirm the reservation once the deposit is recorded.', remarks: 'Note to the traveler', requireRemarks: false },
+  CONFIRMED: { label: 'Confirm', icon: CheckCheck, variant: 'primary', help: 'The 50% deposit is recorded. The traveler is emailed that the reservation is confirmed and that the rest is paid in person on the tour day.', remarks: 'Note to the traveler', requireRemarks: false },
   REJECTED: { label: 'Reject', icon: XIcon, variant: 'danger', help: 'The seats are released and the traveler is emailed the reason.', remarks: 'Reason (sent to the traveler)', requireRemarks: true },
   CANCELLED: { label: 'Cancel reservation', icon: Ban, variant: 'danger', help: 'The seats are released and the traveler is emailed. Record any refund on the payments panel.', remarks: 'Reason (sent to the traveler)', requireRemarks: false },
   COMPLETED: { label: 'Mark completed', icon: Flag, variant: 'primary', help: 'Use after the tour has taken place. The traveler can then leave a review. Confirmed reservations are also marked completed by themselves the day after the tour.', remarks: 'Remarks', requireRemarks: false },
@@ -58,7 +58,7 @@ function StatusDialog({ booking, to, onClose, onDone }) {
           <Btn variant="ghost" onClick={onClose}>
             Back
           </Btn>
-          <Btn variant={a.variant === 'danger' ? 'accent' : a.variant} type="submit" form="status-form" disabled={formState.isSubmitting}>
+          <Btn variant={a.variant === 'danger' ? 'dangerSolid' : a.variant} type="submit" form="status-form" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? 'Saving…' : a.label}
           </Btn>
         </>
@@ -418,7 +418,7 @@ export default function ReservationDetailPage() {
             {(canPay || canRefund) && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {canPay && (
-                  <Btn variant="sea" size="sm" onClick={() => setPayDialog({ mode: 'PAYMENT' })}>
+                  <Btn size="sm" onClick={() => setPayDialog({ mode: 'PAYMENT' })}>
                     <Plus size={14} aria-hidden /> Record payment
                   </Btn>
                 )}

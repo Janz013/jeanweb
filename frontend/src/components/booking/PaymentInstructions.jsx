@@ -103,7 +103,7 @@ export default function PaymentInstructions({ compact = false, booking = null })
           <p className="text-sm text-slate-700">
             Pay the deposit of <strong>{peso(balance)}</strong> online from any country through Wise. Your reference <strong>{booking.referenceNo}</strong> is filled in for you.
           </p>
-          <a href={wiseUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">
+          <a href={wiseUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800">
             Pay with Wise <ExternalLink size={14} aria-hidden />
           </a>
           <p className="mt-2 text-xs text-slate-500">You pay on Wise's website. We update your reservation here once the payment reaches us.</p>

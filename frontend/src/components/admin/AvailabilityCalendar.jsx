@@ -238,7 +238,7 @@ export default function AvailabilityCalendar({ tours }) {
                 <Btn variant="outline" onClick={() => apply(false)} disabled={busy}>
                   <CalendarX size={16} aria-hidden /> Mark unavailable
                 </Btn>
-                <Btn variant="accent" onClick={() => apply(true)} disabled={busy}>
+                <Btn onClick={() => apply(true)} disabled={busy}>
                   <CalendarCheck size={16} aria-hidden /> Mark available
                 </Btn>
               </div>

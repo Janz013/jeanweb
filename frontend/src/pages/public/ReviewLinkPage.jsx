@@ -4,6 +4,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { CheckCircle2, Star } from 'lucide-react'
 import api from '../../lib/api'
 import Container from '../../components/ui/Container'
+import Button from '../../components/ui/Button'
 import Select from '../../components/ui/Select'
 import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
@@ -157,9 +158,9 @@ export default function ReviewLinkPage() {
               <label htmlFor="rl-website">Website</label>
               <input id="rl-website" tabIndex={-1} autoComplete="off" {...register('website')} />
             </div>
-            <button type="submit" disabled={formState.isSubmitting} className="w-full rounded-lg bg-brand-700 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60 sm:w-auto">
+            <Button type="submit" variant="navy" disabled={formState.isSubmitting} className="w-full sm:w-auto">
               {formState.isSubmitting ? 'Sending…' : 'Send review'}
-            </button>
+            </Button>
             <p className="text-xs text-slate-500">Your review shows on our website after we check it.</p>
           </form>
         )}

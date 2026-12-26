@@ -65,7 +65,7 @@ export default function PartnerGuestDialog({ onClose }) {
           <Btn variant="ghost" onClick={onClose}>
             Cancel
           </Btn>
-          <Btn variant="accent" type="submit" form="partner-guest" disabled={formState.isSubmitting}>
+          <Btn type="submit" form="partner-guest" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? 'Adding…' : 'Add guest'}
           </Btn>
         </>

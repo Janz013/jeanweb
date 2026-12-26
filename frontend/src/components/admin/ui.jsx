@@ -149,10 +149,9 @@ export function Modal({ title, onClose, children, footer, size = 'md' }) {
 }
 
 export function Btn({ variant = 'primary', size = 'md', className = '', type = 'button', ...props }) {
+  // One meaning per colour: navy = the main action, red = destructive, outline/ghost = secondary.
   const v = {
-    primary: 'bg-brand-700 text-white hover:bg-brand-800',
-    accent: 'bg-accent-600 text-white shadow-sm hover:bg-accent-700',
-    sea: 'bg-sea-600 text-white shadow-sm hover:bg-sea-700',
+    primary: 'bg-brand-700 text-white shadow-sm hover:bg-brand-800',
     outline: 'border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50',
     danger: 'border border-rose-200 bg-white text-rose-700 shadow-sm hover:bg-rose-50',
     dangerSolid: 'bg-rose-600 text-white shadow-sm hover:bg-rose-700',

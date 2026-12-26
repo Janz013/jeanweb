@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { MapPin } from 'lucide-react'
 import { Field, FormAlert } from '../ui/Form'
+import Button from '../ui/Button'
 import { inputCls } from '../ui/inputCls'
 import { applyServerErrors } from '../../lib/formErrors'
 import { MEETING_PLACE_RULES } from '../../lib/meetingPlace'
@@ -36,12 +37,12 @@ export default function MeetingPlace({ value, editable, onSave, tourMeetingPoint
           <input id={`${idPrefix}-input`} autoFocus className={inputCls(e.meetingPlace)} placeholder="e.g. Hotel name, street, Puerto Princesa" {...register('meetingPlace', MEETING_PLACE_RULES)} />
         </Field>
         <div className="flex gap-2">
-          <button type="submit" disabled={formState.isSubmitting} className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60">
+          <Button type="submit" variant="navy" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? 'Saving…' : 'Save pick-up location'}
-          </button>
-          <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+          </Button>
+          <Button variant="ghost" onClick={() => setOpen(false)}>
             Cancel
-          </button>
+          </Button>
         </div>
       </form>
     )

@@ -309,7 +309,7 @@ export default function ReviewsPage() {
                 </div>
                 <div className="flex flex-wrap gap-2 lg:w-56 lg:justify-end">
                   {r.status !== 'APPROVED' && (
-                    <Btn variant="sea" size="sm" onClick={() => patch(r, { status: 'APPROVED' }, 'Review approved')}>
+                    <Btn size="sm" onClick={() => patch(r, { status: 'APPROVED' }, 'Review approved')}>
                       <Eye size={14} aria-hidden /> Approve
                     </Btn>
                   )}

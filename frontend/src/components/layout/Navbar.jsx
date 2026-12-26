@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ListChecks, LogOut, Menu, X } from 'lucide-react'
 import Container from '../ui/Container'
+import Button from '../ui/Button'
 import { NAV_LINKS, userLinks } from '../../lib/navigation'
 import { useAuth } from '../../context/auth'
 import UserMenu, { Avatar } from './UserMenu'
@@ -91,9 +92,7 @@ export default function Navbar({ photoTop = false }) {
           </Link>
           {/* Travelers never log in; this menu only appears for staff browsing the site. */}
           {user && <UserMenu clear={clear} />}
-          <Link to="/tours" className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700">
-            Book a tour
-          </Link>
+          <Button to="/tours">Book a tour</Button>
         </div>
 
         <button
@@ -142,9 +141,7 @@ export default function Navbar({ photoTop = false }) {
               </div>
             )}
             <div className="mt-3 grid gap-2">
-              <Link to="/tours" className="rounded-lg bg-accent-600 px-4 py-2.5 text-center text-sm font-semibold text-white">
-                Book a tour
-              </Link>
+              <Button to="/tours">Book a tour</Button>
             </div>
           </Container>
         </nav>

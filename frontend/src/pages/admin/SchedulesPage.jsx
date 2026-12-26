@@ -214,7 +214,7 @@ function CancelForm({ schedule, onClose, onSaved }) {
           <Btn variant="ghost" onClick={onClose}>
             Keep it
           </Btn>
-          <Btn variant="accent" type="submit" form="cancel-form" disabled={formState.isSubmitting}>
+          <Btn variant="dangerSolid" type="submit" form="cancel-form" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? 'Cancelling…' : 'Cancel departure'}
           </Btn>
         </>

@@ -60,7 +60,7 @@ function EraseCustomer({ customer }) {
           footer={
             <>
               <Btn variant="outline" onClick={close}>Keep</Btn>
-              <Btn variant="accent" disabled={busy || active.length > 0 || typed.trim().toUpperCase() !== 'ERASE'} onClick={erase}>
+              <Btn variant="dangerSolid" disabled={busy || active.length > 0 || typed.trim().toUpperCase() !== 'ERASE'} onClick={erase}>
                 {busy ? 'Erasing…' : 'Erase for good'}
               </Btn>
             </>

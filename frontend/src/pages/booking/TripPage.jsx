@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { AlertTriangle, CalendarDays, Minus, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import api from '../../lib/api'
 import Container from '../../components/ui/Container'
+import Button from '../../components/ui/Button'
 import Photo from '../../components/ui/Photo'
 import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
@@ -196,9 +197,9 @@ export default function TripPage() {
       <Container className="py-20 text-center">
         <h1 className="text-3xl font-extrabold">Your trip is empty</h1>
         <p className="mx-auto mt-3 max-w-md text-slate-600">Planning more than one tour? Open a tour, pick a date and choose “Add to my trip”. Then reserve them all together here.</p>
-        <Link to="/tours" className="mt-6 inline-block rounded-lg bg-accent-600 px-6 py-3 font-semibold text-white hover:bg-accent-700">
+        <Button to="/tours" size="lg" className="mt-6">
           Browse tours
-        </Link>
+        </Button>
       </Container>
     )
   }
@@ -289,9 +290,9 @@ export default function TripPage() {
             <div className="mt-4">
               <FormAlert>{errors.root?.message}</FormAlert>
             </div>
-            <button type="submit" disabled={isSubmitting} className="mt-4 w-full rounded-lg bg-accent-600 py-3 font-semibold text-white transition hover:bg-accent-700 disabled:opacity-60">
+            <Button type="submit" size="lg" disabled={isSubmitting} className="mt-4 w-full">
               {isSubmitting ? 'Sending…' : `Send ${items.length} reservation${items.length === 1 ? '' : 's'}`}
-            </button>
+            </Button>
             <p className="mt-3 flex items-start gap-2 rounded-lg bg-sea-50 p-3 text-xs text-sea-900">
               <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden /> No payment on this website. All tours are reserved together, or none are: you will never be left with half a trip.
             </p>

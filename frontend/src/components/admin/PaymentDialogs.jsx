@@ -59,7 +59,7 @@ export function PaymentDialog({ booking, type = 'PAYMENT', payment, prefill, end
           <Btn variant="ghost" onClick={onClose}>
             Back
           </Btn>
-          <Btn variant={refund ? 'accent' : 'sea'} type="submit" form="payment-form" disabled={isSubmitting}>
+          <Btn variant="primary" type="submit" form="payment-form" disabled={isSubmitting}>
             {isSubmitting ? 'Saving…' : editing ? 'Save changes' : `Record ${label.toLowerCase()}`}
           </Btn>
         </>
@@ -139,7 +139,7 @@ export function VoidDialog({ payment, referenceNo, onClose, onDone }) {
           <Btn variant="ghost" onClick={onClose}>
             Back
           </Btn>
-          <Btn variant="accent" type="submit" form="void-form" disabled={isSubmitting}>
+          <Btn variant="dangerSolid" type="submit" form="void-form" disabled={isSubmitting}>
             {isSubmitting ? 'Voiding…' : 'Void'}
           </Btn>
         </>

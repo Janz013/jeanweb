@@ -534,10 +534,10 @@ function TourForm({ tour, destinations, categories, van = false }) {
                           </p>
                           <div className="flex gap-1">
                             <Btn variant="ghost" size="sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${label.toLowerCase()} up`}>
-                              <ChevronUp size={15} aria-hidden />
+                              <ChevronUp size={14} aria-hidden />
                             </Btn>
                             <Btn variant="ghost" size="sm" onClick={() => move(i, i + 1)} disabled={i === fields.length - 1} aria-label={`Move ${label.toLowerCase()} down`}>
-                              <ChevronDown size={15} aria-hidden />
+                              <ChevronDown size={14} aria-hidden />
                             </Btn>
                             <Btn variant="ghost" size="sm" className="hover:!bg-rose-50 hover:!text-rose-700" onClick={() => remove(i)} aria-label={`Remove ${label.toLowerCase()}`}>
                               <Trash2 size={14} aria-hidden />

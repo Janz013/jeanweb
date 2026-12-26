@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { BadgeCheck, Clock3, ImagePlus, X } from 'lucide-react'
 import api from '../../lib/api'
 import { Field, FormAlert } from '../ui/Form'
+import Button from '../ui/Button'
 import { inputCls } from '../ui/inputCls'
 import { applyServerErrors } from '../../lib/formErrors'
 import { peso } from '../../lib/format'
@@ -94,9 +95,9 @@ export default function PaymentClaim({ booking, token, onChanged }) {
       ) : !open ? (
         <>
           <p className="text-sm text-slate-600">If you paid by Wise, GCash, Maya or bank transfer, send us the payment reference or a screenshot of the payment so we can match it quickly.</p>
-          <button type="button" onClick={start} className="mt-4 rounded-lg bg-sea-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sea-700">
+          <Button variant="navy" onClick={start} className="mt-4">
             I’ve paid
-          </button>
+          </Button>
         </>
       ) : (
         <form onSubmit={handleSubmit(submit)} noValidate className="space-y-3">
@@ -142,12 +143,12 @@ export default function PaymentClaim({ booking, token, onChanged }) {
             <input id="pc-note" className={inputCls(e.note)} placeholder="e.g. Paid in EUR from Germany" {...register('note', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={formState.isSubmitting} className="rounded-lg bg-sea-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sea-700 disabled:opacity-60">
+            <Button type="submit" variant="navy" disabled={formState.isSubmitting}>
               {formState.isSubmitting ? 'Sending…' : 'Send to our team'}
-            </button>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}

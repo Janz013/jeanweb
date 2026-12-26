@@ -89,6 +89,7 @@ async function record(bookingId, data, req) {
   const paymentDate = assertPaymentDate(data.paymentDate);
   const { payment, booking } = await prisma.$transaction(async (tx) => {
     const b = await lockBooking(tx, bookingId);
+    if (b.partnerAgency) throw ApiError.conflict('Payments are not tracked for guests from a partner agency');
     if (data.type === 'PAYMENT' && ['REJECTED', 'CANCELLED'].includes(b.status)) {
       throw ApiError.conflict(`Cannot record a payment on a ${b.status.toLowerCase()} reservation. Record a refund instead if needed.`);
     }

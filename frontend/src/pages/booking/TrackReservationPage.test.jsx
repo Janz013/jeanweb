@@ -32,6 +32,16 @@ describe('TrackReservationPage', () => {
     sessionStorage.clear()
   })
 
+  it('a guest from a partner agency sees no prices or payment steps, and can review after the tour', async () => {
+    respond({ ...trackedBooking({ status: 'COMPLETED', travelDate: inDays(-1), totalAmount: '0.00', balance: '0.00', contactEmail: null, contactPhone: '' }), partnerAgency: 'Island Hoppers Travel', hasReview: false })
+    renderAt(`/bookings/track/${REF}?t=${TOKEN}`, routes)
+    expect(await screen.findByRole('heading', { name: 'How was your tour?' })).toBeInTheDocument()
+    expect(screen.getByText('Island Hoppers Travel')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Payment' })).not.toBeInTheDocument()
+    expect(screen.queryByText('₱0')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Need to cancel?' })).not.toBeInTheDocument()
+  })
+
   it('takes the token from the emailed link, hides it from the address bar and shows the reservation', async () => {
     respond(trackedBooking({ travelDate: inDays(30) }))
     renderAt(`/bookings/track/${REF}?t=${TOKEN}`, routes)

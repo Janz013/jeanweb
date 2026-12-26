@@ -104,8 +104,9 @@ async function changeStatus(id, to, { req, remarks }) {
   if (!changed.length) throw ApiError.conflict('This reservation was just updated by someone else. Please reload.');
   await activity.log(req, `BOOKING_${to}`, 'Trip', t.id, { referenceNo: t.referenceNo, tours: changed.map((b) => b.referenceNo), remarks: remarks || undefined });
   const fresh = await getRaw(id);
-  // Accepting asks for the deposit: that email carries a fresh private link to the reservation page.
-  const link = to === 'ACCEPTED' ? await bookings.freshLink({ ...fresh.bookings[0], tripId: t.id, trip: { referenceNo: t.referenceNo } }) : null;
+  // Accepting asks for the deposit and completing asks for a review: those emails carry a fresh private
+  // link to the reservation page.
+  const link = to === 'ACCEPTED' || to === 'COMPLETED' ? await bookings.freshLink({ ...fresh.bookings[0], tripId: t.id, trip: { referenceNo: t.referenceNo } }) : null;
   emailService.tripStatusChanged(fresh, { status: to, remarks, changed: fresh.bookings.filter((b) => changed.some((c) => c.id === b.id)), link });
   return { trip: serialize(fresh), changed: changed.length, skipped: t.bookings.length - changed.length };
 }

@@ -176,7 +176,7 @@ async function popular(q, by) {
 /** Everyone who booked in the period, grouped by email (there are no customer accounts). */
 async function customers(q) {
   const r = range(q);
-  const where = { createdAt: { gte: r.fromTs, lte: r.toTs } };
+  const where = { createdAt: { gte: r.fromTs, lte: r.toTs }, contactEmail: { not: null } };
   const groups = await prisma.booking.groupBy({
     by: ['contactEmail'],
     where,

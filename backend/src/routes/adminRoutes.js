@@ -32,6 +32,7 @@ const reports = require('../services/reportService');
 const followups = require('../services/bookingFollowupService');
 const manifest = require('../services/manifestService');
 const privacy = require('../services/privacyService');
+const partnerGuests = require('../services/partnerGuestService');
 const storage = require('../services/storageService');
 
 const r = Router();
@@ -127,6 +128,10 @@ r.get('/bookings', validate(v.bookingList), async (req, res) => {
   const { items, meta } = await adminBookings.list(req.data);
   ok(res, items, { meta });
 });
+// Guests from another agency (added by staff; no amounts tracked) and the review link staff send by chat.
+r.get('/partner-agencies', async (_req, res) => ok(res, await partnerGuests.agencies()));
+r.post('/bookings/partner', validate(v.partnerGuestCreate), async (req, res) => created(res, await partnerGuests.create(req.data, req), { message: 'Guest added' }));
+r.post('/bookings/:id/review-link', validate(v.id), async (req, res) => ok(res, await partnerGuests.reviewLink(req.data.id, req), { message: 'Review link ready' }));
 r.get('/bookings/:id', validate(v.id), async (req, res) => ok(res, await adminBookings.get(req.data.id)));
 r.patch('/bookings/:id/status', validate(v.bookingStatus), async (req, res) => {
   const b = await bookings.changeStatusByStaff(req.data.id, req.data.status, { req, remarks: req.data.remarks });

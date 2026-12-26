@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { CalendarDays, Check, CheckCheck, Flag, Mail, MapPin, Pencil, Phone, Plus, Printer, Undo2, Users, X as XIcon, Ban } from 'lucide-react'
+import { CalendarDays, Check, CheckCheck, Copy, Flag, Handshake, Mail, MapPin, Pencil, Phone, Plus, Printer, Undo2, Users, X as XIcon, Ban } from 'lucide-react'
 import api from '../../lib/api'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
@@ -32,8 +32,14 @@ const ACTIONS = {
 }
 const NEXT = { PENDING: ['CONFIRMED', 'REJECTED', 'CANCELLED'], CONFIRMED: ['COMPLETED', 'CANCELLED'] }
 
+/** A partner agency's guest is emailed only when the tour is completed (to invite a review). */
+const PARTNER_HELP = {
+  CANCELLED: { help: 'The guest is taken off the departure list. No email is sent: let the agency know.', remarks: 'Reason (for staff)' },
+  COMPLETED: { help: 'Use after the tour has taken place. If you entered the guest’s email, they are emailed a link to leave a review. Otherwise copy the review link on this page and send it by chat.' },
+}
+
 function StatusDialog({ booking, to, onClose, onDone }) {
-  const a = ACTIONS[to]
+  const a = { ...ACTIONS[to], ...(booking.partnerAgency && PARTNER_HELP[to]) }
   const { register, handleSubmit, setError, formState } = useForm({ defaultValues: { remarks: '' } })
   const onSubmit = async ({ remarks }) => {
     try {
@@ -66,6 +72,58 @@ function StatusDialog({ booking, to, onClose, onDone }) {
         </Field>
       </form>
     </Modal>
+  )
+}
+
+/** After the tour: a private link to the review form, to send by WhatsApp or Messenger. */
+function ReviewLinkPanel({ booking }) {
+  const { notify } = useToast()
+  const [url, setUrl] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const make = async () => {
+    setBusy(true)
+    try {
+      const res = await api.post(`/admin/bookings/${booking.id}/review-link`)
+      setUrl(res.data.data.url)
+      try {
+        await navigator.clipboard.writeText(res.data.data.url)
+        notify('Review link copied. Paste it in a chat with the guest.')
+      } catch {
+        notify('Review link ready. Copy it from the box.')
+      }
+    } catch (err) {
+      notify(err.message || 'Could not make the link', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Panel title="Review">
+      {booking.hasReview ? (
+        <p className="text-sm text-slate-600">
+          This guest left a review.{' '}
+          <Link to="/admin/reviews" className="font-semibold text-sea-700 hover:underline">
+            Open reviews
+          </Link>
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-slate-600">Send the guest a private link to the review form, for example by WhatsApp or Messenger. The review shows on the website after you approve it.</p>
+          <Btn variant="outline" size="sm" className="mt-3" onClick={make} disabled={busy}>
+            <Copy size={14} aria-hidden /> {busy ? 'Making link…' : url ? 'Copy a new link' : 'Copy review link'}
+          </Btn>
+          {url && (
+            <>
+              <label htmlFor="review-url" className="sr-only">
+                Review link
+              </label>
+              <input id="review-url" readOnly value={url} onFocus={(e) => e.target.select()} className={`${inputCls(false)} mt-3 font-mono text-xs`} />
+              <p className="mt-2 text-xs text-slate-500">Earlier links to this reservation no longer work.</p>
+            </>
+          )}
+        </>
+      )}
+    </Panel>
   )
 }
 
@@ -119,7 +177,8 @@ export default function ReservationDetailPage() {
   const depositDue = Number(b.depositDue ?? 0)
   const waitingDeposit = b.status === 'PENDING' && depositDue > 0
   const completeLater = b.status === 'CONFIRMED' && b.travelDate > today
-  const canPay = !['REJECTED', 'CANCELLED'].includes(b.status) && Number(b.balance) > 0
+  const partner = Boolean(b.partnerAgency)
+  const canPay = !partner && !['REJECTED', 'CANCELLED'].includes(b.status) && Number(b.balance) > 0
   const canRefund = Number(b.amountPaid) > 0
   const isAdmin = user?.role === 'ADMIN'
   // After a payment change, reload the reservation so totals, status and the list all agree.
@@ -160,7 +219,13 @@ export default function ReservationDetailPage() {
       />
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <StatusBadge status={statusKey(b)} />
-        <StatusBadge status={b.paymentStatus} kind="payment" />
+        {partner ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+            <Handshake size={13} aria-hidden /> Guest of {b.partnerAgency}
+          </span>
+        ) : (
+          <StatusBadge status={b.paymentStatus} kind="payment" />
+        )}
         {waitingDeposit && (
           <span className="text-sm text-slate-600" data-testid="deposit-hint">
             {b.acceptedAt ? 'Waiting for the 50% deposit' : 'Needs a 50% deposit'}: <strong>{peso(depositDue)}</strong> more before it can be confirmed.
@@ -196,7 +261,7 @@ export default function ReservationDetailPage() {
                 {b.schedule?.departureTime && ` · departs ${formatTime(b.schedule.departureTime)}`}
               </li>
               <li className="flex items-center gap-2">
-                <Users size={16} className="text-sea-600" aria-hidden /> {b.perVehicle ? `${b.numTravelers} passenger(s) · whole van ${peso(b.unitPrice)}` : `${b.numTravelers} traveler(s) × ${peso(b.unitPrice)}`} · <strong className="font-semibold">{tourTypeLabel(b.tourType, { long: true, van: b.tourPackage?.kind === 'VAN' })}</strong>
+                <Users size={16} className="text-sea-600" aria-hidden /> {partner ? `${b.numTravelers} ${b.tourPackage?.kind === 'VAN' ? 'passenger' : 'traveler'}(s)` : b.perVehicle ? `${b.numTravelers} passenger(s) · whole van ${peso(b.unitPrice)}` : `${b.numTravelers} traveler(s) × ${peso(b.unitPrice)}`} · <strong className="font-semibold">{tourTypeLabel(b.tourType, { long: true, van: b.tourPackage?.kind === 'VAN' })}</strong>
               </li>
               {b.tourPackage?.meetingPoint && (
                 <li className="flex items-center gap-2 sm:col-span-2">
@@ -285,6 +350,15 @@ export default function ReservationDetailPage() {
         </div>
 
         <div className="space-y-6">
+          {b.status === 'COMPLETED' && !b.personalDataErasedAt && <ReviewLinkPanel booking={b} />}
+          {partner ? (
+            <Panel title="Partner agency">
+              <p className="flex items-center gap-2 font-medium text-slate-800">
+                <Handshake size={16} className="text-sea-600" aria-hidden /> {b.partnerAgency}
+              </p>
+              <p className="mt-2 text-sm text-slate-600">A guest from another agency, added by staff. Amounts and payments are settled with the agency and not tracked here. The guest gets no emails except the one inviting a review after the tour.</p>
+            </Panel>
+          ) : (
           <Panel title="Payment">
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between">
@@ -362,6 +436,7 @@ export default function ReservationDetailPage() {
             )}
             <p className="mt-3 text-xs text-slate-500">Money is paid outside the website (cash, GCash, Maya, bank). Record it here once received.{isAdmin ? '' : ' Only an admin can void a wrong entry.'}</p>
           </Panel>
+          )}
 
           <Panel title="Booked by">
             {b.personalDataErasedAt ? (
@@ -369,15 +444,29 @@ export default function ReservationDetailPage() {
             ) : (
               <>
               <p className="font-medium text-slate-800">{b.contactName}</p>
-              <a href={`mailto:${b.contactEmail}?subject=${encodeURIComponent(`Your reservation ${b.referenceNo}`)}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline">
-                <Mail size={14} aria-hidden /> {b.contactEmail}
-              </a>
-              <a href={`tel:${b.contactPhone.replace(/[^\d+]/g, '')}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline">
-                <Phone size={14} aria-hidden /> {b.contactPhone}
-              </a>
-              <Link to={`/admin/customers/detail?email=${encodeURIComponent(b.contactEmail)}`} className="mt-3 inline-block text-sm font-semibold text-sea-700 hover:underline">
-                All reservations from this email
-              </Link>
+              {b.contactEmail ? (
+                <a href={`mailto:${b.contactEmail}?subject=${encodeURIComponent(`Your reservation ${b.referenceNo}`)}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline">
+                  <Mail size={14} aria-hidden /> {b.contactEmail}
+                </a>
+              ) : (
+                <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
+                  <Mail size={14} aria-hidden /> No email given
+                </p>
+              )}
+              {b.contactPhone ? (
+                <a href={`tel:${b.contactPhone.replace(/[^\d+]/g, '')}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline">
+                  <Phone size={14} aria-hidden /> {b.contactPhone}
+                </a>
+              ) : (
+                <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
+                  <Phone size={14} aria-hidden /> No phone given
+                </p>
+              )}
+              {b.contactEmail && (
+                <Link to={`/admin/customers/detail?email=${encodeURIComponent(b.contactEmail)}`} className="mt-3 inline-block text-sm font-semibold text-sea-700 hover:underline">
+                  All reservations from this email
+                </Link>
+              )}
               </>
             )}
             {b.termsAcceptedAt && <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">Agreed to the Terms of Booking and Privacy Policy on {new Date(b.termsAcceptedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })}.</p>}

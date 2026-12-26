@@ -12,7 +12,7 @@ const activity = require('./activityLogService');
 // There are no customer accounts. A "customer" is everyone who booked with the same email address.
 
 // Reservations whose personal details were erased no longer belong to a customer.
-const searchWhere = (q) => ({ personalDataErasedAt: null, ...(q ? { OR: [{ contactName: { contains: q } }, { contactEmail: { contains: q } }, { contactPhone: { contains: q } }] } : {}) });
+const searchWhere = (q) => ({ personalDataErasedAt: null, contactEmail: { not: null }, ...(q ? { OR: [{ contactName: { contains: q } }, { contactEmail: { contains: q } }, { contactPhone: { contains: q } }] } : {}) });
 
 /** People who booked, grouped by email (latest name/phone shown), newest activity first. */
 async function listCustomers(q) {

@@ -244,8 +244,18 @@ async function transition(bookingId, to, { actorId = null, remarks = null, by = 
   });
 }
 
-function afterStatusChange(booking, { remarks, notifyStaffMessage } = {}) {
-  emailService.bookingStatusChanged(booking, { remarks });
+async function afterStatusChange(booking, { remarks, notifyStaffMessage } = {}) {
+  // A partner agency's guest hears from us only when the tour is done, to invite a review.
+  if (!booking.partnerAgency || booking.status === 'COMPLETED') {
+    // "Completed" asks for a review: its button opens the reservation (and its review form) directly.
+    let link = null;
+    try {
+      if (booking.status === 'COMPLETED' && booking.contactEmail && !booking.review && !booking.tripId) link = await freshLink(booking);
+    } catch (err) {
+      console.error('[email] could not make a review link:', err.message); // the email still goes, with the general link
+    }
+    emailService.bookingStatusChanged(booking, { remarks, link });
+  }
   if (notifyStaffMessage) {
     notify.notifyStaff({ type: 'BOOKING', title: 'Reservation cancelled', message: notifyStaffMessage, link: `/admin/reservations/${booking.id}` });
   }

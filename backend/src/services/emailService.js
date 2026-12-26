@@ -154,6 +154,7 @@ function bookingSummary(b) {
     [isVan(b) ? 'Passengers' : 'Travelers', esc(b.numTravelers)],
     ...(b.meetingPlace ? [['Pick-up location', esc(b.meetingPlace)]] : []),
     ['Status', esc(STATUS_LABEL[b.status] ?? b.status)],
+    ...(b.partnerAgency ? [['Booked through', esc(b.partnerAgency)]] : []),
   ];
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:20px 0 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
     <tr><td colspan="2" style="padding:14px 18px;border-bottom:1px solid #e2e8f0">
@@ -161,7 +162,7 @@ function bookingSummary(b) {
       <span style="font-size:18px;font-weight:700;letter-spacing:0.5px;color:${BRAND.navy}">${esc(b.referenceNo)}</span>
     </td></tr>
     ${rows.map(([k, v]) => `<tr><td valign="top" style="padding:9px 18px;width:34%;font-size:13px;color:#64748b">${k}</td><td style="padding:9px 18px 9px 0;font-size:14px;color:#1e293b">${v}</td></tr>`).join('')}
-    <tr><td style="padding:12px 18px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">Total</td><td style="padding:12px 18px 12px 0;border-top:1px solid #e2e8f0;font-size:17px;font-weight:700;color:${BRAND.navy}">${esc(peso(b.totalAmount))}</td></tr>
+    ${b.partnerAgency ? '' : `<tr><td style="padding:12px 18px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">Total</td><td style="padding:12px 18px 12px 0;border-top:1px solid #e2e8f0;font-size:17px;font-weight:700;color:${BRAND.navy}">${esc(peso(b.totalAmount))}</td></tr>`}
   </table>`;
 }
 
@@ -248,6 +249,7 @@ const inPersonLine = (balance) =>
  * person on the tour day.
  */
 async function payBlock(b) {
+  if (b.partnerAgency) return '';
   if (b.status === 'CONFIRMED') return inPersonLine(Number(b.totalAmount) - Number(b.amountPaid ?? 0));
   if (b.status !== 'PENDING' || !b.acceptedAt) return '';
   return depositBlock(b.referenceNo, Number(depositDue(b)));
@@ -282,7 +284,7 @@ function bookingStatusChanged(b, { remarks, accepted = false, link = null } = {}
     ${remarks ? `<p><strong>Note from our team:</strong> ${esc(remarks)}</p>` : ''}
     ${bookingSummary(b)}
     ${await payBlock(b)}
-    ${reservationButton(link, { referenceNo: b.referenceNo, label: key === 'ACCEPTED' ? 'View your reservation and pay' : 'Check your reservation' })}`;
+    ${reservationButton(link, { referenceNo: b.referenceNo, label: key === 'ACCEPTED' ? 'View your reservation and pay' : key === 'COMPLETED' && link?.token ? 'Leave a review' : 'Check your reservation' })}`;
   return dispatch(
     compose().then((body) => send(b.contactEmail, `Reservation ${STATUS_LABEL[key]?.toLowerCase() ?? 'updated'} (${b.referenceNo})`, `Reservation ${STATUS_LABEL[key]?.toLowerCase() ?? 'update'}`, body, { preheader: `${b.tourPackage?.title ?? 'Your tour'} on ${formatDate(b.travelDate)}` })),
     'bookingStatusChanged'
@@ -373,7 +375,7 @@ function tripStatusChanged(t, { status, remarks, changed, link = null }) {
     ${remarks ? `<p><strong>Note from our team:</strong> ${esc(remarks)}</p>` : ''}
     ${tripSummary(t)}
     ${status === 'CONFIRMED' ? inPersonLine(balance) : status === 'ACCEPTED' ? await depositBlock(t.referenceNo, deposit) : ''}
-    ${reservationButton(link, { referenceNo: t.referenceNo, tripRef: t.referenceNo, label: status === 'ACCEPTED' ? 'View your reservation and pay' : 'Check your reservation' })}`;
+    ${reservationButton(link, { referenceNo: t.referenceNo, tripRef: t.referenceNo, label: status === 'ACCEPTED' ? 'View your reservation and pay' : status === 'COMPLETED' && link?.token ? 'Open your reservation to leave a review' : 'Check your reservation' })}`;
   const word = STATUS_LABEL[status]?.toLowerCase() ?? 'updated';
   return dispatch(compose().then((body) => send(t.contactEmail, `Reservation ${word} (${t.referenceNo})`, `Reservation ${word}`, body)), 'tripStatusChanged');
 }

@@ -391,7 +391,8 @@ model Booking {
   status                BookingStatus @default(PENDING)
   paymentStatus         PaymentStatus @default(UNPAID) @map("payment_status")
   contactName           String        @map("contact_name") @db.VarChar(200)
-  contactEmail          String        @map("contact_email") @db.VarChar(191)
+  /// Empty only for a partner agency's guest who gave no email.
+  contactEmail          String?       @map("contact_email") @db.VarChar(191)
   contactPhone          String        @map("contact_phone") @db.VarChar(30)
   specialRequests       String?       @map("special_requests") @db.Text
   /// Where the customer wants to be picked up or met (hotel, address). They can change it later.
@@ -414,6 +415,8 @@ model Booking {
   /// Customer asked to cancel after the online-cancellation cutoff; staff decide.
   cancelRequestedAt     DateTime?     @map("cancel_requested_at")
   cancelRequestReason   String?       @map("cancel_request_reason") @db.VarChar(500)
+  /// A guest from another agency, added by staff (the agency's name). No amounts or payments are tracked.
+  partnerAgency         String?       @map("partner_agency") @db.VarChar(150)
   /// Travelers passed to a partner agency (e.g. when a departure is over capacity).
   transferredTo         String?       @map("transferred_to") @db.VarChar(150)
   transferredTravelers  Int?          @map("transferred_travelers")

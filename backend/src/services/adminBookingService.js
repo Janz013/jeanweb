@@ -104,6 +104,7 @@ const SLIP_PAYMENT = {
   PARTIALLY_PAID: ['Partly paid', '#fef3c7', '#92400e'],
   PAID: ['Paid in full', '#d1fae5', '#065f46'],
   REFUNDED: ['Refunded', '#e2e8f0', '#334155'],
+  PARTNER: ['Partner agency guest', '#e2e8f0', '#334155'],
 };
 const titleCase = (v) => String(v ?? '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 /** "07:30" → "7:30 AM". */
@@ -172,7 +173,7 @@ async function printSlip(id, res) {
   const width = doc.page.width - x - doc.page.margins.right;
 
   pdf.letterhead(doc, company);
-  slipHeading(doc, b);
+  slipHeading(doc, b.partnerAgency ? { ...b, paymentStatus: 'PARTNER' } : b);
 
   // Tour on the left; payment (with the payments received) and contact stacked on the right, both columns ending level.
   const gap = 12;
@@ -198,7 +199,9 @@ async function printSlip(id, res) {
     ['Pick-up location', b.meetingPlace || 'Not given yet'],
     ['Special requests', b.specialRequests || 'None'],
   ];
-  const paymentRows = [
+  const paymentRows = b.partnerAgency
+    ? [['Booked through', b.partnerAgency, { bold: true }], [b.tourPackage.kind === 'VAN' ? 'Passengers' : 'Travelers', String(b.numTravelers)], ['Payment', 'Settled with the agency']]
+    : [
     // A private van is one price for the whole van.
     b.perVehicle ? ['Passengers', `${b.numTravelers} · ${pdf.php(b.unitPrice)} for the van`] : ['Travelers', `${b.numTravelers} × ${pdf.php(b.unitPrice)}`],
     ['Total amount', pdf.php(b.totalAmount), { bold: true }],
@@ -210,8 +213,8 @@ async function printSlip(id, res) {
   ];
   const contactRows = [
     ['Booked by', b.contactName, { bold: true }],
-    ['Email', b.contactEmail],
-    ['Phone', b.contactPhone],
+    ['Email', b.contactEmail || '—'],
+    ['Phone', b.contactPhone || '—'],
   ];
   const cardsTop = doc.y;
   const rightH = pdf.cardHeight(doc, paymentRows, colW) + gap + pdf.cardHeight(doc, contactRows, colW);

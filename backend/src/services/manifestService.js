@@ -71,21 +71,21 @@ async function print(scheduleId, res) {
       ],
       bookings.map((b, i) => {
         const owes = balance(b);
-        const notes = [b.transferredTo && `${b.transferredTravelers ?? b.numTravelers} with ${b.transferredTo}`, b.specialRequests].filter(Boolean).join(' · ');
+        const notes = [b.partnerAgency && `Guest of ${b.partnerAgency}`, b.transferredTo && `${b.transferredTravelers ?? b.numTravelers} with ${b.transferredTo}`, b.specialRequests].filter(Boolean).join(' · ');
         const [status, statusColor] = STATUS[b.status] ?? [b.status, '#334155'];
         return {
           n: i + 1,
           time: to12h(b.pickupTime ?? schedule.departureTime) || '—',
           place: b.meetingPlace || tour.meetingPoint || '—',
           name: b.guests[0]?.fullName ?? b.contactName,
-          phone: b.contactPhone,
+          phone: b.contactPhone || '—',
           pax: b.numTravelers,
           type: b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
           ref: b.referenceNo,
           status,
           statusColor,
           owes,
-          balance: owes > 0 ? pdf.php(owes) : 'Paid',
+          balance: b.partnerAgency ? 'Agency' : owes > 0 ? pdf.php(owes) : 'Paid',
           notes,
         };
       }),

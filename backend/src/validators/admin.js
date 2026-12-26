@@ -147,6 +147,19 @@ module.exports = {
   bookingMeetingPlace: [c.idParam(), body('meetingPlace').exists().bail().optional({ values: 'null' }).isString().trim().isLength({ max: 255 }).withMessage('Must be 255 characters or fewer')],
   bookingNotes: [c.idParam(), body('adminNotes').optional({ values: 'null' }).isString().isLength({ max: 5000 })],
   bookingPickupTime: [c.idParam(), body('pickupTime').exists().withMessage('Enter a pick-up time, or leave it empty').bail().optional({ values: 'null' }).matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('Use a time like 07:30')],
+  partnerGuestCreate: [
+    c.requiredText('partnerAgency', 'Agency', 150),
+    body('tourPackageId').isInt({ min: 1 }).withMessage('Choose a tour or van transfer').toInt(),
+    c.dateYmd('travelDate', 'Date'),
+    body('departureTime').optional({ values: 'falsy' }).matches(TIME).withMessage('Use a time like 07:30'),
+    body('tourType').optional({ values: 'falsy' }).isIn(['JOINERS', 'PRIVATE']).withMessage('Choose joiners or private'),
+    body('numTravelers').isInt({ min: 1, max: 100 }).withMessage('Enter 1 to 100 travelers').toInt(),
+    c.requiredText('contact.name', 'Guest name', 200),
+    c.email('contact.email').optional({ values: 'falsy' }),
+    c.phone('contact.phone').optional({ values: 'falsy' }),
+    c.optionalText('meetingPlace', 255),
+    c.optionalText('adminNotes', 5000),
+  ],
   bookingCancelRequest: [c.idParam(), body('approve').isBoolean().withMessage('Approve or decline').toBoolean(), c.optionalText('remarks', 500)],
 
   paymentCreate: [

@@ -399,6 +399,12 @@ export default function TrackReservationPage() {
           </div>
 
           <div className="space-y-6">
+            {b.partnerAgency ? (
+              <Card title="Booked through">
+                <p className="text-sm font-medium">{b.partnerAgency}</p>
+                <p className="mt-2 text-sm text-slate-600">For payments or changes, please contact the agency you booked with.</p>
+              </Card>
+            ) : (
             <Card title="Payment">
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -454,11 +460,12 @@ export default function TrackReservationPage() {
               )}
               <p className="mt-4 text-xs text-slate-500">Payments are recorded by our staff when they receive them. No payment is taken on this website.</p>
             </Card>
+            )}
 
             <Card title="Contact details">
               <p className="text-sm font-medium">{b.contactName}</p>
-              <p className="text-sm text-slate-600">{b.contactEmail}</p>
-              <p className="text-sm text-slate-600">{b.contactPhone}</p>
+              {b.contactEmail && <p className="text-sm text-slate-600">{b.contactEmail}</p>}
+              {b.contactPhone && <p className="text-sm text-slate-600">{b.contactPhone}</p>}
               <p className="mt-3 text-xs text-slate-500">
                 Need to change something?{' '}
                 <Link to="/contact" className="font-semibold text-sea-700 underline">
@@ -468,9 +475,13 @@ export default function TrackReservationPage() {
               </p>
             </Card>
 
-            <PaymentClaim booking={b} token={token} onChanged={onChanged} />
-
-            <CancelPanel booking={b} token={token} onChanged={onChanged} />
+            {/* A partner agency's guest pays and cancels through that agency. */}
+            {!b.partnerAgency && (
+              <>
+                <PaymentClaim booking={b} token={token} onChanged={onChanged} />
+                <CancelPanel booking={b} token={token} onChanged={onChanged} />
+              </>
+            )}
           </div>
         </div>
       </Container>

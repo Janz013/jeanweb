@@ -211,6 +211,7 @@ function booking(b, { admin = false } = {}) {
     depositAmount: b.totalAmount != null ? money(depositOf(b.totalAmount)) : null,
     depositDue: b.totalAmount != null ? money(depositDue(b)) : null,
     acceptedAt: b.acceptedAt ?? null,
+    partnerAgency: b.partnerAgency ?? null,
     contactName: b.contactName,
     contactEmail: b.contactEmail,
     contactPhone: b.contactPhone,

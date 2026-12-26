@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { BadgeCheck, Check, MessageSquareWarning, Printer, X } from 'lucide-react'
+import { BadgeCheck, Check, Handshake, MessageSquareWarning, Printer, UserPlus, X } from 'lucide-react'
 import api from '../../lib/api'
 import { useToast } from '../../context/toast'
 import { todayYmd } from '../../lib/dates'
@@ -21,6 +21,7 @@ import { ErrorState, Loading } from '../../components/ui/States'
 import { BOOKING_STATUS, PAYMENT_STATUS } from '../../lib/bookingStatus'
 import { formatDate, peso } from '../../lib/format'
 import DateInput from '../../components/ui/DateInput'
+import PartnerGuestDialog from '../../components/admin/PartnerGuestDialog'
 
 const KEYS = ['q', 'status', 'paymentStatus', 'tourPackageId', 'scheduleId', 'travelFrom', 'travelTo', 'sort', 'flag']
 const FLAGS = [
@@ -106,6 +107,11 @@ function BookingRow({ b, onDone, line = false }) {
         </Link>
         {!line && <span className="block text-xs text-slate-500">{formatDate(b.createdAt?.slice(0, 10))}</span>}
         <span className="mt-1 flex flex-wrap gap-1">
+          {b.partnerAgency && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200" title={`Guest of ${b.partnerAgency}`}>
+              <Handshake size={12} aria-hidden /> {b.partnerAgency}
+            </span>
+          )}
           {b.paymentClaim && (
             <span className="inline-flex items-center gap-1 rounded-full bg-sea-50 px-2 py-0.5 text-[11px] font-semibold text-sea-800 ring-1 ring-sea-200">
               <BadgeCheck size={12} aria-hidden /> Says paid
@@ -130,12 +136,12 @@ function BookingRow({ b, onDone, line = false }) {
       <td className="whitespace-nowrap px-4 py-3">{formatDate(b.travelDate)}</td>
       <td className="px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
       <td className="px-4 py-3 text-right">
-        <Amount total={b.totalAmount} balance={b.balance} />
+        {b.partnerAgency ? <span className="whitespace-nowrap text-xs text-slate-500">Not tracked</span> : <Amount total={b.totalAmount} balance={b.balance} />}
       </td>
       <td className="px-4 py-3">
         <span className="flex flex-col items-end gap-1 sm:items-start">
           <StatusBadge status={b.status} />
-          <StatusBadge status={b.paymentStatus} kind="payment" />
+          {!b.partnerAgency && <StatusBadge status={b.paymentStatus} kind="payment" />}
         </span>
       </td>
       <td className="px-4 py-3">
@@ -256,10 +262,20 @@ export default function ReservationsPage() {
   const moreActive = ['paymentStatus', 'tourPackageId', 'travelFrom', 'travelTo'].filter((k) => filters[k]).length + (filters.sort && filters.sort !== 'newest' ? 1 : 0)
   const activeCount = moreActive + ['status', 'flag'].filter((k) => filters[k]).length
   const clearAll = () => setFilters(Object.fromEntries(KEYS.filter((k) => k !== 'q' && k !== 'scheduleId').map((k) => [k, ''])))
+  const [adding, setAdding] = useState(false)
 
   return (
     <>
-      <AdminHeader title="Reservations" subtitle="Every reservation made on the website. Open one to confirm, reject, complete or cancel it." />
+      <AdminHeader
+        title="Reservations"
+        subtitle="Every reservation made on the website, and guests from partner agencies. Open one to confirm, reject, complete or cancel it."
+        actions={
+          <Btn variant="outline" onClick={() => setAdding(true)}>
+            <UserPlus size={16} aria-hidden /> Add partner guest
+          </Btn>
+        }
+      />
+      {adding && <PartnerGuestDialog onClose={() => setAdding(false)} />}
       <Panel padded={false}>
         <FilterBar
           search={<SearchBox value={filters.q ?? ''} onChange={(q) => setFilters({ q })} placeholder="Reference, name, email or phone" label="Search reservations" />}

@@ -25,7 +25,7 @@ async function release(id, field) {
 
 async function sendTripReminders(now = today()) {
   const tomorrow = addDays(now, 1);
-  const due = await prisma.booking.findMany({ where: { status: 'CONFIRMED', travelDate: tomorrow, tripReminderSentAt: null }, include: INCLUDE });
+  const due = await prisma.booking.findMany({ where: { status: 'CONFIRMED', travelDate: tomorrow, tripReminderSentAt: null, partnerAgency: null }, include: INCLUDE });
   let sent = 0;
   for (const b of due) {
     if (!(await claim(b.id, 'tripReminderSentAt'))) continue;

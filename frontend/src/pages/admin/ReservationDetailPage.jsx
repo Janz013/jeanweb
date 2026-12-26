@@ -28,7 +28,7 @@ const ACTIONS = {
   CONFIRMED: { label: 'Confirm', icon: CheckCheck, variant: 'sea', help: 'The 50% deposit is recorded. The traveler is emailed that the reservation is confirmed and that the rest is paid in person on the tour day.', remarks: 'Note to the traveler', requireRemarks: false },
   REJECTED: { label: 'Reject', icon: XIcon, variant: 'danger', help: 'The seats are released and the traveler is emailed the reason.', remarks: 'Reason (sent to the traveler)', requireRemarks: true },
   CANCELLED: { label: 'Cancel reservation', icon: Ban, variant: 'danger', help: 'The seats are released and the traveler is emailed. Record any refund on the payments panel.', remarks: 'Reason (sent to the traveler)', requireRemarks: false },
-  COMPLETED: { label: 'Mark completed', icon: Flag, variant: 'primary', help: 'Use after the tour has taken place. The traveler can then leave a review.', remarks: 'Remarks', requireRemarks: false },
+  COMPLETED: { label: 'Mark completed', icon: Flag, variant: 'primary', help: 'Use after the tour has taken place. The traveler can then leave a review. Confirmed reservations are also marked completed by themselves the day after the tour.', remarks: 'Remarks', requireRemarks: false },
 }
 const NEXT = { PENDING: ['CONFIRMED', 'REJECTED', 'CANCELLED'], CONFIRMED: ['COMPLETED', 'CANCELLED'] }
 
@@ -231,7 +231,7 @@ export default function ReservationDetailPage() {
             {b.acceptedAt ? 'Waiting for the 50% deposit' : 'Needs a 50% deposit'}: <strong>{peso(depositDue)}</strong> more before it can be confirmed.
           </span>
         )}
-        {completeLater && <span className="text-xs text-slate-500">Can be marked completed from {formatDate(b.travelDate)}.</span>}
+        {completeLater && <span className="text-xs text-slate-500">Can be marked completed from {formatDate(b.travelDate)}. If you don't, it is marked completed by itself the day after the tour.</span>}
         {b.cancellationReason && <span className="text-sm text-slate-600">Reason: {b.cancellationReason}</span>}
         {b.trip && (
           <Link to={`/admin/trips/${b.trip.id}`} className="text-sm font-semibold text-sea-700 hover:underline">

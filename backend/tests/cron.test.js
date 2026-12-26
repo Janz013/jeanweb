@@ -4,6 +4,7 @@ process.env.CRON_SECRET = SECRET;
 
 // The real jobs are tested in their own files: here they are stand-ins that record each call.
 jest.mock('../src/services/reminderService', () => ({ runOnce: jest.fn().mockResolvedValue({ trip: 0, payment: 0 }) }));
+jest.mock('../src/services/autoCompleteService', () => ({ runOnce: jest.fn().mockResolvedValue({ completed: 0 }) }));
 jest.mock('../src/services/dailyDepartureService', () => ({ fill: jest.fn().mockResolvedValue(0) }));
 jest.mock('../src/services/privacyService', () => ({ runRetention: jest.fn().mockResolvedValue({}) }));
 jest.mock('../src/services/storageService', () => ({ cleanUp: jest.fn().mockResolvedValue({}) }));
@@ -15,12 +16,12 @@ const reminders = require('../src/services/reminderService');
 const departures = require('../src/services/dailyDepartureService');
 
 const MIN = 60 * 1000;
-const ALL = ['reminders', 'dailyDepartures', 'retention', 'storage'];
+const ALL = ['reminders', 'autoComplete', 'dailyDepartures', 'retention', 'storage'];
 
 beforeEach(() => {
   tasks.reset();
   jest.clearAllMocks();
-  for (const k of ['REMINDERS_ENABLED', 'DAILY_DEPARTURES_ENABLED', 'RETENTION_ENABLED']) delete process.env[k];
+  for (const k of ['REMINDERS_ENABLED', 'AUTO_COMPLETE_ENABLED', 'DAILY_DEPARTURES_ENABLED', 'RETENTION_ENABLED']) delete process.env[k];
 });
 
 describe('runDue', () => {
@@ -31,7 +32,7 @@ describe('runDue', () => {
     expect((await tasks.runDue({ now: t0 + 15 * MIN })).ran).toEqual([]);
     // About 30 minutes later: reminders again (a cron job is never exactly on time).
     expect((await tasks.runDue({ now: t0 + 29 * MIN })).ran).toEqual(['reminders']);
-    expect((await tasks.runDue({ now: t0 + 6 * 60 * MIN })).ran).toEqual(['reminders', 'dailyDepartures']);
+    expect((await tasks.runDue({ now: t0 + 6 * 60 * MIN })).ran).toEqual(['reminders', 'autoComplete', 'dailyDepartures']);
     expect((await tasks.runDue({ now: t0 + 24 * 60 * MIN })).ran).toEqual(ALL);
     expect(reminders.runOnce).toHaveBeenCalledTimes(4);
   });
@@ -40,7 +41,7 @@ describe('runDue', () => {
     reminders.runOnce.mockRejectedValueOnce(new Error('mail down'));
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const t0 = Date.now();
-    expect(await tasks.runDue({ now: t0 })).toEqual({ ran: ['dailyDepartures', 'retention', 'storage'], skipped: [], failed: ['reminders'] });
+    expect(await tasks.runDue({ now: t0 })).toEqual({ ran: ['autoComplete', 'dailyDepartures', 'retention', 'storage'], skipped: [], failed: ['reminders'] });
     expect((await tasks.runDue({ now: t0 + MIN })).ran).toEqual(['reminders']);
     spy.mockRestore();
   });

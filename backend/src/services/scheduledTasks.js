@@ -1,6 +1,7 @@
 /**
  * The website's timed jobs, in one place:
  * - reminder emails (day-before trip reminder, payment reminder),
+ * - marking confirmed reservations completed the day after the tour,
  * - departures for tours that run every day,
  * - the Data Privacy Act clean-up of old personal details,
  * - removing old staff notifications and activity-log entries.
@@ -17,6 +18,7 @@ const HOUR = 60 * MINUTE;
 
 const TASKS = [
   { name: 'reminders', everyMs: 30 * MINUTE, envFlag: 'REMINDERS_ENABLED', run: () => require('./reminderService').runOnce() },
+  { name: 'autoComplete', everyMs: HOUR, envFlag: 'AUTO_COMPLETE_ENABLED', run: () => require('./autoCompleteService').runOnce() },
   { name: 'dailyDepartures', everyMs: 6 * HOUR, envFlag: 'DAILY_DEPARTURES_ENABLED', run: () => require('./dailyDepartureService').fill() },
   { name: 'retention', everyMs: 24 * HOUR, envFlag: 'RETENTION_ENABLED', run: () => require('./privacyService').runRetention() },
   { name: 'storage', everyMs: 24 * HOUR, envFlag: 'RETENTION_ENABLED', run: () => require('./storageService').cleanUp() },

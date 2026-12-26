@@ -25,7 +25,7 @@ const ACTIONS = {
   CONFIRMED: { label: 'Confirm all', icon: CheckCheck, variant: 'sea', help: 'Every pending tour whose 50% deposit is recorded is confirmed. The traveler gets one email; the rest is paid in person on the tour day.', remarks: 'Note to the traveler', requireRemarks: false },
   REJECTED: { label: 'Reject', icon: XIcon, variant: 'danger', help: 'Every pending tour is rejected and the traveler is emailed the reason.', remarks: 'Reason (sent to the traveler)', requireRemarks: true },
   CANCELLED: { label: 'Cancel all', icon: Ban, variant: 'danger', help: 'Every pending or confirmed tour is cancelled and the traveler is emailed. Record refunds on each tour.', remarks: 'Reason (sent to the traveler)', requireRemarks: false },
-  COMPLETED: { label: 'Mark completed', icon: Flag, variant: 'primary', help: 'Confirmed tours whose date has come are marked completed. The traveler can then leave a review.', remarks: 'Remarks', requireRemarks: false },
+  COMPLETED: { label: 'Mark completed', icon: Flag, variant: 'primary', help: 'Confirmed tours whose date has come are marked completed. The traveler can then leave a review. Confirmed tours are also marked completed by themselves the day after the tour.', remarks: 'Remarks', requireRemarks: false },
 }
 
 /** Which whole-reservation actions make sense now (mirrors the API's rules per tour). */

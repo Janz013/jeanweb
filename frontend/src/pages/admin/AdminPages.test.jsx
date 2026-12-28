@@ -330,11 +330,11 @@ describe('SettingsPage', () => {
     mockGet(api, { '/admin/settings': { data: { payment_instructions: { value: { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', accountName: null, accountNumber: null }] }, updatedAt: null } } } })
     api.put.mockImplementation(async (_p, body) => ({ data: { success: true, data: body } }))
     renderAt('/admin/settings?tab=payment_instructions', <Route path="/admin/settings" element={<SettingsPage />} />, { auth: fakeAuth(adminUser) })
-    await user.type(await screen.findByLabelText(/^Account name/), 'Travel and Tours')
+    await user.type(await screen.findByLabelText(/^Account name/), 'East Jeanna')
     await user.type(screen.getByLabelText(/^Mobile number/), '0917 000 0000')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.put).toHaveBeenCalled())
-    expect(api.put.mock.calls[0]).toEqual(['/admin/settings/payment_instructions', { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', details: null, logoUrl: null, bankName: null, accountName: 'Travel and Tours', accountNumber: '0917 000 0000', qrUrl: null }] }])
+    expect(api.put.mock.calls[0]).toEqual(['/admin/settings/payment_instructions', { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', details: null, logoUrl: null, bankName: null, accountName: 'East Jeanna', accountNumber: '0917 000 0000', qrUrl: null }] }])
   })
 
   it('uploads a GCash QR code and saves it with the payment option', async () => {

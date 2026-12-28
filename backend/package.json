@@ -2,7 +2,7 @@
   "name": "travel-tours-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Travel and Tours Management and Online Booking System: REST API",
+  "description": "East Jeanna Travel and Tour Management and Online Booking System: REST API",
   "main": "server.js",
   "type": "commonjs",
   "engines": {

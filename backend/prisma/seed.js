@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 /**
- * Seed data for Travel and Tours.
+ * Seed data for East Jeanna.
  * Safe to re-run: everything is upserted or skipped when it already exists.
  *
  *   npm run db:seed

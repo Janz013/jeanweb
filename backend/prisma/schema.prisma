@@ -1,4 +1,4 @@
-// Travel and Tours: website with online reservations (no online payments).
+// East Jeanna: website with online reservations (no online payments).
 // Prisma schema v2: 20 tables. See docs/ARCHITECTURE.md §5.
 // Provider "mysql": MySQL 8+. Money: Decimal(12,2). Timestamps: UTC.
 // Schedule times: "HH:mm" local (Asia/Manila).

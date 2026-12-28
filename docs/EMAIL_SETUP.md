@@ -78,7 +78,7 @@ You do this once. It takes about 15 minutes.
    GMAIL_REFRESH_TOKEN=…
    ```
 
-   Also set `MAIL_FROM` to the sender name you want, for example `MAIL_FROM=Travel and Tours <youragency@gmail.com>`. With the Gmail API only the name part is used; the address is always `GMAIL_USER`.
+   Also set `MAIL_FROM` to the sender name you want, for example `MAIL_FROM=East Jeanna <youragency@gmail.com>`. With the Gmail API only the name part is used; the address is always `GMAIL_USER`.
 4. **Remove `RESEND_API_KEY`** from Railway if it is there, because Resend wins over Gmail. Click **Deploy**.
 5. In **Deployments → View logs** you should see `[mailer] Sending email through the Gmail API`. Make a test reservation and check that the email arrives.
 
@@ -99,7 +99,7 @@ Gmail allows about 500 emails a day, which is plenty for a small agency. This us
    SMTP_SECURE=true
    SMTP_USER=the-agency-address@gmail.com
    SMTP_PASS=the16letterapppassword
-   MAIL_FROM="Travel and Tours <the-agency-address@gmail.com>"
+   MAIL_FROM="East Jeanna <the-agency-address@gmail.com>"
    ADMIN_NOTIFY_EMAILS=the-agency-address@gmail.com
    ```
 

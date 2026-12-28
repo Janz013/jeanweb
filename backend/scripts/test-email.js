@@ -26,7 +26,7 @@ const HINTS = {
 
 const RESEND_HINTS = {
   RESEND_401: 'The API key is wrong or was deleted. Create a new one in Resend → API Keys and paste it into RESEND_API_KEY.',
-  RESEND_403: 'MAIL_FROM must use the domain you verified in Resend → Domains (for example: Travel and Tours <bookings@yourdomain.com>). Until the domain is verified, Resend only sends to your own Resend account email.',
+  RESEND_403: 'MAIL_FROM must use the domain you verified in Resend → Domains (for example: East Jeanna <bookings@yourdomain.com>). Until the domain is verified, Resend only sends to your own Resend account email.',
   RESEND_422: 'Check MAIL_FROM: it must look like  Name <bookings@yourdomain.com>.',
   RESEND_429: 'Too many emails: the free plan sends up to 100 a day.',
 };

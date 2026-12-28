@@ -59,6 +59,6 @@ describe('Navbar bar and logo', () => {
   it('is solid white with the dark logo on every page', () => {
     const { container } = renderAt('/', <Route path="*" element={<Navbar />} />)
     expect(container.querySelector('header').className).toContain('bg-white/95')
-    expect(screen.getByRole('img', { name: 'Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-clear.png')
+    expect(screen.getByRole('img', { name: 'East Jeanna' })).toHaveAttribute('src', '/brand/logo-wide-clear.webp')
   })
 })

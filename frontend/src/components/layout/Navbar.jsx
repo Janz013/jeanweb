@@ -46,7 +46,7 @@ export default function Navbar() {
       </a>
       <Container className="flex h-16 items-center justify-between gap-4 lg:h-20">
         <Link to="/" className="flex shrink-0 items-center" aria-label={`${AGENCY_NAME} home`}>
-          <img src="/brand/logo-wide-clear.png" alt={AGENCY_NAME} className="h-10 w-auto lg:h-14" />
+          <img src="/brand/logo-wide-clear.webp" alt={AGENCY_NAME} className="h-10 w-auto lg:h-14" />
         </Link>
 
         <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">

@@ -1,6 +1,6 @@
-# Travel and Tours: frontend
+# East Jeanna: frontend
 
-React 19 + Vite + Tailwind CSS v4 website for Travel and Tours.
+React 19 + Vite + Tailwind CSS v4 website for East Jeanna.
 It talks to the Express API in `../backend` (see `../backend/README.md`).
 
 ## Run

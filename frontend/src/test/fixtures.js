@@ -1,6 +1,6 @@
 /** Data shaped like real API responses (copied from the dev API). */
 export const settings = {
-  company: { name: 'Travel and Tours', shortName: 'Travel and Tours', email: 'agency@test.local', phone: null, address: 'Puerto Princesa City, Palawan, Philippines', businessHours: null, tagline: null, currency: 'PHP', currencySymbol: '₱' },
+  company: { name: 'East Jeanna', shortName: 'East Jeanna', email: 'agency@test.local', phone: null, address: 'Puerto Princesa City, Palawan, Philippines', businessHours: null, tagline: null, currency: 'PHP', currencySymbol: '₱' },
   social: { facebook: null },
   about: { mission: null, vision: null, history: null, background: null, services: ['Underground River tours'], whyChooseUs: ['Licensed tour guides, boatmen and drivers'] },
   cancellation_policy: { summary: 'All bookings are non-refundable, except in the cases listed below.', refundableCases: ['Physical emergency', 'Bad weather'], notes: 'Refunds are processed manually.' },

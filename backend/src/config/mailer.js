@@ -78,7 +78,7 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GMAIL_SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 let gmailToken = null; // { value, expiresAt }: Google's access tokens last about an hour
 
-/** "Travel and Tours <x@y>" → "Travel and Tours"; used as the name shown next to the Gmail address. */
+/** "East Jeanna <x@y>" → "East Jeanna"; used as the name shown next to the Gmail address. */
 const displayName = (from) => (from ?? '').match(/^\s*"?([^"<]*?)"?\s*</)?.[1]?.trim() || null;
 
 /** Swaps the long-lived refresh token for a short-lived access token (cached until a minute before it expires). */

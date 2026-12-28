@@ -1,4 +1,4 @@
-# Travel and Tours: API (backend)
+# East Jeanna: API (backend)
 
 Express 5 + Prisma 6 + MySQL 8. The architecture, rules and full endpoint list are in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 

@@ -518,7 +518,7 @@ describe('Settings, reports, activity log, dashboard', () => {
   test('admin updates settings (merge); unknown fields and online payments are refused', async () => {
     const res = await admin.put('/api/admin/settings/company').send({ phone: '0917 000 0000', businessHours: 'Mon–Sun 7AM–7PM' });
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ name: expect.stringMatching(/Travel and Tours/), phone: '0917 000 0000' });
+    expect(res.body.data).toMatchObject({ name: expect.stringMatching(/East Jeanna/), phone: '0917 000 0000' });
     expect((await request(app).get('/api/settings/public')).body.data.company.phone).toBe('0917 000 0000');
     expect((await admin.put('/api/admin/settings/company').send({ hackerField: 1 })).status).toBe(422);
     expect((await admin.put('/api/admin/settings/booking').send({ onlinePayments: true })).status).toBe(422);

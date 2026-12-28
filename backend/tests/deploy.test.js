@@ -26,7 +26,7 @@ describe('Email through Resend', () => {
   });
 
   it('sends with the API key, the sender and the reply-to address', async () => {
-    const { env, mailer } = loadWith({ RESEND_API_KEY: 're_test_123', MAIL_FROM: 'Travel and Tours <bookings@travel.example>', MAIL_REPLY_TO: 'office@example.com' });
+    const { env, mailer } = loadWith({ RESEND_API_KEY: 're_test_123', MAIL_FROM: 'East Jeanna <bookings@travel.example>', MAIL_REPLY_TO: 'office@example.com' });
     expect(env.emailProvider).toBe('resend');
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: 'em_1' }) });
 
@@ -36,7 +36,7 @@ describe('Email through Resend', () => {
     const [url, init] = global.fetch.mock.calls[0];
     expect(url).toBe('https://api.resend.com/emails');
     expect(init.headers.Authorization).toBe('Bearer re_test_123');
-    expect(JSON.parse(init.body)).toEqual({ from: 'Travel and Tours <bookings@travel.example>', to: ['guest@example.com'], subject: 'Hello', html: '<p>Hi</p>', text: 'Hi', reply_to: 'office@example.com' });
+    expect(JSON.parse(init.body)).toEqual({ from: 'East Jeanna <bookings@travel.example>', to: ['guest@example.com'], subject: 'Hello', html: '<p>Hi</p>', text: 'Hi', reply_to: 'office@example.com' });
   });
 
   it('reports why Resend refused, without the key', async () => {
@@ -59,7 +59,7 @@ describe('Email through the Gmail API (no domain needed)', () => {
   afterEach(() => {
     global.fetch = realFetch;
   });
-  const GMAIL = { RESEND_API_KEY: '', SMTP_HOST: '', GMAIL_USER: 'travel.office@gmail.com', GMAIL_CLIENT_ID: 'cid.apps.googleusercontent.com', GMAIL_CLIENT_SECRET: 'gsecret_789', GMAIL_REFRESH_TOKEN: '1//refresh_abc', MAIL_FROM: 'Travel and Tours <no-reply@example.com>', MAIL_REPLY_TO: 'office@example.com' };
+  const GMAIL = { RESEND_API_KEY: '', SMTP_HOST: '', GMAIL_USER: 'travel.office@gmail.com', GMAIL_CLIENT_ID: 'cid.apps.googleusercontent.com', GMAIL_CLIENT_SECRET: 'gsecret_789', GMAIL_REFRESH_TOKEN: '1//refresh_abc', MAIL_FROM: 'East Jeanna <no-reply@example.com>', MAIL_REPLY_TO: 'office@example.com' };
   const tokenOk = () => ({ ok: true, status: 200, json: async () => ({ access_token: 'ya29.token', expires_in: 3599 }) });
   const sendOk = (id = 'gm_1') => ({ ok: true, status: 200, json: async () => ({ id }) });
 
@@ -84,7 +84,7 @@ describe('Email through the Gmail API (no domain needed)', () => {
     expect(sendUrl).toBe('https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
     expect(sendInit.headers.Authorization).toBe('Bearer ya29.token');
     const mime = Buffer.from(JSON.parse(sendInit.body).raw, 'base64url').toString('utf8');
-    expect(mime).toMatch(/^From: "?Travel and Tours"? <travel\.office@gmail\.com>\r?$/m);
+    expect(mime).toMatch(/^From: "?East Jeanna"? <travel\.office@gmail\.com>\r?$/m);
     expect(mime).toMatch(/^To: guest@example\.com\r?$/m);
     expect(mime).toMatch(/^Reply-To: office@example\.com\r?$/m);
     expect(mime).toMatch(/^Subject: Reservation confirmed\r?$/m);

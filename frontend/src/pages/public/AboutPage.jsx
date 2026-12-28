@@ -36,12 +36,12 @@ export default function AboutPage() {
           <section className="py-8 sm:py-16">
             <Container className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
               <div>
-                <SectionHeading eyebrow="Who we are" title="Local, licensed, and on it" />
+                <SectionHeading eyebrow="Who we are" title="Local guides, trips made easy" />
                 <ReadMore lines={5} className="whitespace-pre-line text-slate-600" about="us">
                   {[about.background || DEFAULT_BACKGROUND, about.history].filter(Boolean).join('\n\n')}
                 </ReadMore>
               </div>
-              <img src="/brand/logo.jpg" alt={`${name} logo`} className="mx-auto hidden w-full max-w-sm rounded-3xl bg-white p-6 shadow-lg ring-1 ring-slate-200 sm:block" />
+              <img src="/brand/logo-badge.webp" alt={`${name} logo`} className="mx-auto hidden w-full max-w-sm rounded-full shadow-lg sm:block" />
             </Container>
           </section>
 

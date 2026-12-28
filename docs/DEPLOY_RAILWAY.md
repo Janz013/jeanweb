@@ -32,7 +32,7 @@ Keep a text file open while you work, to paste the keys and passwords you collec
 4. Wait until Resend shows the domain as **Verified**. This can take from a few minutes to a few hours.
 5. Go to **API Keys → Create API key**, with "Sending access". Copy the key (it starts with `re_`) into your text file. It is shown only once.
 
-Write down the "from" address you will use, for example `Travel and Tours <bookings@youragency.com>`. The part after `@` must be the domain you verified.
+Write down the "from" address you will use, for example `East Jeanna <bookings@youragency.com>`. The part after `@` must be the domain you verified.
 
 ## Step 3: Get your Cloudinary keys (photos)
 
@@ -89,7 +89,7 @@ CLOUDINARY_CLOUD_NAME=…
 CLOUDINARY_API_KEY=…
 CLOUDINARY_API_SECRET=…
 RESEND_API_KEY=re_…
-MAIL_FROM=Travel and Tours <bookings@youragency.com>
+MAIL_FROM=East Jeanna <bookings@youragency.com>
 MAIL_REPLY_TO=youragency@gmail.com
 ADMIN_NOTIFY_EMAILS=youragency@gmail.com
 SEED_ADMIN_EMAIL=…

@@ -24,7 +24,7 @@ export default function Footer() {
       <Container className="grid grid-cols-2 gap-x-6 gap-y-6 py-8 sm:gap-y-10 sm:py-12 lg:grid-cols-4">
         <div className="col-span-2 lg:col-span-1">
           <div className="flex items-center gap-3 lg:block">
-            <img src="/brand/logo.jpg" alt="" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1 sm:h-16 sm:w-16 lg:mb-4" />
+            <img src="/brand/logo-badge.webp" alt="" className="h-14 w-14 shrink-0 sm:h-16 sm:w-16 lg:mb-4 lg:h-28 lg:w-28" />
             <p className="font-display font-bold text-white sm:text-lg">{company.name || AGENCY_NAME}</p>
           </div>
           {company.tagline && <p className="mt-1 text-sm">{company.tagline}</p>}

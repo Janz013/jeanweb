@@ -108,7 +108,7 @@ describe('Public catalogue', () => {
     expect(g.body.data).toHaveProperty('groups');
     const home = await request(app).get('/api/home');
     expect(home.body.data).toHaveProperty('featuredTours');
-    expect(home.body.data.settings.company.name).toMatch(/Travel and Tours/);
+    expect(home.body.data.settings.company.name).toMatch(/East Jeanna/);
   });
 
   test('popular tours are the most availed: rejected and cancelled reservations do not count, featured only breaks ties', async () => {

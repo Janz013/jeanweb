@@ -1,4 +1,4 @@
-# Travel and Tours: Website with Online Reservations
+# East Jeanna: Website with Online Reservations
 ## Architecture v2 (no online payments)
 
 Status: **v2, replaces v1.** v1 assumed customers would upload payment proofs and a payment gateway would come later. v2 removes all online payment processing. Customers **reserve** online and **pay the agency directly**, and staff record those payments by hand.

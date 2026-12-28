@@ -260,6 +260,39 @@
 .sea-faded { mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
 .sea.is-paused * { animation-play-state: paused !important; }
 
+/* Sea life (SeaDecor.jsx): starfish, shells, coral, a turtle, fish and palm leaves. */
+.sea-bob { animation: sea-bob 6s ease-in-out infinite alternate; }
+@keyframes sea-bob {
+  from { transform: translateY(4px) rotate(-5deg); }
+  to { transform: translateY(-7px) rotate(6deg); }
+}
+.sea-sway { transform-origin: 0 10%; animation: sea-sway 7s ease-in-out infinite alternate; }
+@keyframes sea-sway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(5deg); }
+}
+.sea-coral { transform-origin: 50% 100%; animation: sea-coral 5s ease-in-out infinite alternate; }
+@keyframes sea-coral {
+  from { transform: skewX(-4deg); }
+  to { transform: skewX(5deg); }
+}
+.sea-swim { animation: sea-swim 14s ease-in-out infinite alternate; }
+@keyframes sea-swim {
+  from { transform: translateY(16px) rotate(-6deg); }
+  50% { transform: translateY(-6px) rotate(7deg); }
+  to { transform: translateY(-26px) rotate(-3deg); }
+}
+.sea-flipper { animation: sea-paddle 1.9s ease-in-out infinite alternate; }
+.sea-flipper-right { animation-name: sea-paddle-right; }
+@keyframes sea-paddle { from { transform: rotate(-9deg); } to { transform: rotate(13deg); } }
+@keyframes sea-paddle-right { from { transform: rotate(9deg); } to { transform: rotate(-13deg); } }
+/* As wide as its box, so moving it by its own width carries the fish across. */
+.sea-school { width: 100%; animation: sea-school 32s linear infinite; }
+@keyframes sea-school {
+  from { transform: translateX(-9rem); }
+  to { transform: translateX(100%); }
+}
+
 /* The booking steps: a pearl rolls along the dashed line, and each step's icon ripples as it passes. */
 .step-pearl { position: absolute; top: -9px; left: 0; width: 100%; animation: step-roll 9s linear infinite; }
 .step-pearl .sea-pearl { width: 16px; height: 16px; animation: none; }
@@ -281,6 +314,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sea * { animation: none !important; }
   .sea-pearl-track,
+  .sea-school,
   .step-pearl,
   .step-ripple { display: none; }
   .reveal { opacity: 1; transform: none; transition: none !important; }

@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button'
 import HeroPhotoStack from '../../components/home/HeroPhotoStack'
 import HeroSea from '../../components/home/HeroSea'
 import SectionSea from '../../components/home/SectionSea'
+import SeaDecor from '../../components/home/SeaDecor'
 import { WaveEdge } from '../../components/home/SeaParts'
 import HomeCta from '../../components/home/HomeCta'
 import { CardSkeletons, ErrorState } from '../../components/ui/States'
@@ -43,6 +44,7 @@ export default function HomePage() {
       {/* Hero: text beside an arched photo slideshow, over drifting glows, pearls and waves */}
       <section className="relative overflow-clip bg-gradient-to-br from-accent-100 via-brand-50 to-brand-100">
         <HeroSea />
+        <SeaDecor scene="hero" />
         <Container className="relative grid items-center gap-10 pb-28 pt-10 sm:pb-36 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pb-40 lg:pt-20">
           <div className="text-center lg:text-left">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-sea-700 shadow-sm">
@@ -73,6 +75,7 @@ export default function HomePage() {
           {/* Tours */}
           <section className="relative -mt-px overflow-clip bg-white py-10 sm:py-20">
             <SectionSea />
+            <SeaDecor scene="tours" />
             <Container className="relative">
               <Reveal>
                 <SectionHeading
@@ -102,6 +105,7 @@ export default function HomePage() {
           {(loading || data?.featuredDestinations?.length > 0) && (
             <section className="relative overflow-clip bg-brand-50 py-20 sm:py-32">
               <SectionSea look={1} />
+              <SeaDecor scene="destinations" />
               <WaveEdge side="top" />
               {why.length > 0 && <WaveEdge />}
               <Container className="relative">
@@ -136,6 +140,7 @@ export default function HomePage() {
           {why.length > 0 && (
             <section className="relative -mt-px overflow-clip bg-white py-10 sm:py-20">
               <SectionSea />
+              <SeaDecor scene="why" />
               <Container className="relative">
                 <Reveal>
                   <SectionHeading eyebrow="Why East Jeanna" title="You enjoy the day, we handle the details" align="center" />
@@ -155,6 +160,7 @@ export default function HomePage() {
           {/* How it works: four numbered steps joined by a line */}
           <section className="relative overflow-clip bg-gradient-to-b from-brand-50 to-accent-50 py-20 sm:py-32">
             <SectionSea look={1} />
+            <SeaDecor scene="steps" />
             {(why.length > 0 || !data?.featuredDestinations?.length) && <WaveEdge side="top" />}
             <WaveEdge />
             <Container className="relative">
@@ -190,6 +196,7 @@ export default function HomePage() {
           {data?.testimonials?.length > 0 && (
             <section className="relative -mt-px overflow-clip bg-white py-10 sm:py-20">
               <SectionSea />
+              <SeaDecor scene="reviews" />
               <Container className="relative">
                 <Reveal>
                   <SectionHeading eyebrow="Guest stories" title="Straight from our travelers" align="center" />

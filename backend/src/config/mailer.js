@@ -32,10 +32,10 @@ if (env.mailConfigured && !quiet) {
 }
 
 /**
- * The agency logo travels inside the email (an inline attachment shown with <img src="cid:onit-logo">),
+ * The agency logo travels inside the email (an inline attachment shown with <img src="cid:travel-logo">),
  * so inboxes that hide pictures from the web until "Display images" is clicked still show it.
  */
-const LOGO_CID = 'onit-logo';
+const LOGO_CID = 'travel-logo';
 const LOGO_FILE = path.join(__dirname, '..', '..', 'assets', 'brand', 'logo-email.png');
 let logoBase64 = null;
 function inlineImages(html) {
@@ -78,7 +78,7 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GMAIL_SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 let gmailToken = null; // { value, expiresAt }: Google's access tokens last about an hour
 
-/** "On-It Palawan <x@y>" → "On-It Palawan"; used as the name shown next to the Gmail address. */
+/** "Travel and Tours <x@y>" → "Travel and Tours"; used as the name shown next to the Gmail address. */
 const displayName = (from) => (from ?? '').match(/^\s*"?([^"<]*?)"?\s*</)?.[1]?.trim() || null;
 
 /** Swaps the long-lived refresh token for a short-lived access token (cached until a minute before it expires). */

@@ -518,7 +518,7 @@ describe('Settings, reports, activity log, dashboard', () => {
   test('admin updates settings (merge); unknown fields and online payments are refused', async () => {
     const res = await admin.put('/api/admin/settings/company').send({ phone: '0917 000 0000', businessHours: 'Mon–Sun 7AM–7PM' });
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ name: expect.stringMatching(/On-It/), phone: '0917 000 0000' });
+    expect(res.body.data).toMatchObject({ name: expect.stringMatching(/Travel and Tours/), phone: '0917 000 0000' });
     expect((await request(app).get('/api/settings/public')).body.data.company.phone).toBe('0917 000 0000');
     expect((await admin.put('/api/admin/settings/company').send({ hackerField: 1 })).status).toBe(422);
     expect((await admin.put('/api/admin/settings/booking').send({ onlinePayments: true })).status).toBe(422);
@@ -526,15 +526,15 @@ describe('Settings, reports, activity log, dashboard', () => {
   });
 
   test('social links must be full https:// links', async () => {
-    for (const bad of ['javascript:alert(1)', 'http://facebook.com/onit', 'facebook.com/onit', 'https://', 'https://exa mple.com', 5]) {
+    for (const bad of ['javascript:alert(1)', 'http://facebook.com/travel', 'facebook.com/travel', 'https://', 'https://exa mple.com', 5]) {
       const res = await admin.put('/api/admin/settings/social').send({ facebook: bad });
       expect(res.status).toBe(422);
       expect(res.body.errors[0].field).toBe('facebook');
     }
     expect((await admin.put('/api/admin/settings/social').send({ instagram: 'data:text/html,hi' })).status).toBe(422);
-    const ok = await admin.put('/api/admin/settings/social').send({ facebook: ' https://www.facebook.com/onitpalawan ', instagram: '', youtube: null });
+    const ok = await admin.put('/api/admin/settings/social').send({ facebook: ' https://www.facebook.com/youragency ', instagram: '', youtube: null });
     expect(ok.status).toBe(200);
-    expect(ok.body.data.facebook).toBe('https://www.facebook.com/onitpalawan');
+    expect(ok.body.data.facebook).toBe('https://www.facebook.com/youragency');
   });
 
   test('every report type works as JSON', async () => {
@@ -573,7 +573,7 @@ describe('Settings, reports, activity log, dashboard', () => {
   test('PDF tables: codes read as words, and columns fit their content', () => {
     const PDFDocument = require('pdfkit');
     const { humanize, table } = require('../src/utils/pdf');
-    expect(['PARTIALLY_PAID', 'GCASH', 'BANK_TRANSFER', 'CANCELLED', 'OIP-1', 'Paid', 42].map(humanize)).toEqual(['Partly paid', 'GCash', 'Bank transfer', 'Cancelled', 'OIP-1', 'Paid', 42]);
+    expect(['PARTIALLY_PAID', 'GCASH', 'BANK_TRANSFER', 'CANCELLED', 'BKG-1', 'Paid', 42].map(humanize)).toEqual(['Partly paid', 'GCash', 'Bank transfer', 'Cancelled', 'BKG-1', 'Paid', 42]);
     // A long text column gives way; the money column keeps its single line.
     const doc = new PDFDocument({ size: 'A4', margin: 40 });
     const start = doc.y;

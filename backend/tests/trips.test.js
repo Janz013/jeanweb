@@ -23,7 +23,7 @@ describe('Trips: several tours in one checkout', () => {
       expect(res.status).toBe(201);
       const { trip, guestAccessToken } = res.body.data;
       // One reference for the whole cart; each tour is a line of it.
-      expect(trip.referenceNo).toMatch(/^OIP-\d{6}-[A-Z2-9]{6}$/);
+      expect(trip.referenceNo).toMatch(/^BKG-\d{6}-[A-Z2-9]{6}$/);
       expect(trip.bookings.map((x) => x.referenceNo)).toEqual([`${trip.referenceNo}-1`, `${trip.referenceNo}-2`]);
       expect(trip.totalAmount).toBe('14000.00'); // 2 × 2500 + 3 × 3000 (prices computed on the server)
       for (const bk of trip.bookings) {
@@ -100,7 +100,7 @@ describe('Trips: several tours in one checkout', () => {
       const a = await newSchedule({ daysAhead: 19 });
       const { trip, guestAccessToken } = (await postTrip({ items: [{ scheduleId: a.id, numTravelers: 1 }] })).body.data;
       expect((await getTrip(trip.referenceNo, 'x'.repeat(43))).status).toBe(404);
-      expect((await getTrip('OIP-000000-AAAAAA', guestAccessToken)).status).toBe(404);
+      expect((await getTrip('BKG-000000-AAAAAA', guestAccessToken)).status).toBe(404);
 
       const wrong = await request(app).post('/api/bookings/track/lookup').send({ referenceNo: trip.referenceNo, email: 'nobody@example.com' });
       const right = await request(app).post('/api/bookings/track/lookup').send({ referenceNo: trip.referenceNo, email: 'LITO@example.com' });

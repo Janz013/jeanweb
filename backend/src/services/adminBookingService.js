@@ -1,4 +1,5 @@
 /** Reservation management for staff: search/filter, details, notes, printable slip. */
+const { AGENCY_NAME } = require('../config/brand');
 const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const s = require('../utils/serializers');
@@ -118,7 +119,7 @@ const shortDate = (d) => (d ? new Date(`${ymdOf(d)}T00:00:00Z`).toLocaleDateStri
 
 async function companyInfo() {
   const company = (await prisma.websiteSetting.findUnique({ where: { key: 'company' } }))?.value ?? {};
-  if (!company.name) company.name = 'On-It Palawan Travel and Tours Services';
+  if (!company.name) company.name = AGENCY_NAME;
   return company;
 }
 

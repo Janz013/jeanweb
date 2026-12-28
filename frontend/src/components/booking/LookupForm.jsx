@@ -47,7 +47,7 @@ export default function LookupForm({ defaultReference = '' }) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
       <FormAlert>{errors.root?.message}</FormAlert>
-      <Field label="Reference number" htmlFor="lookup-ref" error={errors.referenceNo?.message} hint="For example OIP-261216-AB12CD. It is in your confirmation email.">
+      <Field label="Reference number" htmlFor="lookup-ref" error={errors.referenceNo?.message} hint="For example BKG-261216-AB12CD. It is in your confirmation email.">
         <input
           id="lookup-ref"
           autoComplete="off"

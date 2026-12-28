@@ -1,3 +1,4 @@
+import { AGENCY_NAME } from '../../lib/brand'
 import { Quote } from 'lucide-react'
 import ReadMore from '../ui/ReadMore'
 import StarRating from '../ui/StarRating'
@@ -21,7 +22,7 @@ export default function ReviewCard({ review }) {
       </figcaption>
       {review.adminReply && (
         <p className="mt-3 rounded-lg bg-sea-50 p-3 text-sm text-sea-800">
-          <span className="font-semibold">On-It Palawan:</span> {review.adminReply}
+          <span className="font-semibold">{AGENCY_NAME}:</span> {review.adminReply}
         </p>
       )}
     </figure>

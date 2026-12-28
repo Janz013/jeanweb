@@ -110,7 +110,7 @@ async function createInTx(tx, { scheduleId, numTravelers, tourType, vehicleId = 
   const perVehicle = Boolean(vehicle) || (pkg.kind === 'VAN' && type === 'PRIVATE');
   const totalAmount = perVehicle ? unitPrice : unitPrice.mul(n);
 
-  // A cart's tours share its reference ("OIP-…-ABCDEF-1", "-2"…). A single reservation gets its own,
+  // A cart's tours share its reference ("BKG-…-ABCDEF-1", "-2"…). A single reservation gets its own,
   // never one already used by a cart (both use the same format).
   let ref = referenceNo;
   while (!ref) {

@@ -1,6 +1,7 @@
+import { AGENCY_NAME } from '../lib/brand'
 import { useEffect } from 'react'
 
-const SITE = 'On-It Palawan Travel and Tours'
+const SITE = AGENCY_NAME
 
 export default function usePageTitle(title) {
   useEffect(() => {

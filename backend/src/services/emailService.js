@@ -2,6 +2,7 @@
  * Transactional emails. Every public function is fire-and-forget: it never throws and never
  * blocks the request, so a mail outage can't break a reservation.
  */
+const { AGENCY_NAME } = require('../config/brand');
 const mailer = require('../config/mailer');
 const env = require('../config/env');
 const prisma = require('../config/prisma');
@@ -9,7 +10,7 @@ const { ymdOf } = require('../utils/dates');
 const { depositOf, depositDue } = require('../utils/deposit');
 
 const BRAND = { navy: '#0e3d5c', sea: '#38bdf8' };
-const FALLBACK_COMPANY = { name: 'On-It Palawan Travel and Tours Services', email: null, phone: null };
+const FALLBACK_COMPANY = { name: AGENCY_NAME, email: null, phone: null };
 
 const esc = (v) =>
   String(v ?? '')

@@ -26,7 +26,7 @@ describe('Email through Resend', () => {
   });
 
   it('sends with the API key, the sender and the reply-to address', async () => {
-    const { env, mailer } = loadWith({ RESEND_API_KEY: 're_test_123', MAIL_FROM: 'On-It Palawan <bookings@onit.example>', MAIL_REPLY_TO: 'office@example.com' });
+    const { env, mailer } = loadWith({ RESEND_API_KEY: 're_test_123', MAIL_FROM: 'Travel and Tours <bookings@travel.example>', MAIL_REPLY_TO: 'office@example.com' });
     expect(env.emailProvider).toBe('resend');
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: 'em_1' }) });
 
@@ -36,12 +36,12 @@ describe('Email through Resend', () => {
     const [url, init] = global.fetch.mock.calls[0];
     expect(url).toBe('https://api.resend.com/emails');
     expect(init.headers.Authorization).toBe('Bearer re_test_123');
-    expect(JSON.parse(init.body)).toEqual({ from: 'On-It Palawan <bookings@onit.example>', to: ['guest@example.com'], subject: 'Hello', html: '<p>Hi</p>', text: 'Hi', reply_to: 'office@example.com' });
+    expect(JSON.parse(init.body)).toEqual({ from: 'Travel and Tours <bookings@travel.example>', to: ['guest@example.com'], subject: 'Hello', html: '<p>Hi</p>', text: 'Hi', reply_to: 'office@example.com' });
   });
 
   it('reports why Resend refused, without the key', async () => {
     const { mailer } = loadWith({ RESEND_API_KEY: 're_secret_456' });
-    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 403, statusText: 'Forbidden', json: async () => ({ message: 'The onit.example domain is not verified.' }) });
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 403, statusText: 'Forbidden', json: async () => ({ message: 'The travel.example domain is not verified.' }) });
     const err = await mailer.sendMail({ to: 'guest@example.com', subject: 'Hello', text: 'Hi' }).catch((e) => e);
     expect(err.code).toBe('RESEND_403');
     expect(err.message).toContain('not verified');
@@ -59,7 +59,7 @@ describe('Email through the Gmail API (no domain needed)', () => {
   afterEach(() => {
     global.fetch = realFetch;
   });
-  const GMAIL = { RESEND_API_KEY: '', SMTP_HOST: '', GMAIL_USER: 'onit.office@gmail.com', GMAIL_CLIENT_ID: 'cid.apps.googleusercontent.com', GMAIL_CLIENT_SECRET: 'gsecret_789', GMAIL_REFRESH_TOKEN: '1//refresh_abc', MAIL_FROM: 'On-It Palawan Travel and Tours <no-reply@example.com>', MAIL_REPLY_TO: 'office@example.com' };
+  const GMAIL = { RESEND_API_KEY: '', SMTP_HOST: '', GMAIL_USER: 'travel.office@gmail.com', GMAIL_CLIENT_ID: 'cid.apps.googleusercontent.com', GMAIL_CLIENT_SECRET: 'gsecret_789', GMAIL_REFRESH_TOKEN: '1//refresh_abc', MAIL_FROM: 'Travel and Tours <no-reply@example.com>', MAIL_REPLY_TO: 'office@example.com' };
   const tokenOk = () => ({ ok: true, status: 200, json: async () => ({ access_token: 'ya29.token', expires_in: 3599 }) });
   const sendOk = (id = 'gm_1') => ({ ok: true, status: 200, json: async () => ({ id }) });
 
@@ -84,7 +84,7 @@ describe('Email through the Gmail API (no domain needed)', () => {
     expect(sendUrl).toBe('https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
     expect(sendInit.headers.Authorization).toBe('Bearer ya29.token');
     const mime = Buffer.from(JSON.parse(sendInit.body).raw, 'base64url').toString('utf8');
-    expect(mime).toMatch(/^From: "On-It Palawan Travel and Tours" <onit\.office@gmail\.com>\r?$/m);
+    expect(mime).toMatch(/^From: "?Travel and Tours"? <travel\.office@gmail\.com>\r?$/m);
     expect(mime).toMatch(/^To: guest@example\.com\r?$/m);
     expect(mime).toMatch(/^Reply-To: office@example\.com\r?$/m);
     expect(mime).toMatch(/^Subject: Reservation confirmed\r?$/m);
@@ -126,14 +126,14 @@ describe('Email through the Gmail API (no domain needed)', () => {
 
 describe('Website address on Railway', () => {
   it('allows the Railway address and uses it in email links until CLIENT_URL is set', () => {
-    const { env } = loadWith({ RAILWAY_PUBLIC_DOMAIN: 'onit-production.up.railway.app', CLIENT_URL: '', CLIENT_URLS: '' });
-    expect(env.CLIENT_URL).toBe('https://onit-production.up.railway.app');
-    expect(env.CLIENT_URLS).toContain('https://onit-production.up.railway.app');
+    const { env } = loadWith({ RAILWAY_PUBLIC_DOMAIN: 'travel-production.up.railway.app', CLIENT_URL: '', CLIENT_URLS: '' });
+    expect(env.CLIENT_URL).toBe('https://travel-production.up.railway.app');
+    expect(env.CLIENT_URLS).toContain('https://travel-production.up.railway.app');
   });
 
   it('keeps your own domain for links, and still allows the Railway address', () => {
-    const { env } = loadWith({ RAILWAY_PUBLIC_DOMAIN: 'onit-production.up.railway.app', CLIENT_URL: 'https://www.onitpalawan.com/', CLIENT_URLS: 'https://onitpalawan.com' });
-    expect(env.CLIENT_URL).toBe('https://www.onitpalawan.com');
-    expect(env.CLIENT_URLS).toEqual(expect.arrayContaining(['https://onitpalawan.com', 'https://www.onitpalawan.com', 'https://onit-production.up.railway.app']));
+    const { env } = loadWith({ RAILWAY_PUBLIC_DOMAIN: 'travel-production.up.railway.app', CLIENT_URL: 'https://www.youragency.com/', CLIENT_URLS: 'https://youragency.com' });
+    expect(env.CLIENT_URL).toBe('https://www.youragency.com');
+    expect(env.CLIENT_URLS).toEqual(expect.arrayContaining(['https://youragency.com', 'https://www.youragency.com', 'https://travel-production.up.railway.app']));
   });
 });

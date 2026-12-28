@@ -14,7 +14,7 @@ import { addDaysYmd, todayYmd } from '../../lib/dates'
 
 vi.mock('../../lib/api', async () => (await import('../../test/mockApi')).createApiMock())
 
-const REF = 'OIP-261216-AB12CD'
+const REF = 'BKG-261216-AB12CD'
 const TOKEN = 'a'.repeat(43)
 const routes = (
   <>
@@ -253,7 +253,7 @@ describe('TrackReservationPage', () => {
   })
 
   describe('Pay with Wise', () => {
-    const WISE = 'https://wise.com/pay/business/onitpalawan'
+    const WISE = 'https://wise.com/pay/business/youragency'
     const withWise = (option = {}) => ({ ...settings, payment_instructions: { intro: null, options: [{ method: 'GCASH', label: 'GCash' }, { method: 'WISE', label: 'Wise', paymentLink: WISE, prefillAmount: true, ...option }] } })
     // Accepted, ₱1,000 of the ₱2,500 deposit already received.
     const accepted = (extra = {}) => trackedBooking({ acceptedAt: '2026-12-18T03:00:00.000Z', travelDate: inDays(30), amountPaid: '1000.00', balance: '4000.00', depositDue: '1500.00', ...extra })

@@ -6,8 +6,8 @@ const { localYmd } = require('./dates');
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /**
- * e.g. OIP-261215-7KQ4MZ. Tours reserved together from the cart share one reference with a line
- * number (OIP-261215-7KQ4MZ-1, -2…). Older carts used a TRP- prefix.
+ * e.g. BKG-261215-7KQ4MZ. Tours reserved together from the cart share one reference with a line
+ * number (BKG-261215-7KQ4MZ-1, -2…). Older carts used a TRP- prefix.
  */
 function generateReferenceNo(prefix = env.BOOKING_REF_PREFIX) {
   const ymd = localYmd().replace(/-/g, '').slice(2);

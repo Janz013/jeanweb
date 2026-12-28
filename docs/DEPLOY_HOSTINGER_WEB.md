@@ -21,7 +21,7 @@ the starting tours and the admin account (`backend/scripts/first-run.js`), then 
 The same as on Railway (see `DEPLOY_RAILWAY.md`), with the Hostinger database details in
 `DATABASE_URL`, plus:
 
-- `NODE_ENV=production`, `CLIENT_URL=https://on-itpalawan.com`
+- `NODE_ENV=production`, `CLIENT_URL=https://youragency.com`
 - `CRON_SECRET`: 32+ random characters. Make one with
   `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
 
@@ -34,7 +34,7 @@ A cron job fixes this: it wakes the app and runs whatever is due.
 hPanel → Advanced → **Cron Jobs** → Custom, every 15 minutes (`*/15 * * * *`):
 
 ```
-curl -fsS -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" https://on-itpalawan.com/api/cron/run
+curl -fsS -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" https://youragency.com/api/cron/run
 ```
 
 A reply such as `{"success":true,"data":{"ran":["reminders"], ...}}` means it worked. Calling more

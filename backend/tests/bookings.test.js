@@ -14,7 +14,7 @@ describe('Reservations (no account needed)', () => {
     const res = await post(request(app), bookingBody(sch, 3, { totalAmount: '1.00', unitPrice: '0.01' }));
     expect(res.status).toBe(201);
     const { booking: b, guestAccessToken } = res.body.data;
-    expect(b.referenceNo).toMatch(/^OIP-\d{6}-[A-Z2-9]{6}$/);
+    expect(b.referenceNo).toMatch(/^BKG-\d{6}-[A-Z2-9]{6}$/);
     expect(b).toMatchObject({ status: 'PENDING', paymentStatus: 'UNPAID', numTravelers: 3, unitPrice: '2500.00', totalAmount: '7500.00', amountPaid: '0.00', balance: '7500.00' });
     expect(b.contactEmail).toBe('juan@example.com');
     expect(b.travelers).toHaveLength(3);
@@ -40,7 +40,7 @@ describe('Reservations (no account needed)', () => {
 
   test('the old customer-account endpoints are gone', async () => {
     expect((await request(app).get('/api/bookings/mine')).status).toBe(404);
-    expect((await request(app).post('/api/reviews').send({ referenceNo: 'OIP-000000-AAAAAA', rating: 5 })).status).toBe(404);
+    expect((await request(app).post('/api/reviews').send({ referenceNo: 'BKG-000000-AAAAAA', rating: 5 })).status).toBe(404);
   });
 
   test('schedule price override is used for the total', async () => {
@@ -105,7 +105,7 @@ describe('Reservation tracking (reference + private link)', () => {
       expect(view.body.data.referenceNo).toBe(booking.referenceNo);
 
       const wrong = await request(app).get(`/api/bookings/track/${booking.referenceNo}`).set('X-Booking-Token', 'x'.repeat(43));
-      const missing = await request(app).get(`/api/bookings/track/OIP-000000-ZZZZZZ`).set('X-Booking-Token', guestAccessToken);
+      const missing = await request(app).get(`/api/bookings/track/BKG-000000-ZZZZZZ`).set('X-Booking-Token', guestAccessToken);
       expect(wrong.status).toBe(404);
       expect(missing.status).toBe(404);
       expect(wrong.body.message).toBe(missing.body.message);

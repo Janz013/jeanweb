@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { request, app, prisma, ADMIN, loginAs, newSchedule, bookingBody, captureEmails, flush, ymdOf, today } = require('./helpers');
 
-const WISE = 'https://wise.com/pay/business/onitpalawan';
+const WISE = 'https://wise.com/pay/business/youragency';
 let admin;
 let original;
 

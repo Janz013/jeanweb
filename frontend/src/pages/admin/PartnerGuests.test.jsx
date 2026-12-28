@@ -32,7 +32,7 @@ describe('Adding a guest from another agency', () => {
       '/admin/tours/1': { data: { ...tourCard, id: 1, dailyDepartures: true, dailyDepartureTimes: ['07:00'], offersJoiners: true, offersPrivate: false } },
       '/admin/bookings/55': { data: partnerBooking({ id: 55 }) },
     })
-    api.post.mockResolvedValue({ data: { success: true, data: { id: 55, referenceNo: 'OIP-261226-PART01' } } })
+    api.post.mockResolvedValue({ data: { success: true, data: { id: 55, referenceNo: 'BKG-261226-PART01' } } })
     renderAt(
       '/admin/reservations',
       <>
@@ -88,7 +88,7 @@ describe('A partner guest’s reservation page', () => {
 
   it('after the tour, copies a link to the review form', async () => {
     const user = userEvent.setup()
-    const url = 'https://on-itpalawan.com/review/abc123abc123abc123abc1'
+    const url = 'https://youragency.com/review/abc123abc123abc123abc1'
     api.post.mockResolvedValue({ data: { success: true, data: { url } } })
     const writeText = vi.fn().mockResolvedValue()
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })

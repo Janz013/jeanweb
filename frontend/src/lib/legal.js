@@ -1,3 +1,5 @@
+import { AGENCY_NAME } from './brand'
+
 /**
  * Privacy Policy and Terms of Booking.
  *
@@ -16,7 +18,7 @@ export const DEFAULT_RETENTION_YEARS = 5
 function details(settings) {
   const company = settings?.company ?? {}
   const legal = settings?.legal ?? {}
-  const name = legal.businessName || company.name || 'On-It Palawan Travel and Tours Services'
+  const name = legal.businessName || company.name || AGENCY_NAME
   const email = legal.privacyEmail || company.email || 'our email address shown on the Contact page'
   // The saved address often already includes the city and country: add them only when missing.
   const base = company.address?.trim() ?? ''

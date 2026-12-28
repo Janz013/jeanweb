@@ -1,3 +1,4 @@
+import { AGENCY_NAME } from '../../lib/brand'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ListChecks, LogOut, Menu, X } from 'lucide-react'
@@ -67,9 +68,9 @@ export default function Navbar({ photoTop = false }) {
         Skip to content
       </a>
       <Container className="flex h-16 items-center justify-between gap-4 lg:h-20">
-        <Link to="/" className="flex shrink-0 items-center" aria-label="On-It Palawan home">
+        <Link to="/" className="flex shrink-0 items-center" aria-label={`${AGENCY_NAME} home`}>
           {/* Transparent-background logos (no white box): white lettering over the photo, navy on the white bar */}
-          <img src={clear ? '/brand/logo-wide-light.png' : '/brand/logo-wide-clear.png'} alt="On-It Palawan Travel and Tours" className="h-10 w-auto lg:h-14" />
+          <img src={clear ? '/brand/logo-wide-light.png' : '/brand/logo-wide-clear.png'} alt={AGENCY_NAME} className="h-10 w-auto lg:h-14" />
         </Link>
 
         <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">

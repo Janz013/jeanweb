@@ -1,11 +1,12 @@
 /* eslint-disable no-console */
 /**
- * Seed data for On-It Palawan Travel and Tours Services.
+ * Seed data for Travel and Tours.
  * Safe to re-run: everything is upserted or skipped when it already exists.
  *
  *   npm run db:seed
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env'), quiet: true });
+const { AGENCY_NAME } = require('../src/config/brand');
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const { PrismaClient } = require('@prisma/client');
@@ -19,10 +20,10 @@ const DEFAULT_CAPACITY = 20; // placeholder: change per day in the admin later
 // ─────────────────────────── Business data ───────────────────────────
 
 const COMPANY = {
-  name: 'On-It Palawan Travel and Tours Services',
-  shortName: 'On-It Palawan',
+  name: AGENCY_NAME,
+  shortName: AGENCY_NAME,
   tagline: null, // to be provided
-  email: 'on.it.palawan.travelanstours@gmail.com',
+  email: null, // to be provided
   phone: null, // to be provided
   businessHours: null, // to be provided
   address: 'Puerto Princesa City, Palawan, Philippines',
@@ -66,7 +67,7 @@ const BOOKING_SETTINGS = {
 // Account details are filled in by the admin in Website Settings.
 const PAYMENT_INSTRUCTIONS = {
   intro:
-    'No payment is taken on this website. After we confirm your reservation, please pay On-It Palawan directly ' +
+    'No payment is taken on this website. After we confirm your reservation, please pay us directly ' +
     'using any of the options below and keep your receipt or transaction reference.',
   options: [
     { method: 'CASH', label: 'Cash', details: 'Pay at our office or to your tour coordinator.' },
@@ -222,7 +223,7 @@ async function seedUsers(roleIds) {
     roleId: roleIds.ADMIN,
     email: adminEmail,
     password: adminPassword,
-    firstName: 'On-It',
+    firstName: 'Site',
     lastName: 'Admin',
   });
 

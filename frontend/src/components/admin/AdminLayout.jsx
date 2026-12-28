@@ -1,3 +1,4 @@
+import { AGENCY_NAME } from '../../lib/brand'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ExternalLink, LogOut, Menu, X } from 'lucide-react'
@@ -47,7 +48,7 @@ function SideNav({ role, onNavigate }) {
 function Brand() {
   return (
     <Link to="/admin" className="flex items-center gap-3 px-6">
-      <img src="/brand/logo-wide-light.png" alt="On-It Palawan" className="h-12 w-auto" />
+      <img src="/brand/logo-wide-light.png" alt={AGENCY_NAME} className="h-12 w-auto" />
       <span className="border-l border-white/20 pl-3 text-xs leading-snug text-brand-200">
         Staff
         <br />

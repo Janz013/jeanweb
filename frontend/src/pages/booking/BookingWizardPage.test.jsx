@@ -66,7 +66,7 @@ describe('BookingWizardPage', () => {
     await user.click(screen.getByRole('checkbox', { name: /I agree/ }))
     await user.click(screen.getByRole('button', { name: 'Send reservation' }))
 
-    await waitFor(() => expect(location()).toBe('/bookings/track/OIP-261216-AB12CD'))
+    await waitFor(() => expect(location()).toBe('/bookings/track/BKG-261216-AB12CD'))
     expect(api.post).toHaveBeenCalledTimes(1)
     const [path, body, config] = api.post.mock.calls[0]
     expect(path).toBe('/bookings')
@@ -79,7 +79,7 @@ describe('BookingWizardPage', () => {
     })
     expect(config.headers['Idempotency-Key']).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
     // The private token is kept for this tab; the draft is gone.
-    expect(getToken('OIP-261216-AB12CD')).toMatch(/^tok_/)
+    expect(getToken('BKG-261216-AB12CD')).toMatch(/^tok_/)
     expect(loadDraft(SLUG)).toBeNull()
   })
 
@@ -180,7 +180,7 @@ describe('BookingWizardPage', () => {
     await user.click(screen.getByRole('button', { name: 'Send reservation' }))
     expect(await screen.findByText(/You will not be booked twice/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Send reservation' }))
-    await waitFor(() => expect(location()).toBe('/bookings/track/OIP-261216-AB12CD'))
+    await waitFor(() => expect(location()).toBe('/bookings/track/BKG-261216-AB12CD'))
     const keys = api.post.mock.calls.map((c) => c[2].headers['Idempotency-Key'])
     expect(keys[0]).toBe(keys[1])
   })

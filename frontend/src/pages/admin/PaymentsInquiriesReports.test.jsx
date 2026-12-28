@@ -69,11 +69,11 @@ describe('Recording payments on a reservation', () => {
 
   it('staff can edit but not void; admins can void with a reason', async () => {
     const user = userEvent.setup()
-    const b = booking({ amountPaid: '1000.00', balance: '4000.00', payments: [payment(), payment({ id: 8, isVoided: true, voidedBy: { id: 1, name: 'On-It Admin' }, voidReason: 'Typed twice' })] })
+    const b = booking({ amountPaid: '1000.00', balance: '4000.00', payments: [payment(), payment({ id: 8, isVoided: true, voidedBy: { id: 1, name: 'Site Admin' }, voidReason: 'Typed twice' })] })
     const { unmount } = open(b, staffUser)
     expect(await screen.findByRole('button', { name: /Edit payment of ₱1,000/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Void/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Voided by On-It Admin: Typed twice')).toBeInTheDocument()
+    expect(screen.getByText('Voided by Site Admin: Typed twice')).toBeInTheDocument()
     expect(screen.getByText(/Only an admin can void/)).toBeInTheDocument()
     unmount()
 
@@ -119,7 +119,7 @@ describe('PaymentsPage', () => {
   it('lists payments with totals, and switches to balances due', async () => {
     const user = userEvent.setup()
     mockGet(api, {
-      '/admin/payments': { data: [{ ...payment(), booking: { id: 10, referenceNo: 'OIP-261216-AB12CD', contactName: 'Maria Santos' } }], meta: { page: 1, totalPages: 1, total: 1, totals: { payments: '1000.00', refunds: '0.00', net: '1000.00' } } },
+      '/admin/payments': { data: [{ ...payment(), booking: { id: 10, referenceNo: 'BKG-261216-AB12CD', contactName: 'Maria Santos' } }], meta: { page: 1, totalPages: 1, total: 1, totals: { payments: '1000.00', refunds: '0.00', net: '1000.00' } } },
       '/admin/payments/outstanding': { data: [booking({ status: 'CONFIRMED', amountPaid: '1000.00', balance: '4000.00' })], meta: { page: 1, totalPages: 1, total: 1 } },
       '/admin/tours': { data: [] },
     })
@@ -170,7 +170,7 @@ describe('InquiryDetailPage', () => {
   it('shows every reply in order, ours on the right with who sent it', async () => {
     const replies = [
       { id: 1, body: 'Yes, 10% off.', createdAt: '2026-12-16T03:00:00.000Z', sentBy: 'Staff Member' },
-      { id: 2, body: 'Shall I hold 15 seats?', createdAt: '2026-12-16T04:00:00.000Z', sentBy: 'On-It Admin' },
+      { id: 2, body: 'Shall I hold 15 seats?', createdAt: '2026-12-16T04:00:00.000Z', sentBy: 'Site Admin' },
     ]
     mockGet(api, {
       '/admin/inquiries/4': { data: { ...inquiry, status: 'IN_PROGRESS', response: replies[1].body, replies } },
@@ -183,7 +183,7 @@ describe('InquiryDetailPage', () => {
     const texts = within(log).getAllByText(/10% off|hold 15 seats|group rates\?/).map((el) => el.textContent)
     expect(texts.at(-2)).toContain('Yes, 10% off.')
     expect(texts.at(-1)).toContain('Shall I hold 15 seats?')
-    expect(within(log).getByText(/On-It Admin · Emailed/)).toBeInTheDocument()
+    expect(within(log).getByText(/Site Admin · Emailed/)).toBeInTheDocument()
     // The conversation list beside it shows "You:" and the latest reply.
     expect(screen.getByRole('region', { name: 'Conversations' })).toHaveTextContent('You: Shall I hold 15 seats?')
   })
@@ -246,7 +246,7 @@ describe('NotificationBell', () => {
   it('shows the unread count, lists notifications and opens the linked page', async () => {
     const user = userEvent.setup()
     const items = [
-      { id: 1, type: 'BOOKING', title: 'New reservation', message: 'OIP-261216-AB12CD: Underground River Tour', link: '/admin/reservations/10', readAt: null, createdAt: new Date().toISOString() },
+      { id: 1, type: 'BOOKING', title: 'New reservation', message: 'BKG-261216-AB12CD: Underground River Tour', link: '/admin/reservations/10', readAt: null, createdAt: new Date().toISOString() },
       { id: 2, type: 'INQUIRY', title: 'New inquiry', message: 'Ana: Group rates', link: '//evil.example', readAt: null, createdAt: new Date().toISOString() },
     ]
     mockGet(api, { '/notifications': { data: items, meta: { unread: 2 } } })

@@ -2,8 +2,8 @@
  * Trips: several tours reserved in one checkout ("batch reservation").
  * - All or nothing: every tour is reserved in ONE transaction, so if any date fills up meanwhile,
  *   nothing is booked and the customer is told which tour to change.
- * - ONE reference for the whole cart (OIP-261222-ABCDEF). Each tour is a line of it with its own
- *   departure (OIP-261222-ABCDEF-1, -2…), so manifests and dates stay right. Staff confirm, take payment
+ * - ONE reference for the whole cart (BKG-261222-ABCDEF). Each tour is a line of it with its own
+ *   departure (BKG-261222-ABCDEF-1, -2…), so manifests and dates stay right. Staff confirm, take payment
  *   for and print the whole reservation at once (adminTripService), or act on a single tour.
  * - The customer gets one email and one private link for the whole reservation. The same token also opens
  *   each reservation's own page (its hash is stored on every booking of the trip).

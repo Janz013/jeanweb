@@ -1,3 +1,4 @@
+import { AGENCY_NAME } from '../../lib/brand'
 import { Link } from 'react-router-dom'
 import { Clock, Mail, MapPin, Phone } from 'lucide-react'
 import Container from '../ui/Container'
@@ -12,7 +13,7 @@ export default function Footer() {
   const company = settings?.company ?? {}
   const facebook = settings?.social?.facebook
   const legal = settings?.legal ?? {}
-  const businessName = legal.businessName || company.name || 'On-It Palawan Travel and Tours Services'
+  const businessName = legal.businessName || company.name || AGENCY_NAME
   // Who runs this website (Internet Transactions Act): registered name, registration and accreditation numbers.
   const registration = [legal.registrationNo, legal.dotAccreditationNo && `DOT accreditation ${legal.dotAccreditationNo}`].filter(Boolean).join(' · ')
 
@@ -24,7 +25,7 @@ export default function Footer() {
         <div className="col-span-2 lg:col-span-1">
           <div className="flex items-center gap-3 lg:block">
             <img src="/brand/logo.jpg" alt="" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1 sm:h-16 sm:w-16 lg:mb-4" />
-            <p className="font-display font-bold text-white sm:text-lg">{company.name || 'On-It Palawan Travel and Tours Services'}</p>
+            <p className="font-display font-bold text-white sm:text-lg">{company.name || AGENCY_NAME}</p>
           </div>
           {company.tagline && <p className="mt-1 text-sm">{company.tagline}</p>}
           <p className="mt-3 text-sm text-brand-200">Reserve online, pay us directly. No payment is taken on this website.</p>

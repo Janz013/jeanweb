@@ -1,4 +1,5 @@
 /** Departure manifest: the list a guide or driver takes on the day (PDF). */
+const { AGENCY_NAME } = require('../config/brand');
 const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const { ymdOf } = require('../utils/dates');
@@ -29,7 +30,7 @@ const longDate = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-US
 async function print(scheduleId, res) {
   const { schedule, bookings } = await data(scheduleId);
   const company = (await prisma.websiteSetting.findUnique({ where: { key: 'company' } }))?.value ?? {};
-  if (!company.name) company.name = 'On-It Palawan Travel and Tours Services';
+  if (!company.name) company.name = AGENCY_NAME;
   const date = ymdOf(schedule.departureDate);
   const tour = schedule.tourPackage;
   const doc = pdf.startPdf(res, `manifest-${date}-${tour.slug}.pdf`, { landscape: true });

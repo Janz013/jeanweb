@@ -1,6 +1,7 @@
 // Always backend/.env, whichever folder the process was started from (e.g. the project folder on a VPS).
 require('dotenv').config({ path: require('path').join(__dirname, '..', '..', '.env'), quiet: true });
 
+const { AGENCY_NAME } = require('./brand');
 const str = (name, fallback) => {
   const v = process.env[name];
   return v === undefined || v === '' ? fallback : v;
@@ -35,7 +36,7 @@ const env = {
   BCRYPT_SALT_ROUNDS: int('BCRYPT_SALT_ROUNDS', 12),
   PASSWORD_RESET_TOKEN_TTL_MINUTES: int('PASSWORD_RESET_TOKEN_TTL_MINUTES', 30),
 
-  BOOKING_REF_PREFIX: str('BOOKING_REF_PREFIX', 'OIP'),
+  BOOKING_REF_PREFIX: str('BOOKING_REF_PREFIX', 'BKG'),
 
   MAX_UPLOAD_SIZE_MB: int('MAX_UPLOAD_SIZE_MB', 5),
   CLOUDINARY_CLOUD_NAME: str('CLOUDINARY_CLOUD_NAME'),
@@ -48,7 +49,7 @@ const env = {
   SMTP_SECURE: bool('SMTP_SECURE', false),
   SMTP_USER: str('SMTP_USER'),
   SMTP_PASS: str('SMTP_PASS'),
-  MAIL_FROM: str('MAIL_FROM', 'On-It Palawan Travel and Tours <no-reply@example.com>'),
+  MAIL_FROM: str('MAIL_FROM', `${AGENCY_NAME} <no-reply@example.com>`),
   // Where customer replies go (e.g. the office Gmail) when MAIL_FROM is a no-reply address.
   MAIL_REPLY_TO: str('MAIL_REPLY_TO'),
   // Resend (resend.com) sends email over HTTPS. Used instead of SMTP when set: hosts such as

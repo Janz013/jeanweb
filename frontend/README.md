@@ -1,6 +1,6 @@
-# On-It Palawan: frontend
+# Travel and Tours: frontend
 
-React 19 + Vite + Tailwind CSS v4 website for On-It Palawan Travel and Tours Services.
+React 19 + Vite + Tailwind CSS v4 website for Travel and Tours.
 It talks to the Express API in `../backend` (see `../backend/README.md`).
 
 ## Run

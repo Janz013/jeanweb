@@ -11,7 +11,7 @@ import { addDaysYmd, todayYmd } from '../../lib/dates'
 
 vi.mock('../../lib/api', async () => (await import('../../test/mockApi')).createApiMock())
 
-const REF = 'OIP-261222-TR1P2X'
+const REF = 'BKG-261222-TR1P2X'
 const tripRef = { id: 7, referenceNo: REF, tours: 2 }
 const line = (n, extra = {}) =>
   trackedBooking({ id: 20 + n, referenceNo: `${REF}-${n}`, travelDate: addDaysYmd(todayYmd(), 5 + n), trip: tripRef, ...extra })
@@ -36,7 +36,7 @@ describe('Reservations list: tours reserved together', () => {
 
   it('shows a cart reservation as one row with its tours under it, and confirms all at once', async () => {
     const user = userEvent.setup()
-    const single = trackedBooking({ id: 9, referenceNo: 'OIP-261220-SNGL22', trip: null })
+    const single = trackedBooking({ id: 9, referenceNo: 'BKG-261220-SNGL22', trip: null })
     mockGet(api, { '/admin/tours': { data: [] }, '/admin/bookings': { data: [line(1), line(2), single], meta: { page: 1, totalPages: 1, total: 3 } } })
     api.patch.mockResolvedValue({ data: { success: true, message: 'Reservation confirmed', data: trip() } })
     renderAt('/admin/reservations', <Route path="/admin/reservations" element={<ReservationsPage />} />, { auth: fakeAuth(adminUser) })
@@ -51,7 +51,7 @@ describe('Reservations list: tours reserved together', () => {
     expect(screen.getByRole('link', { name: '└ -2' })).toBeInTheDocument()
     // Tour lines are handled through the whole reservation, single reservations as before.
     expect(screen.queryByRole('button', { name: `Confirm ${REF}-1` })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Confirm OIP-261220-SNGL22' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirm BKG-261220-SNGL22' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: `Confirm all of ${REF}` }))
     expect(api.patch).toHaveBeenCalledWith('/admin/trips/7/status', { status: 'CONFIRMED' })

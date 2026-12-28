@@ -61,12 +61,12 @@ describe('Navbar over a photo banner', () => {
     const { container } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />)
     const header = container.querySelector('header')
     expect(header.className).toContain('to-transparent')
-    expect(screen.getByRole('img', { name: 'On-It Palawan Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-light.png')
+    expect(screen.getByRole('img', { name: 'Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-light.png')
 
     window.scrollY = 200
     await act(async () => window.dispatchEvent(new Event('scroll')))
     expect(header.className).toContain('bg-white/95')
-    expect(screen.getByRole('img', { name: 'On-It Palawan Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-clear.png')
+    expect(screen.getByRole('img', { name: 'Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-clear.png')
     window.scrollY = 0
   })
 
@@ -79,9 +79,9 @@ describe('Navbar over a photo banner', () => {
 describe('Staff account button on the see-through bar', () => {
   it('is white over the photo and navy on the white bar', () => {
     const { unmount } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />, { auth: fakeAuth(adminUser) })
-    expect(screen.getByRole('button', { name: /On-It/ }).className).toContain('text-white')
+    expect(screen.getByRole('button', { name: /Site/ }).className).toContain('text-white')
     unmount()
     renderAt('/bookings/track', <Route path="*" element={<Navbar />} />, { auth: fakeAuth(adminUser) })
-    expect(screen.getByRole('button', { name: /On-It/ }).className).toContain('text-brand-700')
+    expect(screen.getByRole('button', { name: /Site/ }).className).toContain('text-brand-700')
   })
 })

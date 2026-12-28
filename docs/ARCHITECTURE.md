@@ -1,4 +1,4 @@
-# On-It Palawan Travel and Tours: Website with Online Reservations
+# Travel and Tours: Website with Online Reservations
 ## Architecture v2 (no online payments)
 
 Status: **v2, replaces v1.** v1 assumed customers would upload payment proofs and a payment gateway would come later. v2 removes all online payment processing. Customers **reserve** online and **pay the agency directly**, and staff record those payments by hand.
@@ -86,7 +86,7 @@ Tour detail → [Book] → 1 Schedule → 2 Travelers (count) → 3 Traveler det
    ```
    If 0 rows are updated (staff closed the date meanwhile), the API returns **409 "This schedule is no longer open for reservations"**.
 4. `unitPrice = schedule.priceOverride ?? package.price` and `total = unitPrice × travelers`. Both are computed on the server and stored as a snapshot. Client totals are ignored.
-5. Insert the booking with its reference (`OIP-YYMMDD-XXXXXX`, unique and retried on collision), its guests, and the first status-history row.
+5. Insert the booking with its reference (`BKG-YYMMDD-XXXXXX`, unique and retried on collision), its guests, and the first status-history row.
 6. Generate a 32-byte random tracking token. Store only its SHA-256 hash.
 7. Commit. **After** commit, email the traveler (with the private tracking link), email `ADMIN_NOTIFY_EMAILS`, and create in-app notifications for ADMIN and STAFF. A mail failure never rolls back a reservation.
 
@@ -245,7 +245,7 @@ Response envelope: `{ success, data, meta?, message?, errors? }`.
 ## 8. Folder structure (✅ exists · ✏️ modify · ➕ create)
 
 ```
-onit/
+travel/
 ├── docs/ARCHITECTURE.md                         ✏️ this document
 ├── backend/
 │   ├── prisma/

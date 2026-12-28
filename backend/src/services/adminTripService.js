@@ -1,6 +1,6 @@
 /**
  * Cart reservations for staff: several tours reserved together under ONE reference
- * (OIP-261222-ABCDEF, its tours OIP-261222-ABCDEF-1, -2…). Staff confirm, reject, cancel or complete
+ * (BKG-261222-ABCDEF, its tours BKG-261222-ABCDEF-1, -2…). Staff confirm, reject, cancel or complete
  * the whole reservation at once, record one payment for it and print one slip. Each tour stays its own
  * line (own departure, manifest row, balance), so a single tour can still be handled on its own page.
  */

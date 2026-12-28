@@ -3,6 +3,7 @@
  * ADMIN-only areas: payment voids, staff, settings, reports, activity log, deleting past reservations.
  * Handlers are thin: validation in validators/admin.js, logic in services.
  */
+const { AGENCY_NAME } = require('../config/brand');
 const { Router } = require('express');
 const v = require('../validators/admin');
 const validate = require('../middleware/validate');
@@ -251,7 +252,7 @@ r.get('/reports/:type', adminOnly, validate(v.report), async (req, res) => {
   const format = req.data.format ?? 'json';
   if (format === 'json') return ok(res, report);
   const companyInfo = (await prisma.websiteSetting.findUnique({ where: { key: 'company' } }))?.value ?? {};
-  const company = companyInfo.name ?? 'On-It Palawan Travel and Tours';
+  const company = companyInfo.name ?? AGENCY_NAME;
   const filename = `${req.data.type}-${localYmd()}.${format}`;
   await prisma.activityLog.create({ data: { userId: req.user.id, action: 'REPORT_EXPORTED', entityType: 'Report', details: { type: req.data.type, format }, ipAddress: req.ip?.slice(0, 45) } });
   if (format === 'csv') {

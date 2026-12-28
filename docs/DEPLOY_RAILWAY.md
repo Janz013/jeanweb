@@ -2,14 +2,14 @@
 
 A step-by-step guide for a first website. It takes about 1–2 hours, mostly waiting for things to verify.
 
-**What you get:** the whole website (public pages, booking, staff admin, emails, reminders) running at your own address, for example `https://www.onitpalawan.com`. Every time you push a change to GitHub, Railway updates the live site by itself.
+**What you get:** the whole website (public pages, booking, staff admin, emails, reminders) running at your own address, for example `https://www.youragency.com`. Every time you push a change to GitHub, Railway updates the live site by itself.
 
 **How it fits together:** one Railway *service* runs the website and API together, and one Railway *MySQL database* holds the data. Photos go to Cloudinary. Emails go out through Resend, or through the agency's Gmail if you don't have a domain yet.
 
 | What | Used for | Cost |
 |---|---|---|
 | Railway (Hobby plan) | Runs the website and database | about $5–10 / month |
-| A domain name | Your address, e.g. onitpalawan.com | about ₱600–1,500 / year |
+| A domain name | Your address, e.g. youragency.com | about ₱600–1,500 / year |
 | Resend | Sends the booking emails | free up to 100 emails a day |
 | Cloudinary | Stores the photos | free at your size |
 
@@ -21,18 +21,18 @@ Keep a text file open while you work, to paste the keys and passwords you collec
 
 ## Step 1: Buy your domain
 
-1. Buy a domain from a registrar such as Namecheap, Porkbun, Cloudflare or Hostinger, for example `onitpalawan.com`.
+1. Buy a domain from a registrar such as Namecheap, Porkbun, Cloudflare or Hostinger, for example `youragency.com`.
 2. Find where the registrar lets you edit **DNS records** (often "Advanced DNS" or "DNS settings"). You will add records there in steps 2 and 8.
 
 ## Step 2: Set up Resend (emails)
 
 1. Sign up at **resend.com**.
-2. Go to **Domains → Add domain** and enter your domain. Resend recommends a sub-domain such as `mail.onitpalawan.com`, but your main domain works too.
+2. Go to **Domains → Add domain** and enter your domain. Resend recommends a sub-domain such as `mail.youragency.com`, but your main domain works too.
 3. Resend shows a few DNS records (TXT, MX and so on). Add each one at your registrar exactly as shown.
 4. Wait until Resend shows the domain as **Verified**. This can take from a few minutes to a few hours.
 5. Go to **API Keys → Create API key**, with "Sending access". Copy the key (it starts with `re_`) into your text file. It is shown only once.
 
-Write down the "from" address you will use, for example `On-It Palawan Travel and Tours <bookings@onitpalawan.com>`. The part after `@` must be the domain you verified.
+Write down the "from" address you will use, for example `Travel and Tours <bookings@youragency.com>`. The part after `@` must be the domain you verified.
 
 ## Step 3: Get your Cloudinary keys (photos)
 
@@ -41,9 +41,9 @@ Write down the "from" address you will use, for example `On-It Palawan Travel an
 
 ## Step 4: Create the Railway project
 
-1. Go to **railway.com** and sign in **with GitHub** (use the account that owns the `Onit` repository).
+1. Go to **railway.com** and sign in **with GitHub** (use the account that owns the `jeanweb` repository).
 2. Choose the **Hobby** plan.
-3. Click **New Project → Deploy from GitHub repo**, and pick **Onit**. If it isn't listed, click "Configure GitHub App" and give Railway access to that repository.
+3. Click **New Project → Deploy from GitHub repo**, and pick **jeanweb**. If it isn't listed, click "Configure GitHub App" and give Railway access to that repository.
 4. Railway starts building straight away. **The first deploy fails, which is expected**: there is no database yet. Carry on.
 5. In the same project, click **+ New** (or **Create**) → **Database** → **MySQL**. A second box called **MySQL** appears.
 
@@ -57,10 +57,10 @@ To bring over the tours, photos text, settings and staff accounts you already cr
 
 1. On your computer, make a backup:
    ```
-   cd C:\Users\Admin\Desktop\onit\backend
+   cd C:\Users\Admin\Desktop\travel-tours-system\backend
    npm run backup
    ```
-   It saves a file such as `backend\backups\onit-2026-12-20_0930.sql`.
+   It saves a file such as `backend\backups\travel-2026-12-20_0930.sql`.
 2. In Railway, click the **MySQL** box → **Variables**, and copy `MYSQL_PUBLIC_URL`. It looks like `mysql://root:PASSWORD@HOST:PORT/railway`.
 3. Load the backup into Railway, putting in the HOST, PORT and PASSWORD from that address:
    ```
@@ -68,7 +68,7 @@ To bring over the tours, photos text, settings and staff accounts you already cr
    ```
    Type the PASSWORD when asked. At the `mysql>` prompt, type the following (your file name, with forward slashes) and then `exit`:
    ```
-   source C:/Users/Admin/Desktop/onit/backend/backups/onit-2026-12-20_0930.sql
+   source C:/Users/Admin/Desktop/travel-tours-system/backend/backups/travel-2026-12-20_0930.sql
    ```
 4. Good to know:
    - Your test reservations come along too. You can cancel them in the admin.
@@ -89,9 +89,9 @@ CLOUDINARY_CLOUD_NAME=…
 CLOUDINARY_API_KEY=…
 CLOUDINARY_API_SECRET=…
 RESEND_API_KEY=re_…
-MAIL_FROM=On-It Palawan Travel and Tours <bookings@onitpalawan.com>
-MAIL_REPLY_TO=on.it.palawantravelandtours@gmail.com
-ADMIN_NOTIFY_EMAILS=on.it.palawantravelandtours@gmail.com
+MAIL_FROM=Travel and Tours <bookings@youragency.com>
+MAIL_REPLY_TO=youragency@gmail.com
+ADMIN_NOTIFY_EMAILS=youragency@gmail.com
 SEED_ADMIN_EMAIL=…
 SEED_ADMIN_PASSWORD=…
 ```
@@ -113,7 +113,7 @@ After saving, Railway asks to **Deploy** the changes. Click it.
 
 ## Step 7: Give the website an address and check it works
 
-1. Website box → **Settings** → **Networking** → **Generate Domain**. You get an address such as `onit-production.up.railway.app`. The website uses it automatically until you add your own domain.
+1. Website box → **Settings** → **Networking** → **Generate Domain**. You get an address such as `travel-production.up.railway.app`. The website uses it automatically until you add your own domain.
 2. Website box → **Deployments** → click the latest one → **View logs**. In the build logs, the build runs the frontend build and `prisma generate`. In the deploy logs you should see:
    - `All migrations have been successfully applied`
    - when starting fresh, `[first-run] Done. Log in at /admin/login as …`
@@ -125,14 +125,14 @@ After saving, Railway asks to **Deploy** the changes. Click it.
 
 ## Step 8: Use your own domain
 
-1. Website box → **Settings** → **Networking** → **Custom Domain** → type `www.onitpalawan.com`.
+1. Website box → **Settings** → **Networking** → **Custom Domain** → type `www.youragency.com`.
 2. Railway shows a DNS record to add, usually a **CNAME** for `www` pointing to something like `xxxx.up.railway.app`. Add it at your registrar.
-3. At your registrar, also set the plain domain (`onitpalawan.com`) to **forward/redirect** to `https://www.onitpalawan.com`. Most registrars call this "URL redirect".
+3. At your registrar, also set the plain domain (`youragency.com`) to **forward/redirect** to `https://www.youragency.com`. Most registrars call this "URL redirect".
 4. Wait until Railway shows the domain as active. HTTPS (the padlock) is set up automatically.
 5. In **Variables**, add the following, then deploy:
    ```
-   CLIENT_URL=https://www.onitpalawan.com
-   CLIENT_URLS=https://www.onitpalawan.com,https://onitpalawan.com
+   CLIENT_URL=https://www.youragency.com
+   CLIENT_URLS=https://www.youragency.com,https://youragency.com
    ```
    `CLIENT_URL` is the address used in the links inside emails.
 
@@ -158,8 +158,8 @@ Push your changes to GitHub (`git push`). Railway builds and switches to the new
 - Click the **MySQL** box and look for a **Backups** tab. If it is there, turn on daily backups.
 - Also make your own copy now and then (for example weekly) from your computer:
   ```
-  cd C:\Users\Admin\Desktop\onit\backend
-  $env:DATABASE_URL = "PASTE MYSQL_PUBLIC_URL HERE"; npm run backup -- "D:\Backups\onit"; Remove-Item Env:DATABASE_URL
+  cd C:\Users\Admin\Desktop\travel-tours-system\backend
+  $env:DATABASE_URL = "PASTE MYSQL_PUBLIC_URL HERE"; npm run backup -- "D:\Backups\travel"; Remove-Item Env:DATABASE_URL
   ```
   Keep backups private: they contain customer details.
 

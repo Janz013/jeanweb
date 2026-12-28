@@ -88,7 +88,7 @@ describe('TripPage', () => {
     const user = userEvent.setup()
     addToTrip(tripItemFrom(tourDetail, sched(3), 2))
     addToTrip(tripItemFrom(tourDetail, sched(4), 1))
-    const trip = { referenceNo: 'TRP-261218-ABCDEF', totalAmount: '7500.00', bookings: [trackedBooking({ id: 1, referenceNo: 'OIP-261218-AAAAAA' }), trackedBooking({ id: 2, referenceNo: 'OIP-261218-BBBBBB' })] }
+    const trip = { referenceNo: 'TRP-261218-ABCDEF', totalAmount: '7500.00', bookings: [trackedBooking({ id: 1, referenceNo: 'BKG-261218-AAAAAA' }), trackedBooking({ id: 2, referenceNo: 'BKG-261218-BBBBBB' })] }
     api.post.mockResolvedValue({ status: 201, data: { success: true, data: { trip, guestAccessToken: 'tok_'.padEnd(43, 'z') } } })
     openTrip()
     expect(await screen.findByTestId('trip-total')).toHaveTextContent('₱7,500')
@@ -105,7 +105,7 @@ describe('TripPage', () => {
     expect(body).toEqual({ items: [{ scheduleId: 3, numTravelers: 2, tourType: 'JOINERS' }, { scheduleId: 4, numTravelers: 1, tourType: 'JOINERS', meetingPlace: 'Canvas Boutique Hotel' }], contact: { name: 'Lito Ramos', email: 'lito@example.com', phone: '+44 7700 900123' }, acceptTerms: true })
     expect(config.headers['Idempotency-Key']).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
     expect(getToken('TRP-261218-ABCDEF')).toMatch(/^tok_/)
-    expect(getToken('OIP-261218-BBBBBB')).toMatch(/^tok_/)
+    expect(getToken('BKG-261218-BBBBBB')).toMatch(/^tok_/)
     expect(getTrip()).toEqual([])
   })
 
@@ -155,14 +155,14 @@ describe('TripPage', () => {
 
 describe('TripTrackPage', () => {
   it('opens with the emailed link, hides the token from the address bar, lists every reservation', async () => {
-    const trip = { referenceNo: 'TRP-261218-ABCDEF', contactName: 'Lito Ramos', contactEmail: 'lito@example.com', totalAmount: '7500.00', bookings: [trackedBooking({ id: 1, referenceNo: 'OIP-261218-AAAAAA', status: 'CONFIRMED' })] }
+    const trip = { referenceNo: 'TRP-261218-ABCDEF', contactName: 'Lito Ramos', contactEmail: 'lito@example.com', totalAmount: '7500.00', bookings: [trackedBooking({ id: 1, referenceNo: 'BKG-261218-AAAAAA', status: 'CONFIRMED' })] }
     mockGet(api, { '/bookings/trips/TRP-261218-ABCDEF': { data: trip } })
     renderAt('/trips/TRP-261218-ABCDEF?t=tok_from_email_123456789', <Route path="/trips/:referenceNo" element={<TripTrackPage />} />)
     expect(await screen.findByRole('heading', { name: 'TRP-261218-ABCDEF' })).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('/bookings/trips/TRP-261218-ABCDEF', { headers: { 'X-Booking-Token': 'tok_from_email_123456789' } })
     await waitFor(() => expect(location()).toBe('/trips/TRP-261218-ABCDEF'))
-    expect(screen.getByRole('link', { name: /Underground River Tour/ })).toHaveAttribute('href', '/bookings/track/OIP-261218-AAAAAA')
-    expect(getToken('OIP-261218-AAAAAA')).toBe('tok_from_email_123456789')
+    expect(screen.getByRole('link', { name: /Underground River Tour/ })).toHaveAttribute('href', '/bookings/track/BKG-261218-AAAAAA')
+    expect(getToken('BKG-261218-AAAAAA')).toBe('tok_from_email_123456789')
   })
 
   it('asks for a new link when the link is not valid', async () => {
@@ -213,7 +213,7 @@ describe('Private vehicles in a trip', () => {
   it('shows the vehicle, charges it once and sends it', async () => {
     const user = userEvent.setup()
     mockGet(api, { [`/tours/${SLUG}`]: { data: tour } })
-    api.post.mockResolvedValue({ status: 201, data: { data: { trip: { referenceNo: 'OIP-261216-TRIPAA' }, guestAccessToken: 'tok_'.padEnd(43, 'x') } } })
+    api.post.mockResolvedValue({ status: 201, data: { data: { trip: { referenceNo: 'BKG-261216-TRIPAA' }, guestAccessToken: 'tok_'.padEnd(43, 'x') } } })
     addToTrip(tripItemFrom(tour, sched(4), 4, 'PRIVATE', 'van001'))
     openTrip()
     expect(await screen.findByText('Private · Van (up to 12)')).toBeInTheDocument()

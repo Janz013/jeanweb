@@ -1,5 +1,5 @@
 {
-  "name": "onit-palawan-website",
+  "name": "travel-tours-website",
   "private": true,
   "description": "Builds and starts the whole website (React site + Express API) as one service, e.g. on Railway. See docs/DEPLOY_RAILWAY.md.",
   "engines": {

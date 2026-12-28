@@ -1,3 +1,4 @@
+import { AGENCY_NAME } from '../../lib/brand'
 import { CheckCircle2, Compass, Eye, ShieldAlert, Target } from 'lucide-react'
 import Container from '../../components/ui/Container'
 import PageHeader from '../../components/ui/PageHeader'
@@ -10,14 +11,14 @@ import PolicyText from '../../components/booking/PolicyText'
 import usePageTitle from '../../hooks/usePageTitle'
 
 const DEFAULT_BACKGROUND =
-  'On-It Palawan Travel and Tours Services is a local travel agency based in Puerto Princesa City. We run day tours to the Puerto Princesa Underground River and around the city, with licensed guides, boatmen and drivers, and roundtrip van transfers from your hotel.'
+  'We are a local travel agency based in Puerto Princesa City. We run day tours to the Puerto Princesa Underground River and around the city, with licensed guides, boatmen and drivers, and roundtrip van transfers from your hotel.'
 
 export default function AboutPage() {
   usePageTitle('About us')
   const { settings, loading } = useSettings()
   const about = settings?.about ?? {}
   const policy = settings?.cancellation_policy
-  const name = settings?.company?.name || 'On-It Palawan Travel and Tours Services'
+  const name = settings?.company?.name || AGENCY_NAME
 
   const statements = [
     about.mission && { icon: Target, title: 'Our mission', text: about.mission },
@@ -76,7 +77,7 @@ export default function AboutPage() {
               )}
               {about.whyChooseUs?.length > 0 && (
                 <div>
-                  <SectionHeading eyebrow="Why travel with us" title="Why choose On-It" />
+                  <SectionHeading eyebrow="Why travel with us" title="Why choose us" />
                   <ul className="space-y-2 max-sm:text-sm sm:space-y-3">
                     {about.whyChooseUs.map((s) => (
                       <li key={s} className="flex items-start gap-3 rounded-xl bg-white p-3 ring-1 sm:p-4 ring-slate-200">

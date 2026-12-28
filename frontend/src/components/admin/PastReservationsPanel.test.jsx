@@ -11,7 +11,7 @@ import { addDaysYmd, todayYmd } from '../../lib/dates'
 vi.mock('../../lib/api', async () => (await import('../../test/mockApi')).createApiMock())
 
 const storage = { data: { totalBytes: 1024, tables: [], cleanable: { notifications: 0, activityLogs: 0 }, rules: { notificationDays: 90, activityLogDays: 730 } } }
-const row = (id, extra = {}) => ({ id, referenceNo: `OIP-2611${id}-AAAA`, contactName: `Guest ${id}`, tourTitle: 'El Nido Tour A', travelDate: '2026-11-10', numTravelers: 2, status: 'COMPLETED', paymentStatus: 'PAID', partnerAgency: null, hasReview: false, payments: 0, ...extra })
+const row = (id, extra = {}) => ({ id, referenceNo: `BKG-2611${id}-AAAA`, contactName: `Guest ${id}`, tourTitle: 'El Nido Tour A', travelDate: '2026-11-10', numTravelers: 2, status: 'COMPLETED', paymentStatus: 'PAID', partnerAgency: null, hasReview: false, payments: 0, ...extra })
 
 const open = (past) => {
   mockGet(api, { '/admin/settings': { data: {} }, '/admin/storage': storage, '/admin/past-reservations': past })
@@ -30,7 +30,7 @@ describe('Settings → Storage → Delete past reservations', () => {
     })
     const user = userEvent.setup()
 
-    expect(await screen.findByText('OIP-26111-AAAA')).toBeInTheDocument()
+    expect(await screen.findByText('BKG-26111-AAAA')).toBeInTheDocument()
     const yesterday = addDaysYmd(todayYmd(), -1)
     expect(seen[0]).toEqual({ to: yesterday })
     expect(screen.getByLabelText('to')).toHaveAttribute('max', yesterday)
@@ -38,8 +38,8 @@ describe('Settings → Storage → Delete past reservations', () => {
 
     const del = screen.getByRole('button', { name: /Delete ticked/ })
     expect(del).toBeDisabled()
-    await user.click(screen.getByRole('checkbox', { name: 'Tick OIP-26111-AAAA' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Tick OIP-26113-AAAA' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tick BKG-26111-AAAA' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tick BKG-26113-AAAA' }))
     expect(screen.getByText('2 ticked')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Delete ticked (2)' }))
@@ -55,8 +55,8 @@ describe('Settings → Storage → Delete past reservations', () => {
     await user.click(screen.getByRole('button', { name: 'Delete ticked (2)' }))
     await user.click(screen.getByRole('button', { name: /Delete for good/ }))
     expect(api.post).toHaveBeenCalledWith('/admin/past-reservations/delete', { ids: [1, 3] })
-    await waitFor(() => expect(screen.queryByText('OIP-26111-AAAA')).not.toBeInTheDocument())
-    expect(screen.getByText('OIP-26112-AAAA')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('BKG-26111-AAAA')).not.toBeInTheDocument())
+    expect(screen.getByText('BKG-26112-AAAA')).toBeInTheDocument()
     expect(screen.getByText('0 ticked')).toBeInTheDocument()
   })
 
@@ -67,7 +67,7 @@ describe('Settings → Storage → Delete past reservations', () => {
       return { data: { items: [row(1), row(2)], total: 2, limit: 500 } }
     })
     const user = userEvent.setup()
-    await screen.findByText('OIP-26111-AAAA')
+    await screen.findByText('BKG-26111-AAAA')
     await user.click(screen.getByRole('checkbox', { name: 'Tick all' }))
     expect(screen.getByText('2 ticked')).toBeInTheDocument()
 

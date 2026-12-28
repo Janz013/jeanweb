@@ -51,7 +51,7 @@ export default function HomePage() {
               <BadgeCheck size={16} aria-hidden /> Puerto Princesa, Palawan
             </p>
             <h1 className="text-4xl font-extrabold leading-tight text-white sm:text-5xl lg:text-6xl">
-              Discover Palawan with <span className="text-sea-300">On-It</span>
+              Discover Palawan with <span className="text-sea-300">a local team</span>
             </h1>
             <p className="mt-4 text-brand-100 sm:mt-5 sm:text-lg">
               Day tours to the Underground River and beyond, with licensed guides, hotel pick-up and fees included. Reserve your tour online in minutes.
@@ -128,7 +128,7 @@ export default function HomePage() {
           {why.length > 0 && (
             <section className="bg-white/60 backdrop-blur-md py-8 sm:py-20">
               <Container>
-                <SectionHeading eyebrow="Why On-It Palawan" title="Travel with a local team you can trust" align="center" />
+                <SectionHeading eyebrow="Why book with us" title="Travel with a local team you can trust" align="center" />
                 <ul className="grid gap-2 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
                   {why.map((item) => (
                     <li key={item} className="flex items-start gap-3 rounded-2xl bg-sea-50 p-3 ring-1 ring-sea-100 sm:block sm:p-6">

@@ -17,7 +17,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
         <Scenery className="absolute inset-0 h-full w-full" variant={1} />
         <div className="absolute inset-0 bg-gradient-to-t from-brand-950/80 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
-          <p className="font-display text-3xl font-bold text-white">On-It Palawan staff</p>
+          <p className="font-display text-3xl font-bold text-white">Staff area</p>
           <p className="mt-3 max-w-md text-brand-100">
             Manage reservations, schedules and payments. Looking for your booking?{' '}
             <Link to="/bookings/track" className="font-semibold text-sea-300 underline">

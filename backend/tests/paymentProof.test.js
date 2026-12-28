@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 // The screenshots of this test go to their own folder, removed at the end.
-const DIR = path.join(os.tmpdir(), `onit-proof-test-${process.pid}`);
+const DIR = path.join(os.tmpdir(), `travel-proof-test-${process.pid}`);
 process.env.PRIVATE_UPLOAD_DIR = DIR;
 
 const { request, app, prisma, ADMIN, loginAs, newStaff, newSchedule, bookingBody, captureEmails, flush, addDays, today, ymdOf } = require('./helpers');

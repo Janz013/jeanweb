@@ -9,4 +9,4 @@ process.env.CLIENT_URL = 'http://localhost:5173';
 // Never send real email from tests: switch off every way the mailer could send (SMTP, Resend, Gmail API).
 for (const k of ['SMTP_HOST', 'RESEND_API_KEY', 'GMAIL_USER', 'GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN']) process.env[k] = '';
 process.env.CLOUDINARY_CLOUD_NAME = ''; // uploads go to a temporary folder, never to Cloudinary
-process.env.UPLOAD_DIR = path.join(require('os').tmpdir(), 'onit-test-uploads');
+process.env.UPLOAD_DIR = path.join(require('os').tmpdir(), 'travel-test-uploads');

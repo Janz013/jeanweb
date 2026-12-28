@@ -95,7 +95,7 @@ describe('ReservationDetailPage', () => {
     const user = userEvent.setup()
     api.patch.mockResolvedValue({ data: { success: true, data: adminBooking({ acceptedAt: '2026-12-18T03:00:00.000Z' }), message: 'Reservation accepted: the customer was asked for the 50% deposit' } })
     open(adminBooking())
-    await screen.findByText('OIP-261216-AB12CD')
+    await screen.findByText('BKG-261216-AB12CD')
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled()
     expect(screen.getByTestId('deposit-hint')).toHaveTextContent('Needs a 50% deposit: ₱2,500 more before it can be confirmed.')
     await user.click(screen.getByRole('button', { name: 'Accept' }))
@@ -113,7 +113,7 @@ describe('ReservationDetailPage', () => {
     const paid = { acceptedAt: '2026-12-18T03:00:00.000Z', amountPaid: '2500.00', balance: '2500.00', depositDue: '0.00', paymentStatus: 'PARTIALLY_PAID' }
     api.patch.mockResolvedValue({ data: { success: true, data: adminBooking({ ...paid, status: 'CONFIRMED' }), message: 'Reservation confirmed' } })
     open(adminBooking(paid))
-    await screen.findByText('OIP-261216-AB12CD')
+    await screen.findByText('BKG-261216-AB12CD')
     expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel reservation' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mark completed' })).not.toBeInTheDocument()
@@ -138,7 +138,7 @@ describe('ReservationDetailPage', () => {
 
   it('only allows completing on or after the travel date', async () => {
     open(adminBooking({ status: 'CONFIRMED' }))
-    await screen.findByText('OIP-261216-AB12CD')
+    await screen.findByText('BKG-261216-AB12CD')
     expect(screen.queryByRole('button', { name: 'Mark completed' })).not.toBeInTheDocument()
     expect(screen.getByText(/Can be marked completed from/)).toBeInTheDocument()
   })
@@ -330,11 +330,11 @@ describe('SettingsPage', () => {
     mockGet(api, { '/admin/settings': { data: { payment_instructions: { value: { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', accountName: null, accountNumber: null }] }, updatedAt: null } } } })
     api.put.mockImplementation(async (_p, body) => ({ data: { success: true, data: body } }))
     renderAt('/admin/settings?tab=payment_instructions', <Route path="/admin/settings" element={<SettingsPage />} />, { auth: fakeAuth(adminUser) })
-    await user.type(await screen.findByLabelText(/^Account name/), 'On-It Palawan')
+    await user.type(await screen.findByLabelText(/^Account name/), 'Travel and Tours')
     await user.type(screen.getByLabelText(/^Mobile number/), '0917 000 0000')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.put).toHaveBeenCalled())
-    expect(api.put.mock.calls[0]).toEqual(['/admin/settings/payment_instructions', { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', details: null, logoUrl: null, bankName: null, accountName: 'On-It Palawan', accountNumber: '0917 000 0000', qrUrl: null }] }])
+    expect(api.put.mock.calls[0]).toEqual(['/admin/settings/payment_instructions', { intro: 'Pay us directly.', options: [{ method: 'GCASH', label: 'GCash', details: null, logoUrl: null, bankName: null, accountName: 'Travel and Tours', accountNumber: '0917 000 0000', qrUrl: null }] }])
   })
 
   it('uploads a GCash QR code and saves it with the payment option', async () => {
@@ -407,10 +407,10 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Use the link Wise gives you, starting with https://wise.com/pay/')).toBeInTheDocument()
     expect(api.put).not.toHaveBeenCalled()
     await user.clear(link)
-    await user.type(link, 'https://wise.com/pay/business/onitpalawan')
+    await user.type(link, 'https://wise.com/pay/business/youragency')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.put).toHaveBeenCalled())
-    expect(api.put.mock.calls[0][1].options).toEqual([{ method: 'WISE', label: 'Wise', details: null, logoUrl: null, paymentLink: 'https://wise.com/pay/business/onitpalawan', prefillAmount: true }])
+    expect(api.put.mock.calls[0][1].options).toEqual([{ method: 'WISE', label: 'Wise', details: null, logoUrl: null, paymentLink: 'https://wise.com/pay/business/youragency', prefillAmount: true }])
   })
 })
 
@@ -421,7 +421,7 @@ describe('Reservations list quick actions', () => {
     const user = userEvent.setup()
     const soon = addDaysYmd(todayYmd(), 5)
     const pending = { ...trackedBooking({ id: 10, status: 'PENDING', travelDate: soon }), paymentClaim: { reference: 'W1', amount: null, note: null, claimedAt: '2026-12-19T03:00:00.000Z' } }
-    const confirmed = { ...trackedBooking({ id: 11, referenceNo: 'OIP-261216-ZZ99ZZ', status: 'CONFIRMED', travelDate: soon }), cancelRequest: { requestedAt: '2026-12-19T03:00:00.000Z', reason: null } }
+    const confirmed = { ...trackedBooking({ id: 11, referenceNo: 'BKG-261216-ZZ99ZZ', status: 'CONFIRMED', travelDate: soon }), cancelRequest: { requestedAt: '2026-12-19T03:00:00.000Z', reason: null } }
     let calls = 0
     mockGet(api, {
       '/admin/tours': { data: [] },

@@ -255,3 +255,30 @@ describe('BookingWizardPage: joiners or private', () => {
     expect(api.post.mock.calls[0][1]).toMatchObject({ tourType: 'PRIVATE' })
   })
 })
+
+describe('BookingWizardPage: private vehicles', () => {
+  const tour = { ...tourDetail, offersPrivate: true, privatePrice: '3500.00', privateVehicles: [{ id: 'sedan1', name: 'Sedan (up to 3)', price: '3500.00' }, { id: 'van001', name: 'Van (up to 12)', price: '6000.00' }] }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    sessionStorage.clear()
+    mockGet(api, { [`/tours/${SLUG}`]: { data: tour } })
+  })
+
+  it('sends the chosen vehicle and shows its price once', async () => {
+    const user = userEvent.setup()
+    api.post.mockResolvedValue({ status: 201, data: { success: true, data: { booking: trackedBooking(), guestAccessToken: 'tok_'.padEnd(43, 'x') } } })
+    renderWizard(`/book/${SLUG}?schedule=4&type=PRIVATE&vehicle=van001&travelers=5`)
+    await fillUpToReview(user)
+    expect(screen.getByTestId('summary-type')).toHaveTextContent('Private · Van (up to 12)')
+    expect(screen.getByTestId('summary-total')).toHaveTextContent('₱6,000')
+    await user.click(screen.getByRole('checkbox', { name: /I agree/ }))
+    await user.click(screen.getByRole('button', { name: 'Send reservation' }))
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1))
+    expect(api.post.mock.calls[0][1]).toMatchObject({ tourType: 'PRIVATE', vehicleId: 'van001', numTravelers: 5 })
+  }, 15000)
+
+  it('goes back to the tour page when no vehicle was chosen', async () => {
+    renderWizard(`/book/${SLUG}?schedule=4&type=PRIVATE&travelers=5`)
+    expect(await screen.findByText('Tour page')).toBeInTheDocument()
+  })
+})

@@ -290,6 +290,22 @@ describe('TourEditorPage', () => {
     await waitFor(() => expect(location()).toBe('/admin/tours'))
   })
 
+  it('vehicles for private groups: saved ones keep their id, new ones are added', async () => {
+    const user = userEvent.setup()
+    const vehicles = [{ id: 'sedan1', name: 'Sedan (up to 3)', price: '3500.00' }]
+    mockGet(api, { '/admin/destinations': { data: [{ id: 1, name: 'Puerto Princesa' }] }, '/admin/categories': { data: [{ id: 1, name: 'Day tours' }] }, '/admin/tours/1': { data: { ...tourDetail, offersPrivate: true, privatePrice: '3500.00', privateVehicles: vehicles, destinationId: 1, categoryId: 1, minTravelers: 1, status: 'ACTIVE', bookingCount: 0, scheduleCount: 0 } } })
+    api.patch.mockResolvedValue({ data: { success: true, data: { id: 1 } } })
+    renderAt('/admin/tours/1', <Route path="/admin/tours/:id" element={<TourEditorPage />} />, { auth: fakeAuth(adminUser) })
+    expect(await screen.findByLabelText('Vehicle 1 name')).toHaveValue('Sedan (up to 3)')
+    expect(screen.queryByLabelText(/Private price per person/)).not.toBeInTheDocument() // the vehicles have the prices
+    await user.click(screen.getByRole('button', { name: 'Add vehicle' }))
+    await user.type(screen.getByLabelText('Vehicle 2 name'), 'Van')
+    await user.type(screen.getByLabelText('Vehicle 2 price for the whole vehicle'), '6000')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(api.patch).toHaveBeenCalled())
+    expect(api.patch.mock.calls[0][1]).toMatchObject({ offersPrivate: true, privatePrice: '3500.00', privateVehicles: [{ id: 'sedan1', name: 'Sedan (up to 3)', price: '3500.00' }, { name: 'Van', price: '6000' }] })
+  }, 15000)
+
   it('a booked tour cannot be deleted, only archived', async () => {
     renderAt('/admin/tours/1', <Route path="/admin/tours/:id" element={<TourEditorPage />} />, { auth: fakeAuth(adminUser) })
     expect(await screen.findByText(/can be archived but not deleted/)).toBeInTheDocument()

@@ -16,7 +16,8 @@ import { MAX_TRIP_TOURS, addToTrip, tripItemFrom } from '../../lib/tripCart'
 import { approxPrices } from '../../lib/currency'
 import DepartureCalendar from '../../components/booking/DepartureCalendar'
 import TourTypePicker from '../../components/booking/TourTypePicker'
-import { isVan, offeredTypes, priceFor, priceUnit, resolveType, totalFor } from '../../lib/tourType'
+import VehiclePicker from '../../components/booking/VehiclePicker'
+import { isVan, needsVehicle, offeredTypes, priceFor, priceUnit, resolveType, totalFor, vehicleFor, vehiclesOf } from '../../lib/tourType'
 
 function Section({ title, children, id }) {
   return (
@@ -60,6 +61,7 @@ const TYPE_FIRST = { field: 'type', message: 'Please choose joiners or private f
 const COUNT_FIRST = { field: 'count', message: 'Please choose how many travelers first.' }
 const VAN_TYPE_FIRST = { field: 'type', message: 'Please choose a shared or private van first.' }
 const VAN_COUNT_FIRST = { field: 'count', message: 'Please choose how many passengers first.' }
+const VEHICLE_FIRST = { field: 'vehicle', message: 'Please choose a vehicle for your group first.' }
 
 /** Pop-up asking which date to add to the trip (each tour in the trip is one departure). Escape or the backdrop closes it. */
 function TripDateDialog({ tour, schedules, trip, onAdd, onClose }) {
@@ -153,11 +155,21 @@ export function BookingCard({ tour }) {
   const van = isVan(tour)
   const typeFirst = van ? VAN_TYPE_FIRST : TYPE_FIRST
   const countFirst = van ? VAN_COUNT_FIRST : COUNT_FIRST
-  const [ask, setAsk] = useState(() => (navState?.chooseFirst ? (offered.length > 1 ? typeFirst : countFirst) : null))
+  const vehicleOnly = offered.length === 1 && offered[0] === 'PRIVATE' && vehiclesOf(tour).length > 0
+  const [ask, setAsk] = useState(() => (navState?.chooseFirst ? (offered.length > 1 ? typeFirst : vehicleOnly ? VEHICLE_FIRST : countFirst) : null))
   const tourType = offered.length > 1 ? (offered.includes(wantedType) ? wantedType : null) : resolveType(tour, null)
   const setType = (t) => {
     setWantedType(t)
     setAsk(null)
+    setAdded(null)
+  }
+  // Private groups pick one of the tour's vehicles, when it lists any.
+  const [wantedVehicle, setWantedVehicle] = useState(null)
+  const vehicleId = tourType === 'PRIVATE' ? (vehicleFor(tour, wantedVehicle)?.id ?? null) : null
+  const showVehicles = tourType === 'PRIVATE' && vehiclesOf(tour).length > 0
+  const setVehicle = (id) => {
+    setWantedVehicle(id)
+    if (ask?.field === 'vehicle') setAsk(null)
     setAdded(null)
   }
   // Travelers start at 0 so nobody adds a tour for 1 by accident; "+" from 0 jumps to the minimum.
@@ -171,22 +183,25 @@ export function BookingCard({ tour }) {
   }
   // Before a choice: the lowest price on offer ("from").
   const shownType = tourType ?? [...offered].sort((a, b) => Number(priceFor(tour, null, a)) - Number(priceFor(tour, null, b)))[0] ?? 'JOINERS'
-  const price = priceFor(tour, null, shownType)
-  const wholeVan = priceUnit(tour, shownType) === 'van'
+  const price = priceFor(tour, null, shownType, vehicleId)
+  const unit = priceUnit(tour, shownType)
+  const wholeVan = unit !== 'person'
+  const vehicleMissing = needsVehicle(tour, tourType, vehicleId)
   const trip = useTripCart()
   const tripFull = trip.length >= MAX_TRIP_TOURS
   /** Both buttons need joiners/private (when there's a choice) and the number of travelers. */
   const ready = () => {
     if (!tourType) setAsk(typeFirst)
+    else if (vehicleMissing) setAsk(VEHICLE_FIRST)
     else if (!count) setAsk(countFirst)
-    return Boolean(tourType && count)
+    return Boolean(tourType && !vehicleMissing && count)
   }
   const addDate = (schedule) => {
-    if (addToTrip(tripItemFrom(tour, schedule, count, tourType))) setAdded(schedule)
+    if (addToTrip(tripItemFrom(tour, schedule, count, tourType, vehicleId))) setAdded(schedule)
     setPickingDate(false)
   }
   const reserve = () => {
-    if (ready()) navigate(`/book/${tour.slug}?type=${tourType}&travelers=${count}`)
+    if (ready()) navigate(`/book/${tour.slug}?type=${tourType}${vehicleId ? `&vehicle=${encodeURIComponent(vehicleId)}` : ''}&travelers=${count}`)
   }
   const askFor = (field) =>
     ask?.field === field && (
@@ -203,8 +218,8 @@ export function BookingCard({ tour }) {
         </div>
       )}
       <p className="text-sm text-slate-600">
-        {wholeVan ? 'Price for the whole van' : 'Price per person'}
-        {!tourType && ', from'}
+        {wholeVan ? `Price for the whole ${unit}` : 'Price per person'}
+        {(!tourType || (vehicleMissing && vehiclesOf(tour).length > 1)) && ', from'}
       </p>
       <p className="font-display text-2xl font-bold text-brand-700">{peso(price)}</p>
       {approxPrices(price, settings?.company?.exchangeRates).length > 0 && (
@@ -244,8 +259,8 @@ export function BookingCard({ tour }) {
                   per person.
                 </p>
                 <p>
-                  <strong className="text-brand-700">Private van:</strong> the whole van is just for your group. One price for the van, whatever
-                  the number of passengers.
+                  <strong className="text-brand-700">Private van:</strong> the whole {vehiclesOf(tour).length > 0 ? 'vehicle' : 'van'} is just for your group.{' '}
+                  {vehiclesOf(tour).length > 0 ? 'You choose the vehicle and pay one price for it' : 'One price for the van'}, whatever the number of passengers.
                 </p>
               </div>
             ) : (
@@ -255,13 +270,23 @@ export function BookingCard({ tour }) {
                   with them. The lower price per person.
                 </p>
                 <p>
-                  <strong className="text-brand-700">Private tour:</strong> only your group, with your own vehicle or boat. A higher price per
-                  person, with more privacy.
+                  <strong className="text-brand-700">Private tour:</strong> only your group, with your own vehicle or boat.{' '}
+                  {vehiclesOf(tour).length > 0 ? 'You choose the vehicle and pay one price for all of it, whatever your group size.' : 'A higher price per person, with more privacy.'}
                 </p>
               </div>
             ))}
           <TourTypePicker tour={tour} schedule={null} value={tourType} onChange={setType} compact invalid={ask?.field === 'type'} />
           {askFor('type')}
+        </fieldset>
+      )}
+
+      {showVehicles && (
+        <fieldset className="mt-4">
+          <legend className="mb-1.5 text-sm font-semibold text-brand-700">
+            Which vehicle? <span className="font-normal text-slate-500">Choose one</span>
+          </legend>
+          <VehiclePicker tour={tour} value={vehicleId} onChange={setVehicle} invalid={ask?.field === 'vehicle'} />
+          {askFor('vehicle')}
         </fieldset>
       )}
 
@@ -281,15 +306,15 @@ export function BookingCard({ tour }) {
           </button>
         </div>
       </div>
-      {count > 0 && tourType && (
+      {count > 0 && tourType && !vehicleMissing && (
         <p className="mt-1 text-right text-sm text-slate-600">
           {wholeVan ? (
             <>
-              {count} {count === 1 ? 'passenger' : 'passengers'} · whole van <strong className="text-brand-700">{peso(totalFor(tour, null, tourType, count))}</strong>
+              {count} {count === 1 ? (van ? 'passenger' : 'traveler') : van ? 'passengers' : 'travelers'} · whole {unit} <strong className="text-brand-700">{peso(totalFor(tour, null, tourType, count, vehicleId))}</strong>
             </>
           ) : (
             <>
-              {count} × {peso(price)} = <strong className="text-brand-700">{peso(totalFor(tour, null, tourType, count))}</strong>
+              {count} × {peso(price)} = <strong className="text-brand-700">{peso(totalFor(tour, null, tourType, count, vehicleId))}</strong>
             </>
           )}
         </p>

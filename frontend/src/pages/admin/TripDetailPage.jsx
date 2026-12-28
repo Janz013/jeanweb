@@ -15,7 +15,7 @@ import { ErrorState, Loading } from '../../components/ui/States'
 import AdminNotFound from './AdminNotFound'
 import { PAYMENT_METHOD, statusKey } from '../../lib/bookingStatus'
 import { formatDate, formatTime, peso } from '../../lib/format'
-import { tourTypeLabel } from '../../lib/tourType'
+import { bookingTypeLabel } from '../../lib/tourType'
 import { todayYmd } from '../../lib/dates'
 import { applyServerErrors } from '../../lib/formErrors'
 
@@ -166,7 +166,7 @@ export default function TripDetailPage() {
                     </Link>
                     <p className="mt-0.5 text-sm text-slate-600">
                       {formatDate(b.travelDate)}
-                      {(b.pickupTime || b.schedule?.departureTime) && ` · ${b.pickupTime ? 'pick-up' : 'departs'} ${formatTime(b.pickupTime ?? b.schedule.departureTime)}`} · {b.perVehicle ? `${b.numTravelers} passenger(s) · whole van ${peso(b.unitPrice)}` : `${b.numTravelers} traveler(s) × ${peso(b.unitPrice)}`} · {tourTypeLabel(b.tourType, { van: b.tourPackage?.kind === 'VAN' })}
+                      {(b.pickupTime || b.schedule?.departureTime) && ` · ${b.pickupTime ? 'pick-up' : 'departs'} ${formatTime(b.pickupTime ?? b.schedule.departureTime)}`} · {b.perVehicle ? `${b.numTravelers} ${b.vehicleName ? 'traveler' : 'passenger'}(s) · whole ${b.vehicleName ? 'vehicle' : 'van'} ${peso(b.unitPrice)}` : `${b.numTravelers} traveler(s) × ${peso(b.unitPrice)}`} · {bookingTypeLabel(b)}
                     </p>
                     {b.meetingPlace && <p className="text-sm text-slate-500">Pick-up location: {b.meetingPlace}</p>}
                     <p className="mt-1.5 flex flex-wrap items-center gap-2">

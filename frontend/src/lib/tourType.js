@@ -30,19 +30,40 @@ export function resolveType(tour, wanted) {
   return offered.includes(wanted) ? wanted : offered[0] ?? 'JOINERS'
 }
 
-/** Price of one unit: per person, or for a private van the whole van. Joiners pay the date's price (or the tour's). */
-export const priceFor = (tour, schedule, type) => (type === 'PRIVATE' ? tour.privatePrice : schedule?.price ?? tour.price)
+/** The vehicles a private group chooses from (each one price for the whole vehicle); empty when the tour has none. */
+export const vehiclesOf = (tour) => (Array.isArray(tour?.privateVehicles) ? tour.privateVehicles : [])
 
-/** A private van is one price for the whole van. */
-export const isPerVehicle = (tour, type) => isVan(tour) && type === 'PRIVATE'
+/** The chosen vehicle, if the tour has vehicles and it is one of them. */
+export const vehicleFor = (tour, vehicleId) => vehiclesOf(tour).find((v) => v.id === vehicleId) ?? null
 
-/** What one price is for: "person" or "van". */
-export const priceUnit = (tour, type) => (isPerVehicle(tour, type) ? 'van' : 'person')
+/**
+ * Price of one unit: per person, or for a private van / chosen vehicle the whole vehicle.
+ * Joiners pay the date's price (or the tour's). Private with vehicles: the chosen one, or the cheapest.
+ */
+export function priceFor(tour, schedule, type, vehicleId = null) {
+  if (type !== 'PRIVATE') return schedule?.price ?? tour.price
+  return vehicleFor(tour, vehicleId)?.price ?? tour.privatePrice
+}
 
-/** The total for this many travelers: per person, or the van's price whatever the group size. */
-export const totalFor = (tour, schedule, type, n) => (isPerVehicle(tour, type) ? Number(priceFor(tour, schedule, type)) : Number(priceFor(tour, schedule, type)) * n)
+/** A private van, or a private group's chosen vehicle, is one price for the whole vehicle. */
+export const isPerVehicle = (tour, type) => type === 'PRIVATE' && (isVan(tour) || vehiclesOf(tour).length > 0)
+
+/** What one price is for: "person", "van" or "vehicle". */
+export const priceUnit = (tour, type) => (!isPerVehicle(tour, type) ? 'person' : vehiclesOf(tour).length ? 'vehicle' : 'van')
+
+/** The total for this many travelers: per person, or the vehicle's price whatever the group size. */
+export const totalFor = (tour, schedule, type, n, vehicleId = null) => Number(priceFor(tour, schedule, type, vehicleId)) * (isPerVehicle(tour, type) ? 1 : n)
+
+/** A private group still has to pick a vehicle. */
+export const needsVehicle = (tour, type, vehicleId) => type === 'PRIVATE' && vehiclesOf(tour).length > 0 && !vehicleFor(tour, vehicleId)
 
 /** "Joiners", "Private tour", "Shared van", "Private van (the whole van)"… */
 export const tourTypeLabel = (type, { long = false, van = false } = {}) => (typesOf(van)[type] ?? typesOf(van).JOINERS)[long ? 'long' : 'label']
+
+/** A reservation's type, with the vehicle a private group chose: "Private · Van (up to 12)". */
+export const bookingTypeLabel = (b, { long = false } = {}) => {
+  const van = b?.tourPackage?.kind === 'VAN'
+  return b?.vehicleName ? `${tourTypeLabel(b.tourType, { van })} · ${b.vehicleName}` : tourTypeLabel(b?.tourType, { long, van })
+}
 
 export const typeInfo = (type, { van = false } = {}) => typesOf(van)[type] ?? typesOf(van).JOINERS

@@ -10,6 +10,7 @@ const { paginate, pageMeta } = require('../utils/pagination');
 const { uniqueSlug } = require('../utils/slugify');
 const upload = require('./uploadService');
 const activity = require('./activityLogService');
+const { randomToken } = require('../utils/tokens');
 
 const pick = (obj, keys) => Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]));
 /** Destination fields; a blank country (sent as null or '') falls back to the column default. */
@@ -116,7 +117,7 @@ const TOUR_FIELDS = [
   'minTravelers', 'maxTravelersPerBooking', 'meetingPoint', 'cancellationCutoffDays', 'isFeatured', 'status',
   'destinationId', 'categoryId', 'whatToBring', 'faqs',
   'dailyDepartures', 'dailyDepartureTime', 'bookAheadDays', 'dailyCapacity',
-  'offersJoiners', 'offersPrivate', 'privatePrice',
+  'offersJoiners', 'offersPrivate', 'privatePrice', 'privateVehicles',
   'kind', 'routeFrom', 'travelTime', 'dailyDepartureTimes',
 ];
 
@@ -125,6 +126,7 @@ function tourData(data) {
   const out = pick(data, TOUR_FIELDS);
   if ('faqs' in out && (!out.faqs || !out.faqs.length)) out.faqs = Prisma.DbNull;
   else if (out.faqs) out.faqs = out.faqs.map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }));
+  if ('privateVehicles' in out && !out.privateVehicles?.length) out.privateVehicles = Prisma.DbNull;
   if ('dailyDepartureTimes' in out) {
     const times = [...new Set(out.dailyDepartureTimes ?? [])].sort();
     out.dailyDepartureTimes = times.length ? times : Prisma.DbNull;
@@ -206,6 +208,14 @@ async function writeLists(tx, tourPackageId, data) {
 function applyTourTypes(data, current = {}) {
   const joiners = data.offersJoiners ?? current.offersJoiners ?? true;
   const priv = data.offersPrivate ?? current.offersPrivate ?? false;
+  // Vehicles keep their id (bookings point at it); new ones get one.
+  if (data.privateVehicles !== undefined) {
+    data.privateVehicles = (data.privateVehicles ?? []).map((v) => ({ id: v.id || randomToken(6), name: v.name.trim(), price: Number(v.price).toFixed(2) }));
+  }
+  const vehicles = data.privateVehicles !== undefined ? data.privateVehicles : Array.isArray(current.privateVehicles) ? current.privateVehicles : [];
+  if (new Set(vehicles.map((v) => v.name.toLowerCase())).size < vehicles.length) throw ApiError.unprocessable('Each vehicle needs a different name', [{ field: 'privateVehicles', message: 'Two vehicles have the same name' }]);
+  // With vehicles, the private price is the cheapest vehicle ("from" on the tour cards).
+  if (priv && vehicles.length) data.privatePrice = vehicles.reduce((min, v) => (Number(v.price) < Number(min) ? v.price : min), vehicles[0].price);
   const privatePrice = data.privatePrice !== undefined ? data.privatePrice : current.privatePrice ?? null;
   if (!joiners && !priv) throw ApiError.unprocessable('Offer this tour to joiners, as private, or both', [{ field: 'offersJoiners', message: 'Choose at least one' }]);
   const van = (data.kind ?? current.kind) === 'VAN';

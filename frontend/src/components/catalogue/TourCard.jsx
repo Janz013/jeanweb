@@ -4,13 +4,14 @@ import { CalendarDays, Clock, MapPin } from 'lucide-react'
 import Photo from '../ui/Photo'
 import StarRating from '../ui/StarRating'
 import { duration, formatDate, formatTime, peso } from '../../lib/format'
-import { isVan, offeredTypes, packagePath, priceFor, priceUnit, tourTypeLabel } from '../../lib/tourType'
+import { isVan, offeredTypes, packagePath, priceFor, priceUnit, tourTypeLabel, vehiclesOf } from '../../lib/tourType'
 
 export default function TourCard({ tour, index = 0 }) {
   const van = isVan(tour)
   const href = packagePath(tour)
   // One price per type the tour offers: joiners (shared) and/or private, each with what it is for.
-  const prices = offeredTypes(tour).map((type) => ({ type, amount: priceFor(tour, null, type), unit: priceUnit(tour, type) }))
+  // Private with several vehicles: the cheapest, "from".
+  const prices = offeredTypes(tour).map((type) => ({ type, amount: priceFor(tour, null, type), unit: priceUnit(tour, type), from: type === 'PRIVATE' && vehiclesOf(tour).length > 1 }))
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
       <Link to={href} className="relative block aspect-[16/9] overflow-hidden" tabIndex={-1} aria-hidden>
@@ -62,6 +63,7 @@ export default function TourCard({ tour, index = 0 }) {
               <Fragment key={p.type}>
                 <dt className="text-[11px] text-slate-500">{tourTypeLabel(p.type, { van })}</dt>
                 <dd className={`whitespace-nowrap font-display font-bold text-brand-700 ${prices.length > 1 ? 'text-[15px] sm:text-base' : 'text-base sm:text-lg'}`}>
+                  {p.from && <span className="font-sans text-xs font-normal text-slate-500">from </span>}
                   {peso(p.amount)}
                   <span className="font-sans text-xs font-normal text-slate-500"> / {p.unit}</span>
                 </dd>

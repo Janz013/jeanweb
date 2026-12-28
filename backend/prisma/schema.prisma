@@ -252,6 +252,9 @@ model TourPackage {
   offersJoiners          Boolean      @default(true) @map("offers_joiners")
   offersPrivate          Boolean      @default(false) @map("offers_private")
   privatePrice           Decimal?     @map("private_price") @db.Decimal(12, 2) // per person; for a van, the whole van
+  /// Vehicles a private group can choose: [{ id, name, price }], each one price for the whole vehicle.
+  /// When set, privatePrice follows the cheapest (for "from" prices on the cards).
+  privateVehicles        Json?        @map("private_vehicles")
   /// Vans: where the trip starts (it ends at the destination), and how long it takes, e.g. "About 5 hours".
   routeFrom              String?      @map("route_from") @db.VarChar(150)
   travelTime             String?      @map("travel_time") @db.VarChar(100)
@@ -385,6 +388,8 @@ model Booking {
   tourType              TourType      @default(JOINERS) @map("tour_type")
   /// Private van: unitPrice is the price of the whole van and totalAmount = unitPrice (not × travelers).
   perVehicle            Boolean       @default(false) @map("per_vehicle")
+  /// The vehicle a private group chose (unitPrice is then that vehicle's price).
+  vehicleName           String?       @map("vehicle_name") @db.VarChar(100)
   unitPrice             Decimal       @map("unit_price") @db.Decimal(12, 2)
   totalAmount           Decimal       @map("total_amount") @db.Decimal(12, 2)
   /// Cached net of non-voided manual payments (PAYMENT - REFUND). Recomputed in the same transaction.

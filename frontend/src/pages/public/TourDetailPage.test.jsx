@@ -198,3 +198,38 @@ describe('TourDetailPage: van transfer', () => {
   })
 })
 
+describe('TourDetailPage: private vehicles', () => {
+  const vehicles = [{ id: 'sedan1', name: 'Sedan (up to 3)', price: '3500.00' }, { id: 'van001', name: 'Van (up to 12)', price: '6000.00' }]
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGet(api, { '/tours/underground-river-tour': { data: { ...tourDetail, offersJoiners: true, offersPrivate: true, privatePrice: '3500.00', privateVehicles: vehicles } } })
+  })
+
+  it('a private group picks a vehicle and pays one price for it', async () => {
+    const user = userEvent.setup()
+    renderTour()
+    await screen.findByRole('heading', { level: 1 })
+    const card = within(bookingCard())
+    expect(card.queryByRole('radiogroup', { name: 'Vehicle' })).not.toBeInTheDocument()
+    expect(card.getByRole('radio', { name: /Private/ })).toHaveTextContent('from ₱3,500 / vehicle')
+    await user.click(card.getByRole('radio', { name: /Private/ }))
+    for (let i = 0; i < 4; i++) await user.click(card.getByRole('button', { name: 'One more traveler' }))
+    await user.click(card.getByRole('button', { name: 'Reserve now' }))
+    expect(card.getByRole('alert')).toHaveTextContent('Please choose a vehicle for your group first.')
+
+    await user.click(card.getByRole('radio', { name: /Van \(up to 12\)/ }))
+    expect(card.queryByRole('alert')).not.toBeInTheDocument()
+    expect(card.getByText(/4 travelers · whole vehicle/)).toHaveTextContent('₱6,000')
+    await user.click(card.getByRole('button', { name: 'Reserve now' }))
+    expect(screen.getByTestId('location')).toHaveTextContent(/\?type=PRIVATE&vehicle=van001&travelers=4$/)
+  })
+
+  it('joiners see no vehicles', async () => {
+    const user = userEvent.setup()
+    renderTour()
+    await screen.findByRole('heading', { level: 1 })
+    const card = within(bookingCard())
+    await user.click(card.getByRole('radio', { name: /Joiners/ }))
+    expect(card.queryByRole('radiogroup', { name: 'Vehicle' })).not.toBeInTheDocument()
+  })
+})

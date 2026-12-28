@@ -56,7 +56,7 @@ async function bookings(q) {
     email: b.contactEmail,
     type: b.customerId ? 'Registered' : 'Guest',
     tour: b.tourPackage.title,
-    tourType: b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
+    tourType: b.vehicleName ? `Private · ${b.vehicleName}` : b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
     travelDate: ymdOf(b.travelDate),
     travelers: b.numTravelers,
     total: m2(b.totalAmount),

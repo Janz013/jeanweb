@@ -1,6 +1,6 @@
 import { Users, UserRound } from 'lucide-react'
 import { peso } from '../../lib/format'
-import { isVan, offeredTypes, priceFor, priceUnit, typeInfo } from '../../lib/tourType'
+import { isVan, offeredTypes, priceFor, priceUnit, typeInfo, vehiclesOf } from '../../lib/tourType'
 
 const ICONS = { JOINERS: Users, PRIVATE: UserRound }
 
@@ -43,7 +43,10 @@ export default function TourTypePicker({ tour, schedule, value, onChange, compac
               </span>
               <Icon size={15} aria-hidden /> {info(type).label}
             </span>
-            <span className="mt-0.5 block pl-6 text-xs text-slate-500">{peso(priceFor(tour, schedule, type))} / {priceUnit(tour, type)}</span>
+            <span className="mt-0.5 block pl-6 text-xs text-slate-500">
+              {type === 'PRIVATE' && vehiclesOf(tour).length > 1 && 'from '}
+              {peso(priceFor(tour, schedule, type))} / {priceUnit(tour, type)}
+            </span>
             {!compact && <span className="mt-1 block text-xs text-slate-500">{info(type).hint}</span>}
           </button>
         )

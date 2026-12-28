@@ -9,6 +9,7 @@ const create = [
   body('scheduleId').isInt({ min: 1 }).withMessage('Please choose a schedule').toInt(),
   body('numTravelers').isInt({ min: 1, max: 50 }).withMessage('Number of travelers must be between 1 and 50').toInt(),
   body('tourType').optional().isIn(['JOINERS', 'PRIVATE']).withMessage('Choose joiners or private'),
+  body('vehicleId').optional({ values: 'falsy' }).isString().isLength({ max: 16 }).withMessage('Choose a vehicle'),
   // Only the lead traveler's details are needed; when `travelers` is left out the lead is the contact person.
   body('travelers').optional().isArray({ min: 1, max: 50 }).withMessage('Traveler details must be a list'),
   body('travelers.*.fullName').isString().trim().notEmpty().withMessage('Traveler name is required').bail().isLength({ max: 200 }),
@@ -36,6 +37,7 @@ const tripCreate = [
   body('items.*.scheduleId').isInt({ min: 1 }).withMessage('Please choose a schedule').toInt(),
   body('items.*.numTravelers').isInt({ min: 1, max: 50 }).withMessage('Number of travelers must be between 1 and 50').toInt(),
   body('items.*.tourType').optional().isIn(['JOINERS', 'PRIVATE']).withMessage('Choose joiners or private'),
+  body('items.*.vehicleId').optional({ values: 'falsy' }).isString().isLength({ max: 16 }).withMessage('Choose a vehicle'),
   c.optionalText('items.*.meetingPlace', 255),
   body('contact').optional().isObject(),
   body('contact.name').optional({ values: 'falsy' }).isString().trim().isLength({ max: 200 }),

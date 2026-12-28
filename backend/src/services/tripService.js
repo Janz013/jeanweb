@@ -79,7 +79,7 @@ async function createTrip(input, { idempotencyKey }) {
           });
           for (const [i, it] of items.entries()) {
             try {
-              await bookings.createInTx(tx, { scheduleId: it.scheduleId, numTravelers: it.numTravelers, tourType: it.tourType, contact, specialRequests: input.specialRequests, meetingPlace: it.meetingPlace, guestTokenHash: hash, tripId: t.id, referenceNo: `${ref}-${i + 1}` });
+              await bookings.createInTx(tx, { scheduleId: it.scheduleId, numTravelers: it.numTravelers, tourType: it.tourType, vehicleId: it.vehicleId || null, contact, specialRequests: input.specialRequests, meetingPlace: it.meetingPlace, guestTokenHash: hash, tripId: t.id, referenceNo: `${ref}-${i + 1}` });
             } catch (err) {
               throw itemError(err, i, label(it.scheduleId));
             }

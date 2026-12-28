@@ -185,12 +185,12 @@ async function printSlip(id, res) {
     ...(b.tourPackage.kind === 'VAN'
       ? [
           ['Van transfer', b.tourPackage.title, { bold: true }],
-          ['Van type', b.tourType === 'PRIVATE' ? 'Private van (the whole van)' : 'Shared van'],
+          ['Van type', b.vehicleName ? `Private · ${b.vehicleName}` : b.tourType === 'PRIVATE' ? 'Private van (the whole van)' : 'Shared van'],
           ['Route', `${b.tourPackage.routeFrom ? `${b.tourPackage.routeFrom} → ` : ''}${b.tourPackage.destination?.name ?? ''}`],
         ]
       : [
           ['Tour', b.tourPackage.title, { bold: true }],
-          ['Tour type', b.tourType === 'PRIVATE' ? 'Private (just this group)' : 'Joiners (shared tour)'],
+          ['Tour type', b.vehicleName ? `Private · ${b.vehicleName}` : b.tourType === 'PRIVATE' ? 'Private (just this group)' : 'Joiners (shared tour)'],
           ['Destination', b.tourPackage.destination?.name],
         ]),
     ['Travel date', longDate(b.travelDate), { bold: true }],
@@ -203,7 +203,7 @@ async function printSlip(id, res) {
     ? [['Booked through', b.partnerAgency, { bold: true }], [b.tourPackage.kind === 'VAN' ? 'Passengers' : 'Travelers', String(b.numTravelers)], ['Payment', 'Settled with the agency']]
     : [
     // A private van is one price for the whole van.
-    b.perVehicle ? ['Passengers', `${b.numTravelers} · ${pdf.php(b.unitPrice)} for the van`] : ['Travelers', `${b.numTravelers} × ${pdf.php(b.unitPrice)}`],
+    b.perVehicle ? ['Passengers', `${b.numTravelers} · ${pdf.php(b.unitPrice)} for the ${b.vehicleName ? 'vehicle' : 'van'}`] : ['Travelers', `${b.numTravelers} × ${pdf.php(b.unitPrice)}`],
     ['Total amount', pdf.php(b.totalAmount), { bold: true }],
     ['50% deposit', pdf.php(depositOf(b.totalAmount))],
     ['Amount paid', pdf.php(b.amountPaid)],
@@ -298,7 +298,7 @@ async function printTripSlip(t, summary, res) {
       tour: b.tourPackage.title,
       date: shortDate(b.travelDate),
       pickup: [b.pickupTime ? time12(b.pickupTime) : departs ? `From ${departs}` : '', b.meetingPlace].filter(Boolean).join('\n') || 'To be confirmed',
-      type: b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
+      type: b.vehicleName ? `Private · ${b.vehicleName}` : b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
       pax: String(b.numTravelers),
       status: SLIP_STATUS[b.status]?.[0] ?? titleCase(b.status),
       amount: pdf.php(b.totalAmount),

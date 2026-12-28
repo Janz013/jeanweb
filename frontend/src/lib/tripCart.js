@@ -3,6 +3,8 @@
  * Kept in localStorage so it survives closing the tab. Prices and seats shown here are a
  * snapshot from when the tour was added; the API checks everything again when the trip is sent.
  */
+import { priceFor, vehicleFor } from './tourType'
+
 const KEY = 'trip-cart'
 export const MAX_TRIP_TOURS = 5
 const listeners = new Set()
@@ -63,7 +65,8 @@ export const removeFromTrip = (scheduleId) => write(read().filter((i) => i.sched
 export const clearTrip = () => write([])
 
 /** Snapshot of a tour departure for the cart. */
-export function tripItemFrom(tour, schedule, numTravelers, tourType = 'JOINERS') {
+export function tripItemFrom(tour, schedule, numTravelers, tourType = 'JOINERS', vehicleId = null) {
+  const vehicle = tourType === 'PRIVATE' ? vehicleFor(tour, vehicleId) : null
   return {
     scheduleId: schedule.id,
     slug: tour.slug,
@@ -74,7 +77,11 @@ export function tripItemFrom(tour, schedule, numTravelers, tourType = 'JOINERS')
     departureDate: schedule.departureDate,
     departureTime: schedule.departureTime ?? null,
     tourType,
-    price: tourType === 'PRIVATE' ? tour.privatePrice : schedule.price ?? tour.price,
+    // A private group's vehicle: one price for the whole vehicle.
+    vehicleId: vehicle?.id ?? null,
+    vehicleName: vehicle?.name ?? null,
+    perVehicle: Boolean(vehicle) || ((tour.kind ?? 'TOUR') === 'VAN' && tourType === 'PRIVATE'),
+    price: priceFor(tour, schedule, tourType, vehicle?.id),
     minTravelers: Math.max(1, tour.minTravelers ?? 1),
     maxTravelers: Math.max(1, Math.min(tour.maxTravelersPerBooking ?? 50, 50)),
     numTravelers,

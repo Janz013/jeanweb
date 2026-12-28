@@ -142,6 +142,7 @@ function pickupLine(b) {
 const isVan = (b) => b.tourPackage?.kind === 'VAN';
 /** "Private tour (just your group)", "Shared van (with other passengers)"… */
 function typeLabel(b, { long = true } = {}) {
+  if (b.vehicleName) return `${isVan(b) ? 'Private van transfer' : 'Private tour'} · ${esc(b.vehicleName)}${long ? ' (the whole vehicle for your group)' : ''}`;
   if (isVan(b)) return b.tourType === 'PRIVATE' ? (long ? 'Private van (the whole van for your group)' : 'Private van') : long ? 'Shared van (with other passengers)' : 'Shared van';
   return b.tourType === 'PRIVATE' ? (long ? 'Private tour (just your group)' : 'Private tour') : long ? 'Joiners (shared with other travelers)' : 'Joiners';
 }

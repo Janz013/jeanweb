@@ -105,6 +105,8 @@ function tourCard(t) {
     offersJoiners: t.offersJoiners ?? true,
     offersPrivate: Boolean(t.offersPrivate && t.privatePrice != null),
     privatePrice: t.privatePrice != null ? money(t.privatePrice) : null,
+    // Private groups choose one of these, each one price for the whole vehicle.
+    privateVehicles: Array.isArray(t.privateVehicles) ? t.privateVehicles.map((v) => ({ id: v.id, name: v.name, price: money(v.price) })) : [],
     durationDays: t.durationDays,
     durationNights: t.durationNights,
     routeFrom: t.routeFrom ?? null,
@@ -204,6 +206,7 @@ function booking(b, { admin = false } = {}) {
     numTravelers: b.numTravelers,
     tourType: b.tourType ?? 'JOINERS',
     perVehicle: Boolean(b.perVehicle),
+    vehicleName: b.vehicleName ?? null,
     unitPrice: money(b.unitPrice),
     totalAmount: money(b.totalAmount),
     amountPaid: money(b.amountPaid),

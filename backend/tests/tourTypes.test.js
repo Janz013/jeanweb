@@ -94,3 +94,61 @@ describe('Reservations', () => {
     expect(rows.map((r) => [r.tourType, r.unitPrice.toFixed(2)])).toEqual([['PRIVATE', '4000.00'], ['JOINERS', '2500.00']]);
   });
 });
+
+describe('Private vehicles', () => {
+  const VEHICLES = [{ name: 'Sedan (up to 3)', price: '3500' }, { name: 'Van (up to 12)', price: '6000' }];
+
+  test('staff list vehicles; the cheapest becomes the "from" private price; ids stay when saved again', async () => {
+    const t = await newTour({ offersPrivate: true, privateVehicles: VEHICLES });
+    expect(t.status).toBe(201);
+    const v = t.body.data.privateVehicles;
+    expect(v.map((x) => [x.name, x.price])).toEqual([['Sedan (up to 3)', '3500.00'], ['Van (up to 12)', '6000.00']]);
+    expect(v.every((x) => /^[A-Za-z0-9_-]{4,16}$/.test(x.id))).toBe(true);
+    expect(t.body.data).toMatchObject({ offersPrivate: true, privatePrice: '3500.00' });
+
+    const again = await admin.patch(`/api/admin/tours/${t.body.data.id}`).send({ privateVehicles: [{ ...v[1], price: '6500' }, v[0]] });
+    expect(again.status).toBe(200);
+    expect(again.body.data.privateVehicles).toEqual([{ id: v[1].id, name: 'Van (up to 12)', price: '6500.00' }, v[0]]);
+
+    const dup = await newTour({ offersPrivate: true, privateVehicles: [VEHICLES[0], VEHICLES[0]] });
+    expect(dup.status).toBe(422);
+  });
+
+  test('a private group must choose a vehicle and pays its price once, whatever the group size', async () => {
+    const t = (await newTour({ offersPrivate: true, privateVehicles: VEHICLES })).body.data;
+    const van = t.privateVehicles[1];
+    const sch = await newSchedule({ packageId: t.id });
+    const mail = captureEmails();
+    try {
+      const none = await book(sch, { tourType: 'PRIVATE' });
+      expect(none.status).toBe(422);
+      expect(none.body.errors[0].field).toBe('vehicleId');
+      expect((await book(sch, { tourType: 'PRIVATE', vehicleId: 'nope1234' })).status).toBe(422);
+
+      const ok = await book(sch, { tourType: 'PRIVATE', vehicleId: van.id });
+      expect(ok.status).toBe(201);
+      expect(ok.body.data.booking).toMatchObject({ tourType: 'PRIVATE', perVehicle: true, vehicleName: 'Van (up to 12)', unitPrice: '6000.00', totalAmount: '6000.00' });
+
+      // Joiners are not affected by the vehicles.
+      expect((await book(sch)).body.data.booking).toMatchObject({ tourType: 'JOINERS', vehicleName: null, totalAmount: '5000.00' });
+
+      await flush();
+      const email = mail.sent.find((m) => m.subject.includes(ok.body.data.booking.referenceNo));
+      expect(email.html).toContain('Van (up to 12)');
+    } finally {
+      mail.restore();
+    }
+  });
+
+  test('each tour in a trip can have its own vehicle', async () => {
+    const t = (await newTour({ offersPrivate: true, privateVehicles: VEHICLES })).body.data;
+    const sch = await newSchedule({ packageId: t.id });
+    const res = await request(app)
+      .post('/api/bookings/trips')
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({ acceptTerms: true, contact: { name: 'Vee Hicle', email: 'vehicle@e2e.example.com', phone: '+639171234567' }, items: [{ scheduleId: sch.id, numTravelers: 2, tourType: 'PRIVATE', vehicleId: t.privateVehicles[0].id }] });
+    expect(res.status).toBe(201);
+    const row = await prisma.booking.findFirst({ where: { trip: { referenceNo: res.body.data.trip.referenceNo } } });
+    expect([row.vehicleName, row.unitPrice.toFixed(2), row.totalAmount.toFixed(2)]).toEqual(['Sedan (up to 3)', '3500.00', '3500.00']);
+  });
+});

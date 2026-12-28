@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
-import { CalendarCheck, CalendarDays, ChevronDown, ChevronUp, CircleHelp, Clock, Eye, ExternalLink, FileText, ListChecks, MapPin, Package, Plus, Route, Trash2, Wallet } from 'lucide-react'
+import { CalendarCheck, CalendarDays, Car, ChevronDown, ChevronUp, CircleHelp, Clock, Eye, ExternalLink, FileText, ListChecks, MapPin, Package, Plus, Route, Trash2, Wallet } from 'lucide-react'
 import api from '../../lib/api'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
@@ -37,9 +37,56 @@ function PesoInput({ id, error, ...rest }) {
   )
 }
 
-/** Joiners (shared tour) and/or private (the group's own vehicle or boat), each with its price per person. */
+/** Filled-in vehicle rows (blank rows are ignored). */
+const vehicleRows = (rows) => (rows ?? []).filter((r) => String(r.name ?? '').trim() || String(r.price ?? '').trim())
+/** The cheapest vehicle's price: the private "from" price. */
+const cheapest = (rows) => vehicleRows(rows).reduce((min, r) => (min == null || Number(r.price) < Number(min) ? String(r.price).trim() : min), null)
+
+/** Private groups choose a vehicle, each one price for the whole vehicle. */
+function VehicleFields({ register, control, errors: e }) {
+  const { fields, append, remove } = useFieldArray({ control, name: 'privateVehicles' })
+  return (
+    <div className="space-y-2 sm:col-span-2">
+      <p className="text-sm font-medium text-slate-700">
+        Vehicles for private groups <span className="font-normal text-slate-500">(optional)</span>
+      </p>
+      <p className="text-xs text-slate-500">Add the vehicles a private group can choose, for example "Sedan (up to 3)" or "Van (up to 12)". Each has one price for the whole vehicle, whatever the group size. Without vehicles, one private price is used.</p>
+      {fields.map((f, i) => (
+        <div key={f.id} className="grid grid-cols-[1fr_auto] items-start gap-2 border-b border-slate-100 pb-3 sm:grid-cols-[1fr_8rem_auto] sm:border-0 sm:pb-0">
+          {/* On phones the name gets its own line, so it is never cut off. */}
+          <div className="col-span-2 sm:col-span-1">
+            <label htmlFor={`veh-name-${i}`} className="sr-only">{`Vehicle ${i + 1} name`}</label>
+            <input id={`veh-name-${i}`} placeholder="Van (up to 12)" maxLength={100} className={inputCls(e.privateVehicles?.[i]?.name)} {...register(`privateVehicles.${i}.name`, { validate: (val, all) => !all.offersPrivate || Boolean(String(val ?? '').trim()) || 'Enter the vehicle name' })} />
+            {e.privateVehicles?.[i]?.name && <p className="mt-1 text-xs text-rose-700">{e.privateVehicles[i].name.message}</p>}
+          </div>
+          <div>
+            <label htmlFor={`veh-price-${i}`} className="sr-only">{`Vehicle ${i + 1} price for the whole vehicle`}</label>
+            <PesoInput id={`veh-price-${i}`} error={e.privateVehicles?.[i]?.price} {...register(`privateVehicles.${i}.price`, { validate: (val, all) => !all.offersPrivate || priceError(val, 'price') })} />
+            {e.privateVehicles?.[i]?.price && <p className="mt-1 text-xs text-rose-700">{e.privateVehicles[i].price.message}</p>}
+          </div>
+          <Btn variant="ghost" onClick={() => remove(i)} aria-label={`Remove vehicle ${i + 1}`}>
+            <Trash2 size={16} aria-hidden />
+          </Btn>
+        </div>
+      ))}
+      {e.privateVehicles?.message && (
+        <p className="text-sm text-rose-700" role="alert">
+          {e.privateVehicles.message}
+        </p>
+      )}
+      {fields.length < 10 && (
+        <Btn variant="outline" size="sm" onClick={() => append({ vehicleId: '', name: '', price: '' })}>
+          <Car size={14} aria-hidden /> Add vehicle
+        </Btn>
+      )}
+    </div>
+  )
+}
+
+/** Joiners (shared tour) and/or private (the group's own vehicle or boat), each with its price. */
 function TourTypeFields({ register, control, errors: e, van }) {
-  const [joiners, priv] = useWatch({ control, name: ['offersJoiners', 'offersPrivate'] })
+  const [joiners, priv, vehicles] = useWatch({ control, name: ['offersJoiners', 'offersPrivate', 'privateVehicles'] })
+  const hasVehicles = vehicleRows(vehicles).length > 0
   const box = 'flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm'
   return (
     <div className="space-y-3 sm:col-span-2 lg:col-span-3">
@@ -71,11 +118,12 @@ function TourTypeFields({ register, control, errors: e, van }) {
             <PesoInput id="t-price" error={e.price} {...register('price', { validate: (val, all) => !all.offersJoiners || priceError(val, 'price') })} />
           </Field>
         )}
-        {priv && (
+        {priv && !hasVehicles && (
           <Field label={van ? 'Private van price, whole van (₱)' : 'Private price per person (₱)'} htmlFor="t-pprice" error={e.privatePrice?.message} hint={van ? 'One price for the van, whatever the group size (up to its seats). The same on every date.' : 'The same on every date.'}>
-            <PesoInput id="t-pprice" error={e.privatePrice} {...register('privatePrice', { validate: (val, all) => !all.offersPrivate || priceError(val, 'private price') })} />
+            <PesoInput id="t-pprice" error={e.privatePrice} {...register('privatePrice', { validate: (val, all) => !all.offersPrivate || vehicleRows(all.privateVehicles).length > 0 || priceError(val, 'private price') })} />
           </Field>
         )}
+        {priv && <VehicleFields register={register} control={control} errors={e} />}
       </div>
     </div>
   )
@@ -88,7 +136,9 @@ const toForm = (t) => ({
   price: t?.price ?? '',
   offersJoiners: t?.offersJoiners ?? true,
   offersPrivate: t?.offersPrivate ?? false,
-  privatePrice: t?.privatePrice ?? '',
+  // With vehicles it only mirrors the cheapest one: never offer that as a per-person price.
+  privatePrice: t?.privateVehicles?.length ? '' : (t?.privatePrice ?? ''),
+  privateVehicles: (t?.privateVehicles ?? []).map((v) => ({ vehicleId: v.id, name: v.name, price: v.price })), // not "id": useFieldArray uses that name for its own keys
   routeFrom: t?.routeFrom ?? '',
   travelTime: t?.travelTime ?? '',
   departureTimes: (t?.dailyDepartureTimes?.length ? t.dailyDepartureTimes : t?.dailyDepartureTime ? [t.dailyDepartureTime] : []).map((time) => ({ time })),
@@ -112,10 +162,10 @@ const toForm = (t) => ({
   dailyDepartureTime: t?.dailyDepartureTime ?? '',
 })
 
-const FIELDS = ['routeFrom', 'travelTime', 'dailyDepartureTimes', 'title', 'destinationId', 'categoryId', 'price', 'offersJoiners', 'privatePrice', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime']
+const FIELDS = ['routeFrom', 'travelTime', 'dailyDepartureTimes', 'title', 'destinationId', 'categoryId', 'price', 'offersJoiners', 'privatePrice', 'privateVehicles', 'durationDays', 'durationNights', 'minTravelers', 'maxTravelersPerBooking', 'cancellationCutoffDays', 'meetingPoint', 'shortDescription', 'description', 'travelRequirements', 'whatToBring', 'status', 'dailyDepartureTime']
 const PRICE_RE = /^\d{1,10}(\.\d{1,2})?$/
 // The "from" price guests see: joiners if offered, otherwise the private price.
-const shownPrice = (v) => (v.offersJoiners === false ? v.privatePrice : v.price)
+const shownPrice = (v) => (v.offersJoiners !== false ? v.price : v.offersPrivate && cheapest(v.privateVehicles) != null ? cheapest(v.privateVehicles) : v.privatePrice)
 const STATUS_OPTIONS = [
   { value: 'ACTIVE', label: 'Active', text: 'Shown on the website and bookable' },
   { value: 'INACTIVE', label: 'Inactive', text: 'Hidden from the website' },
@@ -230,7 +280,7 @@ function TourSide({ control, destinations, current, staged, van }) {
     { label: 'Title', done: Boolean(v.title?.trim()), href: '#basics' },
     van ? { label: 'Route (from and to)', done: Boolean(v.destinationId && v.routeFrom?.trim()), href: '#basics' } : { label: 'Destination and category', done: Boolean(v.destinationId && v.categoryId), href: '#basics' },
     { label: 'Cover photo', done: editing ? Boolean(current.coverImageUrl) : Boolean(staged.cover), href: '#photos' },
-    { label: van ? 'Price' : 'Price per person', done: PRICE_RE.test(String(shownPrice(v) ?? '')) && (!v.offersPrivate || !v.offersJoiners || PRICE_RE.test(String(v.privatePrice ?? ''))), href: '#pricing' },
+    { label: van ? 'Price' : 'Price per person', done: PRICE_RE.test(String(shownPrice(v) ?? '')) && (!v.offersPrivate || !v.offersJoiners || vehicleRows(v.privateVehicles).length > 0 || PRICE_RE.test(String(v.privatePrice ?? ''))), href: '#pricing' },
     { label: 'Short description', done: Boolean(v.shortDescription?.trim()), href: '#basics', optional: true },
     { label: "What's included", done: Boolean(v.inclusions?.trim()), href: '#included', optional: true },
     ...(van ? [] : [{ label: 'Itinerary', done: (v.itinerary?.length ?? 0) > 0, href: '#itinerary', optional: true }]),
@@ -267,10 +317,12 @@ function TourForm({ tour, destinations, categories, van = false }) {
       destinationId: Number(v.destinationId),
       categoryId: van ? null : Number(v.categoryId),
       // A private-only tour's base price is its private price (the server sets it).
-      price: v.offersJoiners ? String(v.price).trim() : String(v.privatePrice).trim(),
+      price: String(shownPrice(v)).trim(),
       offersJoiners: v.offersJoiners,
       offersPrivate: v.offersPrivate,
-      privatePrice: v.offersPrivate ? String(v.privatePrice).trim() : null,
+      // With vehicles, the server sets the private price to the cheapest one.
+      privatePrice: v.offersPrivate ? (cheapest(v.privateVehicles) ?? String(v.privatePrice).trim()) : null,
+      ...(v.offersPrivate && { privateVehicles: vehicleRows(v.privateVehicles).map((r) => ({ ...(r.vehicleId && { id: r.vehicleId }), name: String(r.name).trim(), price: String(r.price).trim() })) }),
       durationDays: van ? 1 : Number(v.durationDays),
       durationNights: van ? 0 : Number(v.durationNights),
       minTravelers: Number(v.minTravelers),

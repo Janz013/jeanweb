@@ -18,7 +18,7 @@ import { ErrorState, Loading } from '../../components/ui/States'
 import AdminNotFound from './AdminNotFound'
 import { GUEST_TYPES, PAYMENT_METHOD, historyLabel, statusKey } from '../../lib/bookingStatus'
 import { formatDate, formatLongDate, formatTime, peso } from '../../lib/format'
-import { tourTypeLabel } from '../../lib/tourType'
+import { bookingTypeLabel } from '../../lib/tourType'
 import { todayYmd } from '../../lib/dates'
 import { applyServerErrors } from '../../lib/formErrors'
 
@@ -272,7 +272,7 @@ export default function ReservationDetailPage() {
               <li className="flex items-start gap-2">
                 <Users size={16} className="mt-0.5 shrink-0 text-sea-600" aria-hidden />
                 <span className="min-w-0">
-                  {partner ? `${b.numTravelers} ${b.tourPackage?.kind === 'VAN' ? 'passenger' : 'traveler'}(s)` : b.perVehicle ? `${b.numTravelers} passenger(s) · whole van ${peso(b.unitPrice)}` : `${b.numTravelers} traveler(s) × ${peso(b.unitPrice)}`} · <strong className="font-semibold">{tourTypeLabel(b.tourType, { long: true, van: b.tourPackage?.kind === 'VAN' })}</strong>
+                  {partner ? `${b.numTravelers} ${b.tourPackage?.kind === 'VAN' ? 'passenger' : 'traveler'}(s)` : b.perVehicle ? `${b.numTravelers} ${b.vehicleName ? 'traveler' : 'passenger'}(s) · whole ${b.vehicleName ? 'vehicle' : 'van'} ${peso(b.unitPrice)}` : `${b.numTravelers} traveler(s) × ${peso(b.unitPrice)}`} · <strong className="font-semibold">{bookingTypeLabel(b, { long: true })}</strong>
                 </span>
               </li>
               {b.tourPackage?.meetingPoint && (

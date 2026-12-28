@@ -70,7 +70,7 @@ async function replayIdempotent(existing, { contactEmail }) {
  * Reserve seats and create one booking inside the caller's transaction (used for a single
  * reservation and for each tour of a trip). Throws if the schedule cannot take the travelers.
  */
-async function createInTx(tx, { scheduleId, numTravelers, tourType, travelers, contact, specialRequests, meetingPlace = null, guestTokenHash, idempotencyKey = null, tripId = null, referenceNo = null }) {
+async function createInTx(tx, { scheduleId, numTravelers, tourType, vehicleId = null, travelers, contact, specialRequests, meetingPlace = null, guestTokenHash, idempotencyKey = null, tripId = null, referenceNo = null }) {
   const schedule = await tx.tourSchedule.findUnique({
     where: { id: scheduleId },
     include: { tourPackage: { include: { destination: true, category: true } } },
@@ -102,8 +102,12 @@ async function createInTx(tx, { scheduleId, numTravelers, tourType, travelers, c
 
   // Prices are always computed here, never taken from the client. A date's special price is for joiners.
   // A private van is one price for the whole van, whatever the number of passengers.
-  const unitPrice = D(type === 'PRIVATE' ? pkg.privatePrice : schedule.priceOverride ?? pkg.price);
-  const perVehicle = pkg.kind === 'VAN' && type === 'PRIVATE';
+  // A private group picks one of the tour's vehicles when it has any: one price for the whole vehicle.
+  const vehicles = type === 'PRIVATE' && Array.isArray(pkg.privateVehicles) ? pkg.privateVehicles : [];
+  const vehicle = vehicles.length ? vehicles.find((v) => v.id === vehicleId) : null;
+  if (vehicles.length && !vehicle) throw ApiError.unprocessable('Choose a vehicle for your private group', [{ field: 'vehicleId', message: 'Choose a vehicle' }]);
+  const unitPrice = D(vehicle ? vehicle.price : type === 'PRIVATE' ? pkg.privatePrice : schedule.priceOverride ?? pkg.price);
+  const perVehicle = Boolean(vehicle) || (pkg.kind === 'VAN' && type === 'PRIVATE');
   const totalAmount = perVehicle ? unitPrice : unitPrice.mul(n);
 
   // A cart's tours share its reference ("OIP-…-ABCDEF-1", "-2"…). A single reservation gets its own,
@@ -124,6 +128,7 @@ async function createInTx(tx, { scheduleId, numTravelers, tourType, travelers, c
       tourType: type,
       unitPrice,
       perVehicle,
+      vehicleName: vehicle?.name ?? null,
       totalAmount,
       contactName: contact.name,
       contactEmail: contact.email,
@@ -154,7 +159,7 @@ async function createInTx(tx, { scheduleId, numTravelers, tourType, travelers, c
 
 async function insertBooking({ input, contact, idempotencyKey, guestTokenHash }) {
   return prisma.$transaction((tx) =>
-    createInTx(tx, { scheduleId: input.scheduleId, numTravelers: input.numTravelers, tourType: input.tourType, travelers: input.travelers, contact, specialRequests: input.specialRequests, meetingPlace: input.meetingPlace, guestTokenHash, idempotencyKey })
+    createInTx(tx, { scheduleId: input.scheduleId, numTravelers: input.numTravelers, tourType: input.tourType, vehicleId: input.vehicleId || null, travelers: input.travelers, contact, specialRequests: input.specialRequests, meetingPlace: input.meetingPlace, guestTokenHash, idempotencyKey })
   );
 }
 

@@ -205,3 +205,29 @@ describe('Private tours in a trip', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('no longer offered as private')
   })
 })
+
+describe('Private vehicles in a trip', () => {
+  const vehicles = [{ id: 'van001', name: 'Van (up to 12)', price: '6000.00' }]
+  const tour = { ...tourDetail, offersPrivate: true, privatePrice: '6000.00', privateVehicles: vehicles }
+
+  it('shows the vehicle, charges it once and sends it', async () => {
+    const user = userEvent.setup()
+    mockGet(api, { [`/tours/${SLUG}`]: { data: tour } })
+    api.post.mockResolvedValue({ status: 201, data: { data: { trip: { referenceNo: 'OIP-261216-TRIPAA' }, guestAccessToken: 'tok_'.padEnd(43, 'x') } } })
+    addToTrip(tripItemFrom(tour, sched(4), 4, 'PRIVATE', 'van001'))
+    openTrip()
+    expect(await screen.findByText('Private · Van (up to 12)')).toBeInTheDocument()
+    expect(screen.getByText(/Whole vehicle/)).toHaveTextContent('₱6,000')
+    await fillLead(user)
+    await user.click(screen.getByRole('button', { name: 'Send 1 reservation' }))
+    await waitFor(() => expect(api.post).toHaveBeenCalled())
+    expect(api.post.mock.calls[0][1].items[0]).toMatchObject({ tourType: 'PRIVATE', vehicleId: 'van001', numTravelers: 4 })
+  }, 15000)
+
+  it('says when the vehicle is no longer offered', async () => {
+    mockGet(api, { [`/tours/${SLUG}`]: { data: { ...tour, privateVehicles: [{ id: 'other1', name: 'SUV', price: '4000.00' }] } } })
+    addToTrip(tripItemFrom(tour, sched(4), 4, 'PRIVATE', 'van001'))
+    openTrip()
+    expect(await screen.findByText(/This vehicle is no longer offered/)).toBeInTheDocument()
+  })
+})

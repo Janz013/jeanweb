@@ -80,7 +80,7 @@ async function print(scheduleId, res) {
           name: b.guests[0]?.fullName ?? b.contactName,
           phone: b.contactPhone || '—',
           pax: b.numTravelers,
-          type: b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
+          type: b.vehicleName ? `Private · ${b.vehicleName}` : b.tourType === 'PRIVATE' ? 'Private' : 'Joiners',
           ref: b.referenceNo,
           status,
           statusColor,

@@ -17,7 +17,7 @@ import PaymentClaim from '../../components/booking/PaymentClaim'
 import { todayYmd } from '../../lib/dates'
 import usePageTitle from '../../hooks/usePageTitle'
 import { formatDate, formatLongDate, formatTime, peso } from '../../lib/format'
-import { packagePath, tourTypeLabel } from '../../lib/tourType'
+import { bookingTypeLabel, packagePath } from '../../lib/tourType'
 import { applyServerErrors } from '../../lib/formErrors'
 import { GUEST_TYPES, PAYMENT_METHOD, cancellationInfo, historyLabel, statusInfo, statusKey } from '../../lib/bookingStatus'
 import { forgetToken, getToken, saveToken } from '../../lib/trackingToken'
@@ -373,7 +373,7 @@ export default function TrackReservationPage() {
                 )}
                 <li className="flex items-center gap-2">
                   <Users size={16} className="text-sea-600" aria-hidden /> {b.numTravelers} {b.tourPackage?.kind === 'VAN' ? 'passenger' : 'traveler'}
-                  {b.numTravelers === 1 ? '' : 's'} · {tourTypeLabel(b.tourType, { long: true, van: b.tourPackage?.kind === 'VAN' })}
+                  {b.numTravelers === 1 ? '' : 's'} · {bookingTypeLabel(b, { long: true })}
                 </li>
               </ul>
               <div className="mt-3">
@@ -421,7 +421,7 @@ export default function TrackReservationPage() {
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-slate-500">
-                    {b.perVehicle ? `Whole van (${b.numTravelers} passenger${b.numTravelers === 1 ? '' : 's'})` : `${b.numTravelers} × ${peso(b.unitPrice)}`}
+                    {b.perVehicle ? `Whole ${b.vehicleName ? 'vehicle' : 'van'} (${b.numTravelers} ${b.vehicleName ? 'traveler' : 'passenger'}${b.numTravelers === 1 ? '' : 's'})` : `${b.numTravelers} × ${peso(b.unitPrice)}`}
                   </dt>
                   <dd className="font-medium">{peso(b.totalAmount)}</dd>
                 </div>

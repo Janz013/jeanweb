@@ -15,9 +15,12 @@ import { clearTrip, removeFromTrip, updateTripItem } from '../../lib/tripCart'
 import { newIdempotencyKey } from '../../lib/bookingDraft'
 import { saveToken } from '../../lib/trackingToken'
 import { formatLongDate, formatTime, peso } from '../../lib/format'
-import { isPerVehicle, packagePath, priceFor, resolveType, tourTypeLabel } from '../../lib/tourType'
+import { isPerVehicle, needsVehicle, packagePath, priceFor, resolveType, tourTypeLabel } from '../../lib/tourType'
 import ConsentText from '../../components/booking/ConsentText'
 import { EMAIL_RULES, PHONE_PATTERN, applyServerErrors } from '../../lib/formErrors'
+
+/** One price for the whole vehicle (a private van, or a private group's chosen vehicle). */
+const wholeVehicle = (i) => i.perVehicle ?? isPerVehicle(i, i.tourType)
 
 const CONTACT_FIELDS = ['contact.name', 'contact.email', 'contact.phone', 'specialRequests']
 
@@ -62,7 +65,7 @@ function TripItem({ item, price, problem, error, meetingPoint }) {
           <CalendarDays size={14} className="text-sea-600" aria-hidden /> {formatLongDate(item.departureDate)}
           {item.departureTime && ` · ${formatTime(item.departureTime)}`}
         </p>
-        <p className="mt-0.5 text-sm text-slate-600">{tourTypeLabel(item.tourType, { long: true, van: item.kind === 'VAN' })}</p>
+        <p className="mt-0.5 text-sm text-slate-600">{item.vehicleName ? `${tourTypeLabel(item.tourType, { van: item.kind === 'VAN' })} · ${item.vehicleName}` : tourTypeLabel(item.tourType, { long: true, van: item.kind === 'VAN' })}</p>
         {message && (
           <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-rose-700" role="alert">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden /> {message}
@@ -99,9 +102,9 @@ function TripItem({ item, price, problem, error, meetingPoint }) {
           </div>
           <div className="flex items-center gap-3">
             <span className="text-sm text-slate-500">
-              {isPerVehicle(item, item.tourType) ? (
+              {wholeVehicle(item) ? (
                 <>
-                  Whole van <strong className="text-brand-700">{peso(price)}</strong>
+                  Whole {item.vehicleName ? 'vehicle' : 'van'} <strong className="text-brand-700">{peso(price)}</strong>
                 </>
               ) : (
                 <>
@@ -130,7 +133,7 @@ export default function TripPage() {
 
   // One key per version of the trip: re-sending the same trip (lost response) is safe,
   // but a changed trip is a new request.
-  const sig = JSON.stringify(items.map((i) => [i.scheduleId, i.numTravelers, i.tourType ?? 'JOINERS', (i.meetingPlace ?? '').trim()]))
+  const sig = JSON.stringify(items.map((i) => [i.scheduleId, i.numTravelers, i.tourType ?? 'JOINERS', i.vehicleId ?? null, (i.meetingPlace ?? '').trim()]))
   const [idem, setIdem] = useState(() => ({ sig, key: newIdempotencyKey() }))
   if (idem.sig !== sig) setIdem({ sig, key: newIdempotencyKey() })
 
@@ -142,11 +145,12 @@ export default function TripPage() {
     const live = liveOf(i)
     if (!live) return 'This date is no longer open. Please remove it and pick another date.'
     if (resolveType(tour, i.tourType) !== (i.tourType ?? 'JOINERS')) return `This tour is no longer offered as ${tourTypeLabel(i.tourType).toLowerCase()}. Please remove it and add it again.`
+    if (needsVehicle(tour, i.tourType, i.vehicleId)) return 'This vehicle is no longer offered. Please remove the tour and add it again with another vehicle.'
     return null
   }
   // Latest price: private has the tour's private price; joiners pay the date's price.
-  const priceOf = (i) => (tours[i.slug] ? priceFor(tours[i.slug], liveOf(i), i.tourType ?? 'JOINERS') : i.price)
-  const total = items.reduce((sum, i) => sum + Number(priceOf(i)) * (isPerVehicle(i, i.tourType) ? 1 : i.numTravelers), 0)
+  const priceOf = (i) => (tours[i.slug] ? priceFor(tours[i.slug], liveOf(i), i.tourType ?? 'JOINERS', i.vehicleId) : i.price)
+  const total = items.reduce((sum, i) => sum + Number(priceOf(i)) * (wholeVehicle(i) ? 1 : i.numTravelers), 0)
   const travelers = items.reduce((sum, i) => sum + i.numTravelers, 0)
   const cutoff = Math.max(0, ...items.map((i) => tours[i.slug]?.cancellationCutoffDays ?? 0))
 
@@ -158,7 +162,7 @@ export default function TripPage() {
       return
     }
     const body = {
-      items: items.map((i) => ({ scheduleId: i.scheduleId, numTravelers: i.numTravelers, tourType: i.tourType ?? 'JOINERS', ...(i.meetingPlace?.trim() && { meetingPlace: i.meetingPlace.trim() }) })),
+      items: items.map((i) => ({ scheduleId: i.scheduleId, numTravelers: i.numTravelers, tourType: i.tourType ?? 'JOINERS', ...(i.vehicleId && { vehicleId: i.vehicleId }), ...(i.meetingPlace?.trim() && { meetingPlace: i.meetingPlace.trim() }) })),
       contact: { name: v.contact.name.trim(), email: v.contact.email.trim(), phone: v.contact.phone.trim() },
       ...(v.specialRequests.trim() && { specialRequests: v.specialRequests.trim() }),
       acceptTerms: true,

@@ -210,7 +210,55 @@
   to { transform: scale(1.12); }
 }
 
+/* Home hero (HeroSea.jsx): drifting glows, rising pearls and rolling waves. Only transform and opacity move. */
+.hero-glow {
+  position: absolute;
+  border-radius: 9999px;
+  animation: hero-glow 20s ease-in-out infinite alternate;
+}
+@keyframes hero-glow {
+  from { transform: translate(-3rem, -1rem) scale(0.92); }
+  to { transform: translate(7rem, 4rem) scale(1.15); }
+}
+
+/* As tall as the hero, so moving it by its own height carries the pearl from bottom to top. */
+.hero-pearl-track {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  animation: hero-rise 18s linear infinite;
+}
+@keyframes hero-rise {
+  0% { transform: translateY(92%); opacity: 0; }
+  12% { opacity: 0.9; }
+  75% { opacity: 0.75; }
+  100% { transform: translateY(-5%); opacity: 0; }
+}
+.hero-pearl {
+  display: block;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #fff4f0 28%, #ffd9e0 62%, #f3a9c1 100%);
+  box-shadow: 0 4px 12px rgba(214, 31, 105, 0.18);
+  animation: hero-sway 4.5s ease-in-out infinite alternate;
+}
+@keyframes hero-sway {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--sway, 20px)); }
+}
+
+.hero-wave {
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  width: max(200%, 1800px);
+  height: clamp(5rem, 9vw, 8.5rem);
+  animation: hero-wave 20s linear infinite;
+}
+@keyframes hero-wave { to { transform: translateX(-50%); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .hero-sea * { animation: none !important; }
+  .hero-pearl-track { display: none; }
   .scenery *,
   .ambient-blob {
     animation: none !important;

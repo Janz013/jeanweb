@@ -4,6 +4,7 @@ import SectionHeading from '../../components/ui/SectionHeading'
 import MoreList from '../../components/ui/MoreList'
 import Button from '../../components/ui/Button'
 import HeroPhotoStack from '../../components/home/HeroPhotoStack'
+import HeroSea from '../../components/home/HeroSea'
 import HomeCta from '../../components/home/HomeCta'
 import { CardSkeletons, ErrorState } from '../../components/ui/States'
 import TourCarousel from '../../components/catalogue/TourCarousel'
@@ -36,9 +37,10 @@ export default function HomePage() {
 
   return (
     <>
-      {/* Hero: text on blush, beside an arched photo slideshow */}
+      {/* Hero: text beside an arched photo slideshow, over drifting glows, pearls and waves */}
       <section className="relative overflow-hidden bg-gradient-to-br from-accent-100 via-brand-50 to-brand-100">
-        <Container className="relative grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:py-20">
+        <HeroSea />
+        <Container className="relative grid items-center gap-10 pb-28 pt-10 sm:pb-36 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pb-40 lg:pt-20">
           <div className="text-center lg:text-left">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-sea-700 shadow-sm">
               <BadgeCheck size={16} aria-hidden /> Based in Puerto Princesa
@@ -58,13 +60,15 @@ export default function HomePage() {
       </section>
 
       {error ? (
-        <Container className="my-16 rounded-2xl bg-white py-16">
-          <ErrorState error={error} onRetry={reload} />
-        </Container>
+        <section className="relative -mt-px bg-white py-16">
+          <Container>
+            <ErrorState error={error} onRetry={reload} />
+          </Container>
+        </section>
       ) : (
         <>
           {/* Tours */}
-          <section className="bg-white py-10 sm:py-20">
+          <section className="relative -mt-px bg-white py-10 sm:py-20">
             <Container>
               <SectionHeading
                 eyebrow="Most reserved"

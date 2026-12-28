@@ -1,6 +1,7 @@
 import { CheckCircle2, Compass, Eye, ShieldAlert, Target } from 'lucide-react'
 import Container from '../../components/ui/Container'
 import PageHeader from '../../components/ui/PageHeader'
+import ReadMore from '../../components/ui/ReadMore'
 import SectionHeading from '../../components/ui/SectionHeading'
 import Button from '../../components/ui/Button'
 import { Loading } from '../../components/ui/States'
@@ -31,41 +32,42 @@ export default function AboutPage() {
         <Loading />
       ) : (
         <>
-          <section className="py-10 sm:py-16">
+          <section className="py-8 sm:py-16">
             <Container className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
               <div>
                 <SectionHeading eyebrow="Who we are" title="Local, licensed, and on it" />
-                <div className="space-y-4 text-slate-600">
-                  <p>{about.background || DEFAULT_BACKGROUND}</p>
-                  {about.history && <p>{about.history}</p>}
-                </div>
+                <ReadMore lines={5} className="whitespace-pre-line text-slate-600" about="us">
+                  {[about.background || DEFAULT_BACKGROUND, about.history].filter(Boolean).join('\n\n')}
+                </ReadMore>
               </div>
-              <img src="/brand/logo.jpg" alt={`${name} logo`} className="mx-auto w-full max-w-[14rem] rounded-3xl bg-white p-4 shadow-lg ring-1 ring-slate-200 sm:max-w-sm sm:p-6" />
+              <img src="/brand/logo.jpg" alt={`${name} logo`} className="mx-auto hidden w-full max-w-sm rounded-3xl bg-white p-6 shadow-lg ring-1 ring-slate-200 sm:block" />
             </Container>
           </section>
 
           {statements.length > 0 && (
-            <section className="bg-white py-10 sm:py-16">
+            <section className="bg-white py-8 sm:py-16">
               <Container className="grid gap-4 md:grid-cols-2 md:gap-6">
                 {statements.map((s) => (
                   <div key={s.title} className="rounded-2xl bg-brand-50 p-5 sm:p-8">
                     <s.icon className="mb-3 text-sea-600" aria-hidden />
                     <h2 className="text-xl font-bold">{s.title}</h2>
-                    <p className="mt-2 text-slate-600">{s.text}</p>
+                    <ReadMore lines={4} className="mt-2 text-slate-600" about={s.title.toLowerCase()}>
+                      {s.text}
+                    </ReadMore>
                   </div>
                 ))}
               </Container>
             </section>
           )}
 
-          <section className="py-10 sm:py-16">
-            <Container className="grid gap-10 lg:grid-cols-2">
+          <section className="py-8 sm:py-16">
+            <Container className="grid gap-8 sm:gap-10 lg:grid-cols-2">
               {about.services?.length > 0 && (
                 <div>
                   <SectionHeading eyebrow="What we offer" title="Our services" />
-                  <ul className="space-y-3">
+                  <ul className="space-y-2 max-sm:text-sm sm:space-y-3">
                     {about.services.map((s) => (
-                      <li key={s} className="flex items-start gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+                      <li key={s} className="flex items-start gap-3 rounded-xl bg-white p-3 ring-1 sm:p-4 ring-slate-200">
                         <Compass className="mt-0.5 shrink-0 text-sea-600" size={20} aria-hidden /> <span className="font-medium text-brand-700">{s}</span>
                       </li>
                     ))}
@@ -75,9 +77,9 @@ export default function AboutPage() {
               {about.whyChooseUs?.length > 0 && (
                 <div>
                   <SectionHeading eyebrow="Why travel with us" title="Why choose On-It" />
-                  <ul className="space-y-3">
+                  <ul className="space-y-2 max-sm:text-sm sm:space-y-3">
                     {about.whyChooseUs.map((s) => (
-                      <li key={s} className="flex items-start gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+                      <li key={s} className="flex items-start gap-3 rounded-xl bg-white p-3 ring-1 sm:p-4 ring-slate-200">
                         <CheckCircle2 className="mt-0.5 shrink-0 text-sea-600" size={20} aria-hidden /> <span className="font-medium text-brand-700">{s}</span>
                       </li>
                     ))}
@@ -88,7 +90,7 @@ export default function AboutPage() {
           </section>
 
           {policy && (
-            <section id="policies" className="scroll-mt-24 bg-white py-10 sm:py-16">
+            <section id="policies" className="scroll-mt-24 bg-white py-8 sm:py-16">
               <Container className="max-w-3xl">
                 <SectionHeading eyebrow="Policies" title="Cancellation and refunds" />
                 <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:p-6">

@@ -1,6 +1,7 @@
 import { ArrowRight, BadgeCheck, CalendarCheck, ClipboardList, Search, Wallet, ShieldCheck } from 'lucide-react'
 import Container from '../../components/ui/Container'
 import SectionHeading from '../../components/ui/SectionHeading'
+import MoreList from '../../components/ui/MoreList'
 import Button from '../../components/ui/Button'
 import HeroBackdrop from '../../components/home/HeroBackdrop'
 import HeroPhotoStack from '../../components/home/HeroPhotoStack'
@@ -44,7 +45,7 @@ export default function HomePage() {
         {/* Shade the photos so the white text stays readable on any picture */}
         <div className="absolute inset-0 bg-gradient-to-r from-brand-950/85 via-brand-950/55 to-brand-950/20" />
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-brand-950/40 to-transparent" />
-        <Container className="relative pb-20 pt-[calc(5rem+var(--bar,0px))] sm:pb-28 sm:pt-[calc(7rem+var(--bar,0px))] lg:pb-36 lg:pt-[calc(9rem+var(--bar,0px))]">
+        <Container className="relative pb-12 pt-[calc(5rem+var(--bar,0px))] sm:pb-28 sm:pt-[calc(7rem+var(--bar,0px))] lg:pb-36 lg:pt-[calc(9rem+var(--bar,0px))]">
           <div className="relative z-10 max-w-2xl">
             <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-sea-200 ring-1 ring-white/20">
               <BadgeCheck size={16} aria-hidden /> Puerto Princesa, Palawan
@@ -52,10 +53,10 @@ export default function HomePage() {
             <h1 className="text-4xl font-extrabold leading-tight text-white sm:text-5xl lg:text-6xl">
               Discover Palawan with <span className="text-sea-300">On-It</span>
             </h1>
-            <p className="mt-5 text-lg text-brand-100">
+            <p className="mt-4 text-brand-100 sm:mt-5 sm:text-lg">
               Day tours to the Underground River and beyond, with licensed guides, hotel pick-up and fees included. Reserve your tour online in minutes.
             </p>
-            <Button to="/tours" size="lg" className="mt-8 shadow-xl">
+            <Button to="/tours" size="lg" className="mt-6 shadow-xl sm:mt-8">
               <Search size={18} aria-hidden /> Find tours
             </Button>
           </div>
@@ -74,7 +75,7 @@ export default function HomePage() {
         <>
           {/* Tours, Destinations and Why choose us sit on a frosted panel so they read easily over the photo */}
           {/* Tours */}
-          <section className="bg-white/60 backdrop-blur-md py-10 sm:py-20">
+          <section className="bg-white/60 backdrop-blur-md py-8 sm:py-20">
             <Container>
               <SectionHeading
                 eyebrow="Tour packages"
@@ -96,7 +97,7 @@ export default function HomePage() {
 
           {/* Destinations */}
           {(loading || data?.featuredDestinations?.length > 0) && (
-            <section className="bg-white/60 backdrop-blur-md py-10 sm:py-20">
+            <section className="bg-white/60 backdrop-blur-md py-8 sm:py-20">
               <Container>
                 <SectionHeading
                   eyebrow="Destinations"
@@ -110,9 +111,14 @@ export default function HomePage() {
                 {loading ? (
                   <CardSkeletons />
                 ) : (
-                  <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-                    {data.featuredDestinations.map((d, i) => <DestinationCard key={d.id} destination={d} index={i} />)}
-                  </div>
+                  // Phones: one row to swipe, instead of a tall stack of photos.
+                  <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:p-0 lg:grid-cols-3">
+                    {data.featuredDestinations.map((d, i) => (
+                      <li key={d.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
+                        <DestinationCard destination={d} index={i} />
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </Container>
             </section>
@@ -120,14 +126,14 @@ export default function HomePage() {
 
           {/* Why choose us */}
           {why.length > 0 && (
-            <section className="bg-white/60 backdrop-blur-md py-10 sm:py-20">
+            <section className="bg-white/60 backdrop-blur-md py-8 sm:py-20">
               <Container>
                 <SectionHeading eyebrow="Why On-It Palawan" title="Travel with a local team you can trust" align="center" />
-                <ul className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+                <ul className="grid gap-2 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
                   {why.map((item) => (
-                    <li key={item} className="flex items-start gap-3 rounded-2xl bg-sea-50 p-4 ring-1 ring-sea-100 sm:block sm:p-6">
+                    <li key={item} className="flex items-start gap-3 rounded-2xl bg-sea-50 p-3 ring-1 ring-sea-100 sm:block sm:p-6">
                       <ShieldCheck className="shrink-0 text-sea-600 sm:mb-3" aria-hidden />
-                      <p className="font-semibold text-brand-700">{item}</p>
+                      <p className="font-semibold text-brand-700 max-sm:text-sm">{item}</p>
                     </li>
                   ))}
                 </ul>
@@ -136,17 +142,17 @@ export default function HomePage() {
           )}
 
           {/* How it works */}
-          <section className="bg-brand-950/75 py-10 text-white backdrop-blur-sm sm:py-20">
+          <section className="bg-brand-950/75 py-8 text-white backdrop-blur-sm sm:py-20">
             <Container>
-              <div className="mb-6 text-center sm:mb-10">
+              <div className="mb-5 text-center sm:mb-10">
                 <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-sea-300">How booking works</p>
                 <h2 className="text-2xl font-bold text-white sm:text-3xl">Reserve now, pay us directly</h2>
-                <p className="mx-auto mt-3 max-w-2xl text-brand-100">No card or e-wallet checkout on the website. Your spot is saved while we review your reservation.</p>
+                <p className="mx-auto mt-2 max-w-2xl sm:mt-3 text-brand-100">No card or e-wallet checkout on the website. Your spot is saved while we review your reservation.</p>
               </div>
               {/* Phones: icon beside the text, so the four steps take less scrolling */}
-              <ol className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+              <ol className="grid gap-2 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
                 {STEPS.map((s, i) => (
-                  <li key={s.title} className="grid grid-cols-[auto_1fr] gap-x-3 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 sm:block sm:gap-x-4 sm:p-6">
+                  <li key={s.title} className="grid grid-cols-[auto_1fr] gap-x-3 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10 sm:block sm:gap-x-4 sm:p-6">
                     <span className="row-span-2 flex h-11 w-11 items-center justify-center rounded-full bg-sea-400 text-brand-900 sm:mb-4">
                       <s.icon size={20} aria-hidden />
                     </span>
@@ -162,14 +168,12 @@ export default function HomePage() {
 
           {/* Testimonials */}
           {data?.testimonials?.length > 0 && (
-            <section className="bg-white/60 backdrop-blur-md py-10 sm:py-20">
+            <section className="bg-white/60 backdrop-blur-md py-8 sm:py-20">
               <Container>
                 <SectionHeading eyebrow="Testimonials" title="What our guests say" align="center" />
-                <div className="grid gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-                  {data.testimonials.map((r) => (
-                    <ReviewCard key={r.id} review={r} />
-                  ))}
-                </div>
+                <MoreList items={data.testimonials} limit={3} noun="reviews" className="grid gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+                  {(r) => <ReviewCard review={r} />}
+                </MoreList>
               </Container>
             </section>
           )}

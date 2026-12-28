@@ -143,7 +143,7 @@ export default function ToursPage({ kind = 'TOUR' }) {
         <PageHeader eyebrow="Tour packages" title="Find your Palawan adventure" subtitle="Day tours with guides, transfers and fees included. Reserve online and pay us directly." />
       )}
 
-      <Container className="py-10">
+      <Container className="py-6 sm:py-10">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="relative flex-1">
             <span className="sr-only">{words.searchLabel}</span>

@@ -17,7 +17,7 @@ export default function DestinationsPage() {
   return (
     <>
       <PageHeader eyebrow="Destinations" title="Explore Palawan" subtitle="Where our tours take you, from the Underground River to the city and its islands." />
-      <Container className="py-12">
+      <Container className="py-6 sm:py-12">
         {error ? (
           <ErrorState error={error} onRetry={reload} />
         ) : loading ? (

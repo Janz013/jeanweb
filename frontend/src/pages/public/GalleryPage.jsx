@@ -64,7 +64,7 @@ export default function GalleryPage() {
   return (
     <>
       <PageHeader eyebrow="Gallery" title="Moments from our tours" subtitle="Photos from the Underground River and our other trips around Palawan." />
-      <Container className="py-12">
+      <Container className="py-6 sm:py-12">
         {groups.length > 1 && (
           <div className="mb-8 flex flex-wrap gap-2" role="group" aria-label="Filter by destination">
             {[{ slug: '', name: 'All' }, ...groups].map((g) => (

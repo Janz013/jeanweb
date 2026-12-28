@@ -1,14 +1,21 @@
 import { Quote } from 'lucide-react'
+import ReadMore from '../ui/ReadMore'
 import StarRating from '../ui/StarRating'
 
 export default function ReviewCard({ review }) {
   return (
-    <figure className="flex h-full flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-      <Quote className="mb-3 text-sea-400" aria-hidden />
+    <figure className="flex h-full flex-col rounded-2xl bg-white p-4 shadow-sm sm:p-6 ring-1 ring-slate-200">
+      <Quote className="mb-3 text-sea-400 max-sm:hidden" aria-hidden />
       <StarRating value={review.rating} size={14} />
       {review.title && <p className="mt-2 font-semibold text-brand-700">{review.title}</p>}
-      {review.comment && <blockquote className="mt-2 flex-1 text-slate-600">“{review.comment}”</blockquote>}
-      <figcaption className="mt-4 text-sm">
+      {review.comment && (
+        <div className="mt-2 flex-1">
+          <ReadMore as="blockquote" lines={4} className="text-slate-600" about={`${review.reviewerName}'s review`}>
+            “{review.comment}”
+          </ReadMore>
+        </div>
+      )}
+      <figcaption className="mt-3 text-sm sm:mt-4">
         <span className="font-semibold text-brand-700">{review.reviewerName}</span>
         {review.tourPackage && <span className="text-slate-500"> · {review.tourPackage.title}</span>}
       </figcaption>

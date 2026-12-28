@@ -22,7 +22,7 @@ export default function ContactPage() {
   return (
     <>
       <PageHeader eyebrow="Contact" title="We'd love to hear from you" subtitle="Questions about a tour, group bookings or schedules? Send us a message and we will reply by email." />
-      <Container className="grid gap-10 py-12 lg:grid-cols-[1fr_1.4fr]">
+      <Container className="grid gap-6 py-6 sm:gap-10 sm:py-12 lg:grid-cols-[1fr_1.4fr]">
         <div className="space-y-4">
           {items.map((i) => (
             <div key={i.label} className="flex items-start gap-4 rounded-2xl bg-white p-5 ring-1 ring-slate-200">

@@ -3,6 +3,8 @@ import { Link, useLocation, useParams, useNavigate } from 'react-router-dom'
 import { Backpack, CalendarDays, Check, ChevronDown, ChevronLeft, Clock, Info, ListPlus, MapPin, Minus, Plus, ShieldCheck, Users, X as XIcon } from 'lucide-react'
 import Container from '../../components/ui/Container'
 import Photo from '../../components/ui/Photo'
+import MoreList from '../../components/ui/MoreList'
+import ReadMore from '../../components/ui/ReadMore'
 import StarRating from '../../components/ui/StarRating'
 import { ErrorState, EmptyState, PageSkeleton } from '../../components/ui/States'
 import ReviewCard from '../../components/catalogue/ReviewCard'
@@ -388,7 +390,7 @@ export default function TourDetailPage() {
   const bring = lines(tour.whatToBring)
 
   return (
-    <div className="pb-16">
+    <div className="pb-10 sm:pb-16">
       <Container className="pt-6">
         <Link to={isVan(tour) ? '/vans' : '/tours'} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-sea-600">
           <ChevronLeft size={16} aria-hidden /> {isVan(tour) ? 'All van transfers' : 'All tours'}
@@ -433,12 +435,16 @@ export default function TourDetailPage() {
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <Gallery tour={tour} />
 
             <Section title="Overview">
               {tour.shortDescription && <p className="mb-3 font-medium text-brand-700 sm:text-lg">{tour.shortDescription}</p>}
-              <p className="whitespace-pre-line text-slate-600">{tour.description}</p>
+              {tour.description && (
+                <ReadMore lines={4} className="whitespace-pre-line text-slate-600" about={tour.title}>
+                  {tour.description}
+                </ReadMore>
+              )}
               {tour.meetingPoint && (
                 <p className="mt-4 flex items-start gap-2 rounded-lg bg-sea-50 p-3 text-sm text-sea-900">
                   <MapPin size={16} className="mt-0.5 shrink-0" aria-hidden /> <span><strong>Meeting point:</strong> {tour.meetingPoint}</span>
@@ -455,13 +461,15 @@ export default function TourDetailPage() {
               <Section title="What's included">
                 <div className="grid gap-6 sm:grid-cols-2">
                   {tour.inclusions?.length > 0 && (
-                    <ul className="space-y-2">
-                      {tour.inclusions.map((i) => (
-                        <li key={i} className="flex items-start gap-2 text-slate-700">
-                          <Check size={18} className="mt-0.5 shrink-0 text-sea-600" aria-hidden /> {i}
-                        </li>
-                      ))}
-                    </ul>
+                    <div>
+                      <MoreList items={tour.inclusions} limit={6} noun="inclusions" className="space-y-2" itemClass="flex items-start gap-2 text-slate-700">
+                        {(i) => (
+                          <>
+                            <Check size={18} className="mt-0.5 shrink-0 text-sea-600" aria-hidden /> {i}
+                          </>
+                        )}
+                      </MoreList>
+                    </div>
                   )}
                   {tour.exclusions?.length > 0 && (
                     <div>
@@ -482,9 +490,9 @@ export default function TourDetailPage() {
             {tour.itinerary?.length > 0 && (
               <Section title="Itinerary">
                 {tour.itinerary.some((d) => d.time) && <p className="-mt-2 mb-5 text-sm text-slate-500">Times are approximate and can change with the weather and the tides.</p>}
-                <ol className="relative space-y-6 border-l-2 border-sea-200 pl-6">
-                  {tour.itinerary.map((d) => (
-                    <li key={d.dayNumber} className="relative">
+                <MoreList as="ol" items={tour.itinerary} limit={4} noun={tour.durationDays > 1 ? 'days' : 'stops'} className="relative space-y-4 border-l-2 border-sea-200 pl-6 sm:space-y-6" itemClass="relative">
+                  {(d) => (
+                    <>
                       <span className="absolute -left-[33px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-sea-400 ring-4 ring-white" aria-hidden />
                       {d.time ? (
                         <p className="text-sm font-semibold tracking-wide text-sea-700">{formatTime(d.time)}</p>
@@ -492,7 +500,11 @@ export default function TourDetailPage() {
                         tour.durationDays > 1 && <p className="text-sm font-semibold uppercase tracking-wide text-sea-700">Day {d.dayNumber}</p>
                       )}
                       <p className="font-display font-semibold text-brand-700">{d.title}</p>
-                      {d.description && <p className="mt-1 text-slate-600">{d.description}</p>}
+                      {d.description && (
+                        <ReadMore lines={3} className="mt-1 text-slate-600" about={d.title}>
+                          {d.description}
+                        </ReadMore>
+                      )}
                       {(d.meals || d.accommodation) && (
                         <p className="mt-2 text-sm text-slate-500">
                           {d.meals && <>Meals: {d.meals}</>}
@@ -500,15 +512,16 @@ export default function TourDetailPage() {
                           {d.accommodation && <>Stay: {d.accommodation}</>}
                         </p>
                       )}
-                    </li>
-                  ))}
-                </ol>
+                    </>
+                  )}
+                </MoreList>
               </Section>
             )}
 
             {requirements.length > 0 && (
               <Section title="Travel requirements">
-                <ul className="space-y-2">
+                {/* Never shortened: guests must see these before they travel. */}
+                <ul className="space-y-2 max-sm:text-sm">
                   {requirements.map((r) => (
                     <li key={r} className="flex items-start gap-2 text-slate-700">
                       <Info size={18} className="mt-0.5 shrink-0 text-brand-500" aria-hidden /> {r}
@@ -520,13 +533,13 @@ export default function TourDetailPage() {
 
             {bring.length > 0 && (
               <Section title="What to bring">
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {bring.map((r) => (
-                    <li key={r} className="flex items-start gap-2 text-slate-700">
+                <MoreList items={bring} limit={5} className="grid gap-2 sm:grid-cols-2" itemClass="flex items-start gap-2 text-slate-700">
+                  {(r) => (
+                    <>
                       <Backpack size={18} className="mt-0.5 shrink-0 text-sea-600" aria-hidden /> {r}
-                    </li>
-                  ))}
-                </ul>
+                    </>
+                  )}
+                </MoreList>
               </Section>
             )}
 
@@ -549,13 +562,11 @@ export default function TourDetailPage() {
             {/* The full cancellation and refund policy is shown in the booking form (review step), so not repeated here. */}
             <Section title="Reviews" id="reviews">
               {tour.reviews?.length ? (
-                <div className="grid gap-4 md:grid-cols-2">
-                  {tour.reviews.map((r) => (
-                    <ReviewCard key={r.id} review={r} />
-                  ))}
-                </div>
+                <MoreList items={tour.reviews} limit={3} noun="reviews" className="grid gap-3 sm:gap-4 md:grid-cols-2">
+                  {(r) => <ReviewCard review={r} />}
+                </MoreList>
               ) : (
-                <EmptyState title="No reviews yet" className="border-0 p-6">
+                <EmptyState title="No reviews yet" className="border-0 p-2 sm:p-6">
                   Guests can leave a review after their tour.
                 </EmptyState>
               )}

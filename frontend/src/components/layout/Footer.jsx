@@ -20,17 +20,19 @@ export default function Footer() {
     <footer className="mt-auto bg-brand-900 text-brand-100">
       <div className="h-1 bg-gradient-to-r from-brand-700 via-sea-400 to-accent-500" />
       {/* Phones: the two link lists sit side by side, so the footer is half as long */}
-      <Container className="grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-4">
+      <Container className="grid grid-cols-2 gap-x-6 gap-y-6 py-8 sm:gap-y-10 sm:py-12 lg:grid-cols-4">
         <div className="col-span-2 lg:col-span-1">
-          <img src="/brand/logo.jpg" alt="" className="mb-4 h-16 w-16 rounded-xl bg-white object-contain p-1" />
-          <p className="font-display text-lg font-bold text-white">{company.name || 'On-It Palawan Travel and Tours Services'}</p>
+          <div className="flex items-center gap-3 lg:block">
+            <img src="/brand/logo.jpg" alt="" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1 sm:h-16 sm:w-16 lg:mb-4" />
+            <p className="font-display font-bold text-white sm:text-lg">{company.name || 'On-It Palawan Travel and Tours Services'}</p>
+          </div>
           {company.tagline && <p className="mt-1 text-sm">{company.tagline}</p>}
           <p className="mt-3 text-sm text-brand-200">Reserve online, pay us directly. No payment is taken on this website.</p>
         </div>
 
         <div>
-          <p className="mb-3 font-display font-semibold text-white">Explore</p>
-          <ul className="space-y-1 text-sm">
+          <p className="mb-2 font-display font-semibold text-white sm:mb-3">Explore</p>
+          <ul className="text-sm sm:space-y-1">
             {NAV_LINKS.map((l) => (
               <li key={l.to}>
                 <Link to={l.to} className="inline-block py-1 hover:text-sea-300">
@@ -42,8 +44,8 @@ export default function Footer() {
         </div>
 
         <div>
-          <p className="mb-3 font-display font-semibold text-white">Bookings</p>
-          <ul className="space-y-1 text-sm">
+          <p className="mb-2 font-display font-semibold text-white sm:mb-3">Bookings</p>
+          <ul className="text-sm sm:space-y-1">
             <li><Link to="/tours" className="inline-block py-1 hover:text-sea-300">Reserve a tour</Link></li>
             <li><Link to="/vans" className="inline-block py-1 hover:text-sea-300">Book a van transfer</Link></li>
             <li><Link to="/bookings/track" className="inline-block py-1 hover:text-sea-300">Track my reservation</Link></li>
@@ -54,8 +56,8 @@ export default function Footer() {
         </div>
 
         <div className="col-span-2 lg:col-span-1">
-          <p className="mb-3 font-display font-semibold text-white">Contact</p>
-          <ul className="space-y-3 text-sm">
+          <p className="mb-2 font-display font-semibold text-white sm:mb-3">Contact</p>
+          <ul className="space-y-2 text-sm sm:space-y-3">
             {company.address && (
               <li className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-sea-300" aria-hidden /> {company.address}</li>
             )}
@@ -89,7 +91,7 @@ export default function Footer() {
         </div>
       </Container>
       <div className="border-t border-white/10">
-        <Container className="flex flex-wrap items-center justify-between gap-2 py-5 text-xs text-brand-300">
+        <Container className="flex flex-wrap items-center justify-between gap-2 py-4 text-xs sm:py-5 text-brand-300">
           <span>
             © {new Date().getFullYear()} {businessName}. All rights reserved.
             {registration && <span className="block sm:inline sm:before:mx-2 sm:before:content-['·']">{registration}</span>}

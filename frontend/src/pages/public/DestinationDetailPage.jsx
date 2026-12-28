@@ -3,6 +3,7 @@ import { ChevronLeft, Compass } from 'lucide-react'
 import Container from '../../components/ui/Container'
 import Photo from '../../components/ui/Photo'
 import ReadMore from '../../components/ui/ReadMore'
+import { HangingWaves, Sea, SolidWaves } from '../../components/sea/SeaParts'
 import SectionHeading from '../../components/ui/SectionHeading'
 import { EmptyState, ErrorState, PageSkeleton } from '../../components/ui/States'
 import TourCarousel from '../../components/catalogue/TourCarousel'
@@ -28,10 +29,13 @@ export default function DestinationDetailPage() {
   const photos = d.images ?? []
   return (
     <>
-      <section className="relative overflow-hidden bg-brand-900">
+      <section className="relative overflow-clip bg-brand-900">
         <Photo src={d.coverImageUrl} alt="" width={1600} variant={d.id + 1} className="absolute inset-0 h-full w-full opacity-70" />
         <div className="absolute inset-0 bg-gradient-to-t from-brand-950/90 via-brand-900/40 to-brand-900/20" />
-        <Container className="relative pb-6 pt-6 sm:pb-16">
+        <Sea className="inset-0 [--sea-wave-height:clamp(2.25rem,4vw,3.75rem)]">
+          <SolidWaves />
+        </Sea>
+        <Container className="relative pb-16 pt-6 sm:pb-24">
           <Link to="/destinations" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-100 hover:text-white">
             <ChevronLeft size={16} aria-hidden /> All destinations
           </Link>
@@ -42,6 +46,7 @@ export default function DestinationDetailPage() {
           </div>
         </Container>
       </section>
+      <HangingWaves />
 
       <Container className="py-8 sm:py-12">
         {d.description && (

@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Compass, MessageCircle, SearchCheck } from 'lucide-react'
 import Container from '../ui/Container'
 import Reveal from '../ui/Reveal'
-import SeaDecor from './SeaDecor'
-import { PanelWaves, Pearls, Sea } from './SeaParts'
+import SeaDecor from '../sea/SeaDecor'
+import { PanelWaves, Pearls, Sea } from '../sea/SeaParts'
 
 const PEARLS = [[3, 22, 17, 4, 18], [14, 12, 14, 9, -14], [31, 16, 19, 1, 20], [52, 12, 15, 12, -16], [69, 20, 21, 6, 18], [86, 13, 16, 10, -16], [95, 24, 18, 2, -20]]
 

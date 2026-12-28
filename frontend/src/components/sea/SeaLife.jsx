@@ -1,5 +1,5 @@
 /**
- * Hand-drawn sea life for the home page, in the colours of the logo. Each one fills the width of the box it is in.
+ * Hand-drawn sea life for the website, in the colours of the logo. Each one fills the width of the box it is in.
  * They are placed by SeaDecor.jsx, which hides them from screen readers.
  */
 const at = (cx, cy, r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)].map((n) => n.toFixed(1)).join(' ')

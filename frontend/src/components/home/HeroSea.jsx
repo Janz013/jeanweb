@@ -1,4 +1,4 @@
-import { Glows, Pearls, Sea, Waves } from './SeaParts'
+import { Glows, Pearls, Sea, Waves } from '../sea/SeaParts'
 
 const GLOWS = [
   { top: '-30%', left: '-12%', size: '44rem', color: 'rgba(255, 148, 184, 0.6)', duration: '17s', delay: '0s' },

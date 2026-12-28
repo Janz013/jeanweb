@@ -1,4 +1,4 @@
-import { Glows, Pearls, Sea } from './SeaParts'
+import { Glows, Pearls, Sea } from '../sea/SeaParts'
 
 // Two arrangements, so neighbouring sections do not move alike.
 const LOOKS = [

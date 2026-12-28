@@ -4,6 +4,7 @@ import Navbar from './Navbar'
 import Footer from './Footer'
 import AmbientBackground from './AmbientBackground'
 import ChatButton from './ChatButton'
+import { PageBackdrop, Seabed } from './PageSea'
 
 /** Scroll to the top on page change, or to #anchor when the URL has one. */
 function ScrollManager() {
@@ -22,14 +23,18 @@ function ScrollManager() {
 }
 
 export default function SiteLayout() {
+  // The home page has its own, livelier sea.
+  const home = useLocation().pathname === '/'
   return (
     <div className="relative isolate flex min-h-screen flex-col">
       <AmbientBackground />
+      {!home && <PageBackdrop />}
       <ScrollManager />
       <Navbar />
       <main id="main" className="flex-1">
         <Outlet />
       </main>
+      {!home && <Seabed />}
       <Footer />
       <ChatButton />
     </div>

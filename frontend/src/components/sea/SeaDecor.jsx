@@ -80,6 +80,45 @@ const SCENES = {
       <Item turn={10} delay={1} className="right-[17%] top-28 hidden w-10 xl:block"><SandDollar /></Item>
     </>
   ),
+  // Page banners: beside the short label on phones; from tablets up, in the empty corners left by the round photo.
+  banner0: (
+    <>
+      <Item turn={-14} className="right-5 top-4 w-11 md:hidden"><Starfish /></Item>
+      <Item turn={-14} className="bottom-14 left-[52%] hidden w-14 md:block lg:w-16"><Starfish /></Item>
+      <Item turn={14} delay={3} className="left-[53%] top-4 hidden w-9 md:block lg:w-11"><Shell /></Item>
+    </>
+  ),
+  banner1: (
+    <>
+      <Item turn={12} className="right-5 top-4 w-11 md:hidden"><Shell /></Item>
+      <Item turn={-10} className="bottom-14 left-[52%] hidden w-14 md:block lg:w-16"><Shell /></Item>
+      <Item turn={18} delay={3} className="left-[53%] top-4 hidden w-9 md:block lg:w-11"><Starfish color="pink" /></Item>
+    </>
+  ),
+  banner2: (
+    <>
+      <Item turn={16} className="right-5 top-4 w-11 md:hidden"><Starfish color="peach" /></Item>
+      <Item turn={12} className="bottom-14 left-[52%] hidden w-14 md:block lg:w-16"><SandDollar /></Item>
+      <Item turn={-18} delay={3} className="left-[53%] top-4 hidden w-9 md:block lg:w-11"><Starfish /></Item>
+    </>
+  ),
+  seabed: (
+    <>
+      <School className="top-3 sm:top-8" />
+      <Reef side="left" className="bottom-14 sm:bottom-24" />
+      <Reef side="right" className="bottom-14 sm:bottom-24" />
+      <Item turn={-16} className="bottom-16 left-[34%] w-8 sm:bottom-28 sm:left-[24%] sm:w-14"><Starfish /></Item>
+      <Item turn={10} delay={2} className="bottom-16 right-[32%] w-8 sm:bottom-28 sm:right-[26%] sm:w-14"><Shell /></Item>
+    </>
+  ),
+  // Only where the margins beside the page are wide enough.
+  margins: (
+    <>
+      <Item move="sea-swim" turn={24} className="left-4 top-[46%] hidden w-20 opacity-80 min-[1500px]:block"><Turtle /></Item>
+      <Item turn={-14} delay={3} className="right-6 top-[38%] hidden w-16 opacity-80 min-[1500px]:block"><Starfish color="pink" /></Item>
+      <Item turn={12} delay={1} className="right-10 top-[66%] hidden w-11 opacity-80 min-[1500px]:block"><SandDollar /></Item>
+    </>
+  ),
   panel: (
     <>
       <Item turn={-18} className="-left-2 -top-2 w-10 max-[359px]:hidden sm:max-md:hidden md:left-5 md:top-6 md:w-12 xl:left-6 xl:top-6 xl:w-24"><Starfish color="peach" /></Item>
@@ -89,7 +128,7 @@ const SCENES = {
   ),
 }
 
-/** The drawings that decorate one part of the home page. */
+/** The drawings that decorate one part of a page. */
 export default function SeaDecor({ scene }) {
   return <Sea className="inset-0">{SCENES[scene]}</Sea>
 }

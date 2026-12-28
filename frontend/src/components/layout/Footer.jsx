@@ -18,7 +18,7 @@ export default function Footer() {
   const registration = [legal.registrationNo, legal.dotAccreditationNo && `DOT accreditation ${legal.dotAccreditationNo}`].filter(Boolean).join(' · ')
 
   return (
-    <footer className="mt-auto overflow-hidden rounded-t-[2rem] bg-brand-900 text-brand-100 sm:rounded-t-[3.5rem]">
+    <footer className="relative mt-auto overflow-hidden rounded-t-[2rem] bg-brand-900 text-brand-100 sm:rounded-t-[3.5rem]">
       <div className="h-1.5 bg-gradient-to-r from-accent-300 via-accent-600 to-brand-500" />
       {/* Phones: the two link lists sit side by side, so the footer is half as long */}
       <Container className="grid grid-cols-2 gap-x-6 gap-y-6 py-8 sm:gap-y-10 sm:py-12 lg:grid-cols-4">

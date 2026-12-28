@@ -3,6 +3,7 @@ import { CheckCircle2, Compass, Eye, ShieldAlert, Target } from 'lucide-react'
 import Container from '../../components/ui/Container'
 import PageHeader from '../../components/ui/PageHeader'
 import ReadMore from '../../components/ui/ReadMore'
+import Reveal from '../../components/ui/Reveal'
 import SectionHeading from '../../components/ui/SectionHeading'
 import Button from '../../components/ui/Button'
 import { Loading } from '../../components/ui/States'
@@ -35,12 +36,12 @@ export default function AboutPage() {
         <>
           <section className="py-8 sm:py-16">
             <Container className="grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
-              <div>
+              <Reveal>
                 <SectionHeading eyebrow="Who we are" title="Local guides, trips made easy" />
                 <ReadMore lines={5} className="whitespace-pre-line text-slate-600" about="us">
                   {[about.background || DEFAULT_BACKGROUND, about.history].filter(Boolean).join('\n\n')}
                 </ReadMore>
-              </div>
+              </Reveal>
               <img src="/brand/logo-badge.webp" alt={`${name} logo`} className="mx-auto hidden w-full max-w-sm rounded-full shadow-lg sm:block" />
             </Container>
           </section>
@@ -64,7 +65,7 @@ export default function AboutPage() {
           <section className="py-8 sm:py-16">
             <Container className="grid gap-8 sm:gap-10 lg:grid-cols-2">
               {about.services?.length > 0 && (
-                <div>
+                <Reveal>
                   <SectionHeading eyebrow="What we offer" title="Our services" />
                   <ul className="space-y-2 max-sm:text-sm sm:space-y-3">
                     {about.services.map((s) => (
@@ -73,10 +74,10 @@ export default function AboutPage() {
                       </li>
                     ))}
                   </ul>
-                </div>
+                </Reveal>
               )}
               {about.whyChooseUs?.length > 0 && (
-                <div>
+                <Reveal>
                   <SectionHeading eyebrow="Why travel with us" title="Why choose us" />
                   <ul className="space-y-2 max-sm:text-sm sm:space-y-3">
                     {about.whyChooseUs.map((s) => (
@@ -85,7 +86,7 @@ export default function AboutPage() {
                       </li>
                     ))}
                   </ul>
-                </div>
+                </Reveal>
               )}
             </Container>
           </section>

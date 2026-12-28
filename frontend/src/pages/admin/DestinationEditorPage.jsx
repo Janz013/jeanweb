@@ -206,7 +206,7 @@ function DestinationForm({ destination }) {
           <Section id="visibility" icon={Eye} title="Visibility" description="Whether guests can see this destination.">
             <div className="space-y-4">
               <StatusPicker name="status" register={register} options={STATUS_OPTIONS} />
-              <FeatureToggle register={register} text="Show it in the Where we go section of the home page." />
+              <FeatureToggle register={register} text="Show it in the Places worth the trip section of the home page." />
             </div>
           </Section>
 

@@ -13,10 +13,10 @@ import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 
 const STEPS = [
-  { icon: Search, title: 'Choose a tour', text: 'Browse our packages and pick the departure date that suits you.' },
-  { icon: ClipboardList, title: 'Reserve online', text: 'Enter your traveler details. No payment is taken on the website.' },
-  { icon: CalendarCheck, title: 'We confirm', text: 'Our team reviews your reservation and emails you the confirmation.' },
-  { icon: Wallet, title: 'Pay us directly', text: 'Pay by cash, GCash, Maya or bank transfer, then enjoy your trip.' },
+  { icon: Search, title: 'Find your day', text: 'Open a tour you like and choose from its available dates.' },
+  { icon: ClipboardList, title: 'Tell us who is coming', text: 'Add your guests and send the reservation. There is nothing to pay yet.' },
+  { icon: CalendarCheck, title: 'Watch your inbox', text: 'We check the details and email you once your trip is confirmed.' },
+  { icon: Wallet, title: 'Pay, then pack', text: 'Settle with our team by GCash, Maya, bank transfer or cash.' },
 ]
 
 export default function HomePage() {
@@ -41,16 +41,16 @@ export default function HomePage() {
         <Container className="relative grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:py-20">
           <div className="text-center lg:text-left">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-sea-700 shadow-sm">
-              <BadgeCheck size={16} aria-hidden /> Puerto Princesa, Palawan
+              <BadgeCheck size={16} aria-hidden /> Based in Puerto Princesa
             </p>
             <h1 className="text-[2.6rem] font-bold leading-[1.08] text-brand-800 sm:text-6xl xl:text-7xl">
-              Discover Palawan with <span className="italic text-accent-600">a local team</span>
+              Come find Palawan’s <span className="italic text-accent-600">hidden pearls</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-slate-600 sm:text-lg lg:mx-0">
-              Day tours to the Underground River and beyond, with licensed guides, hotel pick-up and fees included. Reserve your tour online in minutes.
+              Drift through the Underground River, then see what else is waiting around the city. We fetch you from your hotel, bring a licensed guide and take care of the fees.
             </p>
             <Button to="/tours" size="lg" className="mt-7 shadow-lg shadow-accent-600/25">
-              <Search size={18} aria-hidden /> Find tours
+              See our tours <ArrowRight size={18} aria-hidden />
             </Button>
           </div>
           <HeroPhotoStack backdrop={backdrop} photos={heroPhotos} />
@@ -67,19 +67,19 @@ export default function HomePage() {
           <section className="bg-white py-10 sm:py-20">
             <Container>
               <SectionHeading
-                eyebrow="Tour packages"
-                title="Popular tours"
-                subtitle="Our most-booked trips, with everything you need already included."
+                eyebrow="Most reserved"
+                title="Guest favorites"
+                subtitle="The trips our guests choose most. Open one to see what is included and when it runs."
                 action={
                   <Button to="/tours" variant="outline">
-                    All tours <ArrowRight size={16} aria-hidden />
+                    See every tour <ArrowRight size={16} aria-hidden />
                   </Button>
                 }
               />
               {loading ? (
                 <CardSkeletons />
               ) : (
-                tours?.length > 0 && <TourCarousel tours={tours} label="Popular tours" />
+                tours?.length > 0 && <TourCarousel tours={tours} label="Guest favorites" />
               )}
             </Container>
           </section>
@@ -89,11 +89,11 @@ export default function HomePage() {
             <section className="bg-brand-50 py-10 sm:py-20">
               <Container>
                 <SectionHeading
-                  eyebrow="Destinations"
-                  title="Where we go"
+                  eyebrow="Around Palawan"
+                  title="Places worth the trip"
                   action={
                     <Button to="/destinations" variant="outline">
-                      All destinations <ArrowRight size={16} aria-hidden />
+                      See every place <ArrowRight size={16} aria-hidden />
                     </Button>
                   }
                 />
@@ -117,7 +117,7 @@ export default function HomePage() {
           {why.length > 0 && (
             <section className="bg-white py-10 sm:py-20">
               <Container>
-                <SectionHeading eyebrow="Why book with us" title="Travel with a local team you can trust" align="center" />
+                <SectionHeading eyebrow="Why East Jeanna" title="You enjoy the day, we handle the details" align="center" />
                 <ul className="grid gap-2 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
                   {why.map((item) => (
                     <li key={item} className="flex items-start gap-3 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100 sm:block sm:p-6">
@@ -134,9 +134,9 @@ export default function HomePage() {
           <section className="bg-gradient-to-b from-brand-50 to-accent-50 py-10 sm:py-20">
             <Container>
               <SectionHeading
-                eyebrow="How booking works"
-                title="Reserve now, pay us directly"
-                subtitle="No card or e-wallet checkout on the website. Your spot is saved while we review your reservation."
+                eyebrow="Four easy steps"
+                title="From picking a date to packing a bag"
+                subtitle="There is no online checkout. We hold your spot while we look over your reservation, and you pay our team directly."
                 align="center"
               />
               <ol className="relative grid gap-5 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
@@ -160,7 +160,7 @@ export default function HomePage() {
           {data?.testimonials?.length > 0 && (
             <section className="bg-white py-10 sm:py-20">
               <Container>
-                <SectionHeading eyebrow="Testimonials" title="What our guests say" align="center" />
+                <SectionHeading eyebrow="Guest stories" title="Straight from our travelers" align="center" />
                 <MoreList items={data.testimonials} limit={3} noun="reviews" className="grid gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
                   {(r) => <ReviewCard review={r} />}
                 </MoreList>
@@ -168,7 +168,7 @@ export default function HomePage() {
             </section>
           )}
 
-          {/* Closing call to action, in the same style as "How booking works" */}
+          {/* Closing call to action, in the same style as the booking steps */}
           <HomeCta />
         </>
       )}

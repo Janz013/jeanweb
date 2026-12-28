@@ -5,6 +5,6 @@ const SITE = AGENCY_NAME
 
 export default function usePageTitle(title) {
   useEffect(() => {
-    document.title = title ? `${title} | ${SITE}` : `${SITE} | Puerto Princesa Tours`
+    document.title = title ? `${title} | ${SITE}` : `${SITE} | Palawan Day Tours and Van Transfers`
   }, [title])
 }

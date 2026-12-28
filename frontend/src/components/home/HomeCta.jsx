@@ -3,9 +3,9 @@ import { ArrowRight, Compass, MessageCircle, SearchCheck } from 'lucide-react'
 import Container from '../ui/Container'
 
 const ACTIONS = [
-  { to: '/tours', icon: Compass, title: 'Browse tours', text: 'See every package, its inclusions and the open departure dates.', cta: 'Find your tour' },
-  { to: '/bookings/track', icon: SearchCheck, title: 'Track your booking', text: 'Already reserved? Check its status, payments and pick-up time.', cta: 'Track booking' },
-  { to: '/contact', icon: MessageCircle, title: 'Ask a question', text: 'Group trip or special request? Message us and we will reply by email.', cta: 'Contact us' },
+  { to: '/tours', icon: Compass, title: 'Plan a day out', text: 'Compare our tours, check what each one includes and find an open date.', cta: 'Compare tours' },
+  { to: '/bookings/track', icon: SearchCheck, title: 'Look up a reservation', text: 'See if it is confirmed, what you have paid and when we will pick you up.', cta: 'Open my reservation' },
+  { to: '/contact', icon: MessageCircle, title: 'Talk to us first', text: 'Coming with a big group, or planning something special? Tell us and we will email you back.', cta: 'Send a message' },
 ]
 
 /** Closing call to action on the home page: a pink panel with a heading and three link cards. */
@@ -15,8 +15,8 @@ export default function HomeCta() {
       <Container>
         <div className="rounded-[2rem] bg-gradient-to-br from-accent-600 to-brand-700 p-5 sm:rounded-[3rem] sm:p-12">
           <div className="mb-6 text-center sm:mb-10">
-            <h2 className="text-[1.7rem] font-bold leading-tight text-white sm:text-4xl">Ready for the Underground River?</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-white">Pick a date, reserve your tour, and we will take care of the rest.</p>
+            <h2 className="text-[1.7rem] font-bold leading-tight text-white sm:text-4xl">Your Palawan story starts here</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-white">Choose a tour, check on a trip you have reserved, or ask us anything before you decide.</p>
           </div>
           <ul className="grid gap-3 sm:gap-5 md:grid-cols-3">
             {ACTIONS.map((a) => (

@@ -28,7 +28,7 @@ export default function Footer() {
             <p className="font-display font-bold text-white sm:text-lg">{company.name || AGENCY_NAME}</p>
           </div>
           {company.tagline && <p className="mt-1 text-sm">{company.tagline}</p>}
-          <p className="mt-3 text-sm text-brand-200">Reserve online, pay us directly. No payment is taken on this website.</p>
+          <p className="mt-3 text-sm text-brand-200">Save your spot here, then settle with our team. This website does not take payments.</p>
         </div>
 
         <div>

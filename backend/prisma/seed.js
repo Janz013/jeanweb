@@ -85,10 +85,10 @@ const ABOUT = {
   vision: null,
   services: ['Puerto Princesa day tours', 'Underground River tours', 'Van transfers'],
   whyChooseUs: [
-    'Licensed tour guides, boatmen and drivers',
-    'Roundtrip van transfers from your hotel in the city',
-    'Environmental and parking fees already included',
-    'Easy online reservation, then pay us directly',
+    'Licensed guides, boatmen and drivers on every trip',
+    'We fetch you from your city hotel and bring you back',
+    'Environmental and parking fees are in the price',
+    'Reserve online now, settle with our team later',
   ],
 };
 
@@ -111,7 +111,7 @@ const DESTINATIONS = [
     city: 'Puerto Princesa City, Palawan',
     isFeatured: true,
     shortDescription:
-      "Palawan's capital and gateway to the Underground River, island-hopping in Honda Bay, and the city's food and culture.",
+      'Start here for the Underground River, the islands of Honda Bay, and slow afternoons of good food in the city.',
     description:
       'Puerto Princesa is the capital of Palawan and the jump-off point for some of the province’s best-known trips. ' +
       'It is home to the Puerto Princesa Subterranean River National Park, a UNESCO World Heritage Site and one of the ' +
@@ -140,7 +140,7 @@ const PACKAGES = [
       'Wear comfortable clothes and footwear that can get wet.',
     isFeatured: true,
     shortDescription:
-      'Paddle into the Puerto Princesa Underground River, a UNESCO World Heritage Site and one of the New 7 Wonders of Nature.',
+      'Glide by paddle boat into a vast limestone cave, on a river that UNESCO lists as a World Heritage Site.',
     description:
       'Travel from Puerto Princesa City to Sabang, the jump-off point of the Puerto Princesa Subterranean River National Park. ' +
       'From the wharf, a short boat ride takes you along the coast to the mouth of the Underground River, one of the longest ' +

@@ -21,10 +21,10 @@ describe('HomePage', () => {
     renderAt('/', <Route path="/" element={<HomePage />} />)
     expect(await screen.findByRole('heading', { name: 'Underground River Tour' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Puerto Princesa' })).toBeInTheDocument()
-    expect(screen.getByText('Reserve now, pay us directly')).toBeInTheDocument()
+    expect(screen.getByText('From picking a date to packing a bag')).toBeInTheDocument()
     expect(screen.getByText('Licensed tour guides, boatmen and drivers')).toBeInTheDocument()
     // No testimonials yet, so that section is hidden.
-    expect(screen.queryByText('What our guests say')).not.toBeInTheDocument()
+    expect(screen.queryByText('Straight from our travelers')).not.toBeInTheDocument()
   })
 
   it('the hero button takes the visitor to all tours', async () => {
@@ -33,7 +33,7 @@ describe('HomePage', () => {
     await screen.findByRole('heading', { name: 'Underground River Tour' })
     expect(screen.queryByLabelText('Destination')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Travel date')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: /find tours/i }))
+    await user.click(screen.getByRole('link', { name: /see our tours/i }))
     expect(screen.getByTestId('location')).toHaveTextContent('/tours')
   })
 })

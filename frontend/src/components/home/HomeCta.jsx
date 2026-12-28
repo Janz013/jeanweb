@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Compass, MessageCircle, SearchCheck } from 'lucide-react'
 import Container from '../ui/Container'
+import Reveal from '../ui/Reveal'
+import { PanelWaves, Pearls, Sea } from './SeaParts'
+
+const PEARLS = [[3, 22, 17, 4, 18], [14, 12, 14, 9, -14], [31, 16, 19, 1, 20], [52, 12, 15, 12, -16], [69, 20, 21, 6, 18], [86, 13, 16, 10, -16], [95, 24, 18, 2, -20]]
 
 const ACTIONS = [
   { to: '/tours', icon: Compass, title: 'Plan a day out', text: 'Compare our tours, check what each one includes and find an open date.', cta: 'Compare tours' },
@@ -11,16 +15,20 @@ const ACTIONS = [
 /** Closing call to action on the home page: a pink panel with a heading and three link cards. */
 export default function HomeCta() {
   return (
-    <section className="bg-white py-10 sm:py-20">
+    <section className="relative -mt-px bg-white py-10 sm:py-20">
       <Container>
-        <div className="rounded-[2rem] bg-gradient-to-br from-accent-600 to-brand-700 p-5 sm:rounded-[3rem] sm:p-12">
-          <div className="mb-6 text-center sm:mb-10">
+        <Reveal className="relative overflow-clip rounded-[2rem] bg-gradient-to-br from-accent-600 to-brand-700 p-5 sm:rounded-[3rem] sm:p-12">
+          <Sea className="inset-0">
+            <Pearls items={PEARLS} />
+            <PanelWaves />
+          </Sea>
+          <div className="relative mb-6 text-center sm:mb-10">
             <h2 className="text-[1.7rem] font-bold leading-tight text-white sm:text-4xl">Your Palawan story starts here</h2>
             <p className="mx-auto mt-3 max-w-2xl text-white">Choose a tour, check on a trip you have reserved, or ask us anything before you decide.</p>
           </div>
-          <ul className="grid gap-3 sm:gap-5 md:grid-cols-3">
-            {ACTIONS.map((a) => (
-              <li key={a.to}>
+          <ul className="relative grid gap-3 sm:gap-5 md:grid-cols-3">
+            {ACTIONS.map((a, i) => (
+              <Reveal as="li" key={a.to} delay={150 + i * 120}>
                 <Link
                   to={a.to}
                   className="group flex h-full flex-col rounded-2xl bg-white p-5 transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:p-6"
@@ -36,10 +44,10 @@ export default function HomeCta() {
                     {a.cta} <ArrowRight size={16} className="transition group-hover:translate-x-1" aria-hidden />
                   </span>
                 </Link>
-              </li>
+              </Reveal>
             ))}
           </ul>
-        </div>
+        </Reveal>
       </Container>
     </section>
   )

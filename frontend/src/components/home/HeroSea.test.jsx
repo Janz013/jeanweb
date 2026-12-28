@@ -11,7 +11,7 @@ describe('HeroSea', () => {
 
   it('draws waves that end at the height they start, so the loop has no jump', () => {
     const { container } = render(<HeroSea />)
-    const paths = [...container.querySelectorAll('.hero-wave path')].map((p) => p.getAttribute('d'))
+    const paths = [...container.querySelectorAll('.sea-wave path')].map((p) => p.getAttribute('d'))
     expect(paths).toHaveLength(4)
     for (const d of paths) {
       const start = d.match(/^M0 (\d+)/)[1]

@@ -210,55 +210,80 @@
   to { transform: scale(1.12); }
 }
 
-/* Home hero (HeroSea.jsx): drifting glows, rising pearls and rolling waves. Only transform and opacity move. */
-.hero-glow {
+/* Home sea (SeaParts.jsx): drifting glows, rising pearls and rolling waves. Only transform and opacity move. */
+.sea-glow {
   position: absolute;
   border-radius: 9999px;
-  animation: hero-glow 20s ease-in-out infinite alternate;
+  animation: sea-glow 20s ease-in-out infinite alternate;
 }
-@keyframes hero-glow {
+@keyframes sea-glow {
   from { transform: translate(-3rem, -1rem) scale(0.92); }
   to { transform: translate(7rem, 4rem) scale(1.15); }
 }
 
 /* As tall as the hero, so moving it by its own height carries the pearl from bottom to top. */
-.hero-pearl-track {
+.sea-pearl-track {
   position: absolute;
   top: 0;
   height: 100%;
-  animation: hero-rise 18s linear infinite;
+  animation: sea-rise 18s linear infinite;
 }
-@keyframes hero-rise {
+@keyframes sea-rise {
   0% { transform: translateY(92%); opacity: 0; }
   12% { opacity: 0.9; }
   75% { opacity: 0.75; }
   100% { transform: translateY(-5%); opacity: 0; }
 }
-.hero-pearl {
+.sea-pearl {
   display: block;
   border-radius: 9999px;
   background: radial-gradient(circle at 34% 30%, #ffffff 0%, #fff4f0 28%, #ffd9e0 62%, #f3a9c1 100%);
   box-shadow: 0 4px 12px rgba(214, 31, 105, 0.18);
-  animation: hero-sway 4.5s ease-in-out infinite alternate;
+  animation: sea-sway 4.5s ease-in-out infinite alternate;
 }
-@keyframes hero-sway {
+@keyframes sea-sway {
   from { transform: translateX(0); }
   to { transform: translateX(var(--sway, 20px)); }
 }
 
-.hero-wave {
+.sea-wave {
   position: absolute;
   bottom: -3px;
   left: 0;
   width: max(200%, 1800px);
-  height: clamp(5rem, 9vw, 8.5rem);
-  animation: hero-wave 20s linear infinite;
+  height: var(--sea-wave-height, clamp(5rem, 9vw, 8.5rem));
+  animation: sea-wave 20s linear infinite;
 }
-@keyframes hero-wave { to { transform: translateX(-50%); } }
+@keyframes sea-wave { to { transform: translateX(-50%); } }
+
+.sea-edge { --sea-wave-height: clamp(3rem, 5.5vw, 5rem); height: var(--sea-wave-height); }
+.sea-faded { mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.sea.is-paused * { animation-play-state: paused !important; }
+
+/* The booking steps: a pearl rolls along the dashed line, and each step's icon ripples as it passes. */
+.step-pearl { position: absolute; top: -9px; left: 0; width: 100%; animation: step-roll 9s linear infinite; }
+.step-pearl .sea-pearl { width: 16px; height: 16px; animation: none; }
+@keyframes step-roll {
+  0% { transform: translateX(0); opacity: 0; }
+  6%, 84% { opacity: 1; }
+  90%, 100% { transform: translateX(100%); opacity: 0; }
+}
+.step-ripple { position: absolute; inset: 0; border-radius: 9999px; box-shadow: 0 0 0 3px var(--color-accent-400); opacity: 0; animation: step-ripple 9s ease-out infinite; }
+@keyframes step-ripple {
+  0% { transform: scale(1); opacity: 0.9; }
+  16%, 100% { transform: scale(1.75); opacity: 0; }
+}
+
+/* Reveal (Reveal.jsx): content glides in the first time it is scrolled into view. */
+.reveal { opacity: 0; transform: translateY(36px); }
+.reveal.is-in { opacity: 1; transform: none; transition: opacity 0.7s ease-out, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-sea * { animation: none !important; }
-  .hero-pearl-track { display: none; }
+  .sea * { animation: none !important; }
+  .sea-pearl-track,
+  .step-pearl,
+  .step-ripple { display: none; }
+  .reveal { opacity: 1; transform: none; transition: none !important; }
   .scenery *,
   .ambient-blob {
     animation: none !important;

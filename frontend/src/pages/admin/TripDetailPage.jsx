@@ -122,13 +122,13 @@ export default function TripDetailPage() {
                 </Btn>
               )
             })}
-            <a href={`${api.defaults.baseURL ?? '/api'}/admin/trips/${t.id}/print`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-slate-50">
+            <a href={`${api.defaults.baseURL ?? '/api'}/admin/trips/${t.id}/print`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-brand-700 transition hover:border-brand-400 hover:bg-brand-50">
               <Printer size={16} aria-hidden /> Print slip
             </a>
           </>
         }
       />
-      <div className="mb-6 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6">
         <StatusBadge status={t.status === 'PENDING' && t.accepted ? 'ACCEPTED' : t.status} />
         <StatusBadge status={t.paymentStatus} kind="payment" />
         {t.bookings.some((b) => b.status === 'PENDING') && Number(t.depositDue) > 0 && (
@@ -155,7 +155,7 @@ export default function TripDetailPage() {
       )}
 
       {/* One column, top to bottom: the tours, payment, then who booked. */}
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
           <Panel title={`Tours (${t.bookings.length})`} padded={false}>
             <ul className="divide-y divide-slate-100">
               {t.bookings.map((b) => (
@@ -179,7 +179,7 @@ export default function TripDetailPage() {
                   <div className="w-full text-sm sm:w-auto sm:text-right">
                     <p className="font-semibold tabular-nums text-slate-800">{peso(b.totalAmount)}</p>
                     {Number(b.balance) > 0 && !['REJECTED', 'CANCELLED'].includes(b.status) && <p className="tabular-nums text-rose-700">Balance {peso(b.balance)}</p>}
-                    <Link to={`/admin/reservations/${b.id}`} className="mt-1 inline-block text-xs font-semibold text-sea-700 hover:underline">
+                    <Link to={`/admin/reservations/${b.id}`} className="mt-1 inline-block text-xs font-semibold text-sea-700 max-sm:py-2 hover:underline">
                       Open this tour
                     </Link>
                   </div>
@@ -243,10 +243,10 @@ export default function TripDetailPage() {
             ) : (
               <>
                 <p className="font-medium text-slate-800">{t.contactName}</p>
-                <a href={`mailto:${t.contactEmail}?subject=${encodeURIComponent(`Your reservation ${t.referenceNo}`)}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline">
+                <a href={`mailto:${t.contactEmail}?subject=${encodeURIComponent(`Your reservation ${t.referenceNo}`)}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline max-sm:mt-0 max-sm:py-2">
                   <Mail size={14} aria-hidden /> {t.contactEmail}
                 </a>
-                <a href={`tel:${t.contactPhone.replace(/[^\d+]/g, '')}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline">
+                <a href={`tel:${t.contactPhone.replace(/[^\d+]/g, '')}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline max-sm:mt-0 max-sm:py-2">
                   <Phone size={14} aria-hidden /> {t.contactPhone}
                 </a>
                 <Link to={`/admin/customers/detail?email=${encodeURIComponent(t.contactEmail)}`} className="mt-3 inline-block text-sm font-semibold text-sea-700 hover:underline">

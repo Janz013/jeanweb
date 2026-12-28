@@ -134,10 +134,10 @@ function PastList({ from, to }) {
         >
           {items.map((b) => (
             <tr key={b.id} className={picked.has(b.id) ? 'bg-rose-50/60' : ''}>
-              <td className="px-4 py-2.5">
+              <td className="rt-check px-4 py-2.5">
                 <input type="checkbox" checked={picked.has(b.id)} onChange={() => toggle(b.id)} aria-label={`Tick ${b.referenceNo}`} className="h-4 w-4 accent-rose-600" />
               </td>
-              <td className="px-4 py-2.5 font-mono text-xs">
+              <td className="rt-title px-4 py-2.5 font-mono text-xs">
                 <Link to={`/admin/reservations/${b.id}`} className="text-brand-700 hover:underline">
                   {b.referenceNo}
                 </Link>
@@ -148,7 +148,7 @@ function PastList({ from, to }) {
               </td>
               <td className="px-4 py-2.5 text-slate-700">{b.tourTitle}</td>
               <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{formatDate(b.travelDate)}</td>
-              <td className="px-4 py-2.5">
+              <td className="rt-corner px-4 py-2.5">
                 <StatusBadge status={b.status} />
               </td>
               <td className="px-4 py-2.5 text-xs text-slate-600">

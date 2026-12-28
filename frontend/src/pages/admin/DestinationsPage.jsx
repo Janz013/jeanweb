@@ -54,13 +54,13 @@ export default function DestinationsPage() {
                     </span>
                   </Link>
                 </td>
-                <td className="px-4 py-3 text-slate-700">{[d.city, d.region, d.country].filter(Boolean).join(', ')}</td>
-                <td className="px-4 py-3 text-right tabular-nums">
+                <td className="rt-two px-4 py-3 text-slate-700">{[d.city, d.region, d.country].filter(Boolean).join(', ')}</td>
+                <td className="rt-third px-4 py-3 text-right tabular-nums">
                   <Link to={`/admin/tours?destinationId=${d.id}`} className="text-sea-700 hover:underline">
                     {d.packageCount}
                   </Link>
                 </td>
-                <td className="px-4 py-3">
+                <td className="rt-corner px-4 py-3">
                   <Badge tone={STATUS_TONE[d.status]}>{titleCase(d.status)}</Badge>
                 </td>
               </tr>

@@ -72,20 +72,20 @@ export default function ToursPage({ kind = 'TOUR' }) {
                     </span>
                   </Link>
                 </td>
-                <td className="px-4 py-3 text-slate-700">{van && t.routeFrom ? `${t.routeFrom} → ${t.destination?.name ?? ''}` : t.destination?.name}</td>
-                <td className="px-4 py-3 text-slate-700">{van ? t.travelTime || '—' : duration(t.durationDays, t.durationNights)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{peso(t.price)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">
+                <td className={`${van ? 'rt-two' : 'rt-third'} px-4 py-3 text-slate-700`}>{van && t.routeFrom ? `${t.routeFrom} → ${t.destination?.name ?? ''}` : t.destination?.name}</td>
+                <td className="rt-third px-4 py-3 text-slate-700">{van ? t.travelTime || '—' : duration(t.durationDays, t.durationNights)}</td>
+                <td className="rt-third px-4 py-3 text-right tabular-nums">{peso(t.price)}</td>
+                <td className="rt-third px-4 py-3 text-right tabular-nums">
                   <Link to={`/admin/schedules?tourPackageId=${t.id}`} className="text-sea-700 hover:underline">
                     {t.scheduleCount}
                   </Link>
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums">
+                <td className="rt-third px-4 py-3 text-right tabular-nums">
                   <Link to={`/admin/reservations?tourPackageId=${t.id}`} className="text-sea-700 hover:underline">
                     {t.bookingCount}
                   </Link>
                 </td>
-                <td className="px-4 py-3">
+                <td className="rt-corner px-4 py-3">
                   <Badge tone={STATUS_TONE[t.status]}>{titleCase(t.status)}</Badge>
                 </td>
               </tr>

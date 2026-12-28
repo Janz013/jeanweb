@@ -73,7 +73,7 @@ function NextOut({ departures, today }) {
   const next = departures.find((d) => d.reservedSlots > 0) ?? departures[0]
   if (!next) return null
   return (
-    <Link to={`/admin/reservations?scheduleId=${next.id}`} className="group relative block h-40 bg-brand-800 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white md:h-auto md:min-h-48">
+    <Link to={`/admin/reservations?scheduleId=${next.id}`} className="group relative block h-32 bg-brand-800 sm:h-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white md:h-auto md:min-h-48">
       <Photo src={next.tourPackage?.coverImageUrl} alt="" width={800} variant={next.tourPackage?.id} className="absolute inset-0 h-full w-full" />
       <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-brand-900/90 px-4 py-3 text-white">
         <span className="min-w-0">
@@ -103,9 +103,9 @@ export default function OverviewPage() {
 
   return (
     <>
-      <section className="admin-card mb-5 grid overflow-hidden md:grid-cols-[1fr_minmax(0,24rem)]">
-        <div className="flex flex-col justify-center px-5 py-5 sm:px-7 sm:py-7">
-          <h1 className="text-2xl font-bold text-brand-800">Good day, {user?.firstName ?? 'there'}</h1>
+      <section className="admin-card mb-4 grid sm:mb-5 overflow-hidden md:grid-cols-[1fr_minmax(0,24rem)]">
+        <div className="flex flex-col justify-center px-4 py-4 sm:px-7 sm:py-7">
+          <h1 className="text-xl font-bold sm:text-2xl text-brand-800">Good day, {user?.firstName ?? 'there'}</h1>
           <p className="mt-1.5 text-sm text-slate-600">
             {formatLongDate(data.today)}
             {' · '}
@@ -119,14 +119,14 @@ export default function OverviewPage() {
             {' · '}
             <span className="font-semibold text-slate-900">{data.upcomingDepartures.length}</span> departure{data.upcomingDepartures.length === 1 ? '' : 's'} in the next 7 days
           </p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2 max-sm:*:flex-1 max-sm:*:whitespace-nowrap max-sm:*:px-3 sm:mt-5">
             {r.pending > 0 && (
               <BtnLink to="/admin/reservations?status=PENDING">
-                <ClipboardList size={16} aria-hidden /> Review reservations ({r.pending})
+                <ClipboardList size={16} className="max-sm:hidden" aria-hidden /> Review reservations ({r.pending})
               </BtnLink>
             )}
             <BtnLink to="/admin/tours/new" variant="outline">
-              <MapPinned size={16} aria-hidden /> Add a tour
+              <MapPinned size={16} className="max-sm:hidden" aria-hidden /> Add a tour
             </BtnLink>
           </div>
         </div>
@@ -143,13 +143,13 @@ export default function OverviewPage() {
 
       {/* Two columns that stack on their own, so a short panel never leaves a gap beside a tall one.
           The side column comes first in the page so phones show what needs doing before the chart. */}
-      <div className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
-        <div className="min-w-0 space-y-5 xl:col-start-3 xl:row-start-1">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 sm:mt-5 sm:gap-5 xl:grid-cols-3">
+        <div className="min-w-0 space-y-4 sm:space-y-5 xl:col-start-3 xl:row-start-1">
           <Panel title="Needs attention">
             <Attention attention={data.attention} />
           </Panel>
 
-          <Panel title="Next 7 days" padded={false} actions={<Link to="/admin/schedules?view=calendar" className="text-sm font-semibold text-sea-700 hover:underline">Calendar</Link>}>
+          <Panel title="Next 7 days" padded={false} actions={<Link to="/admin/schedules?view=calendar" className="text-sm font-semibold text-sea-700 hover:underline max-sm:-my-2 max-sm:py-2.5">Calendar</Link>}>
             {data.upcomingDepartures.length === 0 ? (
               <p className="p-5 text-sm text-slate-500">No departures in the next 7 days.</p>
             ) : (
@@ -160,7 +160,7 @@ export default function OverviewPage() {
                     const soon = when === 'Today' || when === 'Tomorrow'
                     return (
                     <li key={s.id}>
-                      <Link to={`/admin/reservations?scheduleId=${s.id}`} className="flex items-center gap-3 px-5 py-3 transition hover:bg-sea-50 focus-visible:bg-sea-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sea-500">
+                      <Link to={`/admin/reservations?scheduleId=${s.id}`} className="flex items-center gap-3 px-4 py-3 sm:px-5 transition hover:bg-sea-50 focus-visible:bg-sea-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sea-500">
                         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg text-center leading-none ${when === 'Today' ? 'bg-sea-600 text-white' : soon ? 'bg-sea-50 text-sea-800' : 'bg-slate-100 text-slate-700'}`}>
                           <span>
                             <span className="block text-[10px] font-semibold uppercase">{formatDate(s.departureDate, { month: 'short' })}</span>
@@ -193,7 +193,7 @@ export default function OverviewPage() {
             <Panel title="Most booked tours" padded={false}>
               <ul className="divide-y divide-slate-100">
                 {data.popularPackages.map((p) => (
-                  <li key={p.tourPackage.id} className="flex items-center gap-3 px-5 py-3 text-sm">
+                  <li key={p.tourPackage.id} className="flex items-center gap-3 px-4 py-3 sm:px-5 text-sm">
                     <TourThumb tour={p.tourPackage} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-slate-800">{p.tourPackage.title}</span>
@@ -209,12 +209,12 @@ export default function OverviewPage() {
           )}
         </div>
 
-        <div className="min-w-0 space-y-5 xl:col-span-2 xl:col-start-1 xl:row-start-1">
+        <div className="min-w-0 space-y-4 sm:space-y-5 xl:col-span-2 xl:col-start-1 xl:row-start-1">
           <Panel
             title={series === 'bookings' ? 'Reservations per month' : 'Payments received per month (net of refunds)'}
             actions={
               <div className="flex items-center gap-3">
-                <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="rounded-md px-1.5 py-1 text-xs font-semibold text-sea-700 hover:bg-slate-50 hover:underline focus-visible:outline-2 focus-visible:outline-sea-500">
+                <button type="button" onClick={() => setAsTable((v) => !v)} aria-pressed={asTable} className="rounded-md px-1.5 py-1 text-xs font-semibold text-sea-700 max-sm:py-2.5 hover:bg-slate-50 hover:underline focus-visible:outline-2 focus-visible:outline-sea-500">
                   {asTable ? 'Chart' : 'Table'}
                 </button>
                 <div className="flex rounded-lg bg-brand-100 p-0.5 text-xs font-medium" role="group" aria-label="Show">
@@ -222,7 +222,7 @@ export default function OverviewPage() {
                     ['bookings', 'Reservations'],
                     ['revenue', 'Payments'],
                   ].map(([k, l]) => (
-                    <button key={k} type="button" aria-pressed={series === k} onClick={() => setSeries(k)} className={`rounded-md px-3 py-1.5 transition focus-visible:outline-2 focus-visible:outline-sea-500 ${series === k ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+                    <button key={k} type="button" aria-pressed={series === k} onClick={() => setSeries(k)} className={`rounded-md px-3 py-1.5 transition max-sm:py-2.5 focus-visible:outline-2 focus-visible:outline-sea-500 ${series === k ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
                       {l}
                     </button>
                   ))}
@@ -237,7 +237,7 @@ export default function OverviewPage() {
             )}
           </Panel>
 
-          <Panel title="Latest reservations" actions={<Link to="/admin/reservations" className="text-sm font-semibold text-sea-700 hover:underline">View all</Link>} padded={false}>
+          <Panel title="Latest reservations" actions={<Link to="/admin/reservations" className="text-sm font-semibold text-sea-700 hover:underline max-sm:-my-2 max-sm:py-2.5">View all</Link>} padded={false}>
             {data.recentBookings.length === 0 ? (
               <p className="p-5 text-sm text-slate-500">No reservations yet.</p>
             ) : (

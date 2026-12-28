@@ -24,7 +24,7 @@ function SideNav({ role, onNavigate }) {
                   end={end}
                   onClick={onNavigate}
                   className={({ isActive }) =>
-                    `group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-white font-semibold text-brand-800' : 'text-brand-100 hover:bg-white/10 hover:text-white'}`
+                    `group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition max-lg:py-2.5 ${isActive ? 'bg-white font-semibold text-brand-800' : 'text-brand-100 hover:bg-white/10 hover:text-white'}`
                   }
                 >
                   {({ isActive }) => (
@@ -73,7 +73,7 @@ function Sidebar({ user, onNavigate, onLogout, top }) {
             <span className="block text-xs text-brand-200">{user?.role === 'ADMIN' ? 'Administrator' : 'Staff'}</span>
           </span>
         </Link>
-        <button type="button" onClick={onLogout} className="rounded-lg p-2 text-brand-200 transition hover:bg-white/10 hover:text-white" aria-label="Log out" title="Log out">
+        <button type="button" onClick={onLogout} className="rounded-lg p-2.5 text-brand-200 transition hover:bg-white/10 hover:text-white" aria-label="Log out" title="Log out">
           <LogOut size={17} aria-hidden />
         </button>
       </div>
@@ -149,12 +149,12 @@ export default function AdminLayout() {
             <Link to="/" className="hidden items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-400 hover:bg-brand-50 sm:inline-flex">
               View website <ExternalLink size={13} aria-hidden />
             </Link>
-            <Link to="/admin/profile" className="rounded-full p-0.5 ring-2 ring-transparent transition hover:ring-sea-200 lg:hidden" title="Profile & security">
+            <Link to="/admin/profile" className="rounded-full p-0.5 ring-2 ring-transparent transition hover:ring-sea-200 max-sm:hidden lg:hidden" title="Profile & security">
               <Avatar user={user} />
               <span className="sr-only">Profile & security</span>
             </Link>
           </header>
-          <main id="admin-main" className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <main id="admin-main" className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
             <AdminTitleSlot.Provider value={titleSlot}>
               <Suspense fallback={<Loading className="min-h-[50vh]" />}>
                 <Outlet />

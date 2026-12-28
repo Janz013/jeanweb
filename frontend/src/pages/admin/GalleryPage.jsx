@@ -2,6 +2,7 @@ import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
 import { AdminHeader, Panel } from '../../components/admin/ui'
+import FilterBar from '../../components/admin/FilterBar'
 import FilterSelect from '../../components/admin/FilterSelect'
 import ImageTile from '../../components/admin/ImageTile'
 import { EmptyState, ErrorState, Loading } from '../../components/ui/States'
@@ -17,7 +18,7 @@ export default function GalleryPage() {
     <>
       <AdminHeader title="Gallery" subtitle="Photos marked “Show on the Gallery page” appear on the public Gallery. To upload, open a tour or destination." />
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
+        <FilterBar activeCount={['destinationId', 'tourPackageId', 'showInGallery'].filter((k) => filters[k]).length} onClear={() => setFilters({ destinationId: '', tourPackageId: '', showInGallery: '' })}>
           <FilterSelect label="Destination" value={filters.destinationId} onChange={(destinationId) => setFilters({ destinationId, tourPackageId: '' })} options={(destinations ?? []).map((d) => ({ value: String(d.id), label: d.name }))} />
           <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId, destinationId: '' })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />
           <FilterSelect
@@ -29,7 +30,7 @@ export default function GalleryPage() {
               { value: 'false', label: 'Hidden from the Gallery page' },
             ]}
           />
-        </div>
+        </FilterBar>
         <div className="p-4">
           {loading ? (
             <Loading />
@@ -38,7 +39,7 @@ export default function GalleryPage() {
           ) : data?.length === 0 ? (
             <EmptyState title="No photos yet">Open a tour package or destination and use “Add photos”.</EmptyState>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {data.map((img) => (
                 <ImageTile key={`${img.type}-${img.id}`} type={img.type} image={img} label={`${img.type === 'tour' ? 'Tour' : 'Destination'}: ${img.parent.name}`} onDeleted={reload} />
               ))}

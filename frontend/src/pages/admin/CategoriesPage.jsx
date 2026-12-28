@@ -101,16 +101,16 @@ export default function CategoriesPage() {
             {data?.map((c) => (
               <tr key={c.id} className="hover:bg-slate-50">
                 <td className="px-4 py-3 font-semibold text-brand-700">{c.name}</td>
-                <td className="px-4 py-3 text-slate-600">{c.description}</td>
+                <td className="rt-wide rt-bare px-4 py-3 text-slate-600">{c.description}</td>
                 <td className="px-4 py-3 text-right tabular-nums">
                   <Link to={`/admin/tours?categoryId=${c.id}`} className="text-sea-700 hover:underline">
                     {c.packageCount}
                   </Link>
                 </td>
-                <td className="px-4 py-3">
+                <td className="rt-corner px-4 py-3">
                   <Badge tone={STATUS_TONE[c.status]}>{titleCase(c.status)}</Badge>
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-right">
+                <td className="rt-actions whitespace-nowrap px-4 py-3 text-right">
                   <Btn variant="ghost" size="sm" onClick={() => setModal({ category: c })} data-row-action aria-label={`Edit ${c.name}`}>
                     <Pencil size={14} aria-hidden />
                   </Btn>

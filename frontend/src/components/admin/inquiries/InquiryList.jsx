@@ -30,7 +30,7 @@ export default function InquiryList({ activeId = null, className = '' }) {
         type="button"
         aria-pressed={on}
         onClick={() => setFilters({ status: value })}
-        className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${on ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+        className={`shrink-0 rounded-full px-3 py-1 max-sm:px-2.5 max-sm:py-2 text-xs font-semibold transition ${on ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
       >
         {label}
         {count !== undefined && <span className="ml-1 tabular-nums opacity-75">{count}</span>}
@@ -48,9 +48,9 @@ export default function InquiryList({ activeId = null, className = '' }) {
             {Object.entries(INQUIRY_STATUS).map(([value, s]) => tab(value, s.label, counts[value] ?? 0))}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex items-end justify-between gap-3 *:first:flex-1 sm:flex-wrap sm:items-center sm:justify-start sm:*:first:flex-none">
           <FilterSelect label="Assigned to" value={filters.assignedToId} onChange={(assignedToId) => setFilters({ assignedToId })} options={(staff ?? []).map((u) => ({ value: String(u.id), label: u.fullName }))} allLabel="Anyone" />
-          <label className="flex items-center gap-1.5 text-xs text-slate-600">
+          <label className="flex items-center gap-1.5 text-xs text-slate-600 max-sm:py-3">
             <input type="checkbox" className="h-4 w-4 accent-sea-600" checked={archived} onChange={(e) => setFilters({ archived: e.target.checked ? 'true' : '', status: '' })} />
             Archived
           </label>

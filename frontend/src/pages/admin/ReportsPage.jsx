@@ -6,12 +6,11 @@ import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
 import { useToast } from '../../context/toast'
 import { AdminHeader, Btn, Panel } from '../../components/admin/ui'
-import FilterSelect from '../../components/admin/FilterSelect'
+import FilterSelect, { FilterDate, SectionSelect } from '../../components/admin/FilterSelect'
 import { ErrorState, Loading } from '../../components/ui/States'
 import { BOOKING_STATUS, PAYMENT_METHOD } from '../../lib/bookingStatus'
 import { formatDate, peso } from '../../lib/format'
 import { todayYmd } from '../../lib/dates'
-import DateInput from '../../components/ui/DateInput'
 
 /** Every report the API offers, and which filters each one understands. */
 const REPORTS = [
@@ -30,7 +29,6 @@ const FORMATS = [
   { id: 'xlsx', label: 'Excel', icon: FileSpreadsheet },
   { id: 'pdf', label: 'PDF', icon: Download },
 ]
-const dateInput = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sea-400 focus:ring-2 focus:ring-sea-100'
 
 function cell(col, value) {
   if (value === null || value === undefined || value === '') return ''
@@ -75,6 +73,8 @@ export default function ReportsPage() {
   const { data, loading, error, reload } = useApi(badRange ? null : `/admin/reports/${report.id}`, params)
   const { data: tours } = useApi(has('tour') ? '/admin/tours' : null, { limit: 100 })
 
+  const choose = (id) => setFilters({ type: id === REPORTS[0].id ? '' : id, status: '', tourPackageId: '', method: '', includeVoided: '', year: '' })
+
   const download = async (format) => {
     setDownloading(format)
     try {
@@ -100,9 +100,11 @@ export default function ReportsPage() {
   return (
     <>
       <AdminHeader title="Reports" subtitle="Preview a report on screen, then download it as CSV, Excel or PDF. Money figures come from payments recorded by staff." />
-      <div className="grid gap-6 lg:grid-cols-4">
+      <div className="grid gap-4 lg:grid-cols-4 lg:gap-6">
         <nav aria-label="Reports" className="min-w-0 lg:col-span-1">
-          <ul className="no-scrollbar flex gap-1 overflow-x-auto admin-card p-1.5 lg:flex-col lg:overflow-visible">
+          <SectionSelect label="Report" value={report.id} onChange={choose} options={REPORTS.map((r) => [r.id, r.label])} />
+          <p className="mt-2 text-xs text-slate-600 lg:hidden">{report.help}</p>
+          <ul className="hidden flex-col gap-1 admin-card p-1.5 lg:flex">
             {REPORTS.map((r) => {
               const on = r.id === report.id
               return (
@@ -110,11 +112,11 @@ export default function ReportsPage() {
                   <button
                     type="button"
                     aria-current={on ? 'page' : undefined}
-                    onClick={() => setFilters({ type: r.id === REPORTS[0].id ? '' : r.id, status: '', tourPackageId: '', method: '', includeVoided: '', year: '' })}
-                    className={`relative w-full whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition lg:whitespace-normal ${on ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                    onClick={() => choose(r.id)}
+                    className={`relative w-full rounded-lg px-3 py-2 text-left text-sm transition ${on ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
                   >
-                                        <span className={`block ${on ? 'font-semibold' : 'font-medium'}`}>{r.label}</span>
-                    {on && <span className="mt-0.5 hidden text-xs leading-snug text-brand-100 lg:block">{r.help}</span>}
+                    <span className={`block ${on ? 'font-semibold' : 'font-medium'}`}>{r.label}</span>
+                    {on && <span className="mt-0.5 block text-xs leading-snug text-brand-100">{r.help}</span>}
                   </button>
                 </li>
               )
@@ -124,17 +126,11 @@ export default function ReportsPage() {
 
         <div className="min-w-0 space-y-4 lg:col-span-3">
           <Panel padded={false}>
-            <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
+            <div className="grid grid-cols-2 items-end gap-3 border-b border-slate-100 p-4 sm:flex sm:flex-wrap sm:items-center">
               {has('range') && (
                 <>
-                  <label className="flex items-center gap-2 text-sm">
-                    <span className="text-slate-500">From</span>
-                    <DateInput className={dateInput} value={filters.from ?? `${thisYear}-01-01`} max={today} onChange={(e) => setFilters({ from: e.target.value })} />
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <span className="text-slate-500">to</span>
-                    <DateInput className={dateInput} value={filters.to ?? today} onChange={(e) => setFilters({ to: e.target.value })} />
-                  </label>
+                  <FilterDate label="From" value={filters.from ?? `${thisYear}-01-01`} max={today} onChange={(from) => setFilters({ from })} />
+                  <FilterDate label="to" value={filters.to ?? today} onChange={(to) => setFilters({ to })} />
                 </>
               )}
               {has('year') && <FilterSelect label="Year" value={filters.year ?? String(thisYear)} onChange={(year) => setFilters({ year })} options={years.map((y) => ({ value: String(y), label: String(y) }))} allLabel={String(thisYear)} />}
@@ -142,13 +138,13 @@ export default function ReportsPage() {
               {has('tour') && <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />}
               {has('method') && <FilterSelect label="Method" value={filters.method} onChange={(method) => setFilters({ method })} options={Object.entries(PAYMENT_METHOD).map(([value, label]) => ({ value, label }))} />}
               {has('voided') && (
-                <label className="flex items-center gap-2 text-sm text-slate-600">
+                <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 max-sm:py-1.5">
                   <input type="checkbox" className="h-4 w-4 accent-sea-600" checked={filters.includeVoided === 'true'} onChange={(e) => setFilters({ includeVoided: e.target.checked ? 'true' : '' })} />
                   Include voided entries
                 </label>
               )}
-              {report.filters.length === 0 && <p className="text-sm text-slate-500">This report has no filters.</p>}
-              <div className="ml-auto flex flex-wrap gap-2">
+              {report.filters.length === 0 && <p className="col-span-2 text-sm text-slate-500">This report has no filters.</p>}
+              <div className="col-span-2 flex gap-2 max-sm:*:flex-1 sm:ml-auto">
                 {FORMATS.map((f) => (
                   <Btn key={f.id} variant="outline" size="sm" disabled={Boolean(downloading) || badRange || loading || Boolean(error)} onClick={() => download(f.id)} aria-label={`Download ${report.label} as ${f.label}`}>
                     <f.icon size={14} aria-hidden /> {downloading === f.id ? 'Preparing…' : f.label}
@@ -175,9 +171,9 @@ export default function ReportsPage() {
                   <p className="p-8 text-center text-sm text-slate-500">Nothing to show for this period.</p>
                 ) : (
                   <div className="max-h-[max(22rem,calc(100dvh-15rem))] overflow-auto">
-                    <table className="w-full min-w-[640px] text-left text-sm">
+                    <table className="w-full min-w-[640px] text-left text-sm max-sm:[&_tr>:first-child]:sticky max-sm:[&_tr>:first-child]:left-0 max-sm:[&_tr>:first-child]:border-r max-sm:[&_tr>:first-child]:border-slate-200 max-sm:[&_tr>:first-child]:bg-white max-sm:[&_th:first-child]:shadow-[inset_0_-2px_0_var(--color-brand-200)]">
                       <caption className="sr-only">{data.title}</caption>
-                      <thead className="sticky top-0 bg-white text-xs text-brand-700 shadow-[inset_0_-2px_0_var(--color-brand-200)]">
+                      <thead className="sticky top-0 z-10 bg-white text-xs text-brand-700 shadow-[inset_0_-2px_0_var(--color-brand-200)]">
                         <tr>
                           {data.columns.map((c) => (
                             <th key={c.key} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-semibold ${c.type === 'money' || c.type === 'int' ? 'text-right' : ''}`}>

@@ -101,19 +101,19 @@ export default function CustomerDetailPage() {
   return (
     <>
       <AdminHeader back={{ to: '/admin/customers', label: 'All customers' }} title={c.name} />
-      <div className="mb-6 flex flex-wrap gap-4 text-sm">
-        <a href={`mailto:${c.email}`} className="inline-flex items-center gap-2 text-sea-700 hover:underline">
+      <div className="mb-3 flex flex-wrap gap-x-4 text-sm sm:mb-6 sm:gap-y-4">
+        <a href={`mailto:${c.email}`} className="inline-flex items-center gap-2 text-sea-700 hover:underline max-sm:py-2">
           <Mail size={16} aria-hidden /> {c.email}
         </a>
         {c.phone && (
-          <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-2 text-sea-700 hover:underline">
+          <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-2 text-sea-700 hover:underline max-sm:py-2">
             <Phone size={16} aria-hidden /> {c.phone}
           </a>
         )}
       </div>
-      <StatStrip className="mb-5 sm:grid-cols-3">
+      <StatStrip className="mb-4 grid-cols-3 sm:mb-5">
         <Stat label="Reservations" value={c.bookingCount} />
-        <Stat label="Travelers (not cancelled)" value={travelers} />
+        <Stat label="Travelers" value={travelers} hint="Not cancelled" />
         <Stat label="Total paid" value={peso(c.totalPaid)} />
       </StatStrip>
       <Panel title="Reservations" padded={false}>
@@ -125,15 +125,15 @@ export default function CustomerDetailPage() {
                   {b.referenceNo}
                 </Link>
               </td>
-              <td className="px-4 py-3">{b.tourPackage?.title}</td>
-              <td className="px-4 py-3">{formatDate(b.travelDate)}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{peso(b.totalAmount)}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{peso(b.balance)}</td>
-              <td className="px-4 py-3">
+              <td className="rt-wide rt-bare px-4 py-3">{b.tourPackage?.title}</td>
+              <td className="rt-third px-4 py-3">{formatDate(b.travelDate)}</td>
+              <td className="rt-third px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
+              <td className="rt-third px-4 py-3 text-right tabular-nums">{peso(b.totalAmount)}</td>
+              <td className="rt-third px-4 py-3 text-right tabular-nums">{peso(b.balance)}</td>
+              <td className="rt-corner px-4 py-3">
                 <StatusBadge status={b.status} />
               </td>
-              <td className="px-4 py-3">
+              <td className="rt-third px-4 py-3">
                 <StatusBadge status={b.paymentStatus} kind="payment" />
               </td>
             </tr>

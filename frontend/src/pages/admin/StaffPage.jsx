@@ -129,15 +129,15 @@ export default function StaffPage() {
                     </span>
                   </span>
                 </td>
-                <td className="px-4 py-3 text-slate-700">{m.email}</td>
-                <td className="px-4 py-3">
+                <td className="rt-wide rt-bare px-4 py-3 text-slate-700">{m.email}</td>
+                <td className="rt-third px-4 py-3">
                   <Badge tone={m.role === 'ADMIN' ? 'brand' : 'slate'}>{m.role === 'ADMIN' ? 'Admin' : 'Staff'}</Badge>
                 </td>
-                <td className="px-4 py-3">
+                <td className="rt-corner px-4 py-3">
                   <Badge tone={m.status === 'ACTIVE' ? 'sea' : 'amber'}>{m.status === 'ACTIVE' ? 'Active' : 'Inactive'}</Badge>
                 </td>
-                <td className="px-4 py-3 text-slate-600">{m.lastLoginAt ? new Date(m.lastLoginAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : 'Never'}</td>
-                <td className="px-4 py-3 text-right">
+                <td className="rt-two px-4 py-3 text-slate-600">{m.lastLoginAt ? new Date(m.lastLoginAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : 'Never'}</td>
+                <td className="rt-corner px-4 py-3 text-right">
                   <Btn variant="ghost" size="sm" onClick={() => setModal({ member: m })} data-row-action aria-label={`Edit ${m.fullName}`}>
                     <Pencil size={14} aria-hidden />
                   </Btn>

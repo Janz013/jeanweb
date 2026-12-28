@@ -8,7 +8,7 @@ import usePageTitle from '../../hooks/usePageTitle'
 import { useToast } from '../../context/toast'
 import { useAuth } from '../../context/auth'
 import { PaymentDialog, VoidDialog } from '../../components/admin/PaymentDialogs'
-import { AdminHeader, Badge, Btn, Modal, Panel } from '../../components/admin/ui'
+import { AdminHeader, Badge, Btn, Modal, Panel, Table } from '../../components/admin/ui'
 import StatusBadge from '../../components/booking/StatusBadge'
 import MeetingPlace from '../../components/booking/MeetingPlace'
 import { CancelRequestBanner, PaymentClaimBanner, PickupTime } from '../../components/admin/BookingFollowups'
@@ -220,13 +220,13 @@ export default function ReservationDetailPage() {
                 </Btn>
               )
             })}
-            <a href={printUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-slate-50">
+            <a href={printUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-brand-700 transition hover:border-brand-400 hover:bg-brand-50">
               <Printer size={16} aria-hidden /> Print slip
             </a>
           </>
         }
       />
-      <div className="mb-6 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6">
         <StatusBadge status={statusKey(b)} />
         {partner ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
@@ -261,7 +261,7 @@ export default function ReservationDetailPage() {
       )}
 
       {/* One column, top to bottom: the trip, who travels, review, payment, contact, notes, history. */}
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
           <Panel title="Trip">
             <p className="font-display text-lg font-bold text-brand-700">{b.tourPackage?.title}</p>
             <ul className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
@@ -315,33 +315,20 @@ export default function ReservationDetailPage() {
             </Panel>
           ) : (
             <Panel title={`Travelers (${b.travelers?.length ?? 0})`} padded={false}>
-              <div className="max-h-[max(22rem,calc(100dvh-15rem))] overflow-auto">
-                <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="sticky top-0 z-10 bg-white text-xs text-brand-700 shadow-[inset_0_-2px_0_var(--color-brand-200)]">
-                    <tr>
-                      {['#', 'Full name', 'Type', 'Birth date', 'Sex', 'Nationality'].map((h) => (
-                        <th key={h} scope="col" className="px-4 py-2 font-semibold">
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {b.travelers?.map((t, i) => (
-                      <tr key={t.id}>
-                        <td className="px-4 py-2 text-slate-500">{i + 1}</td>
-                        <td className="px-4 py-2 font-medium text-slate-800">
-                          {t.fullName} {t.isLead && <Badge tone="brand">Lead</Badge>}
-                        </td>
-                        <td className="px-4 py-2">{GUEST_TYPES.find((g) => g.value === t.guestType)?.label ?? t.guestType}</td>
-                        <td className="px-4 py-2">{t.birthDate ? formatDate(t.birthDate) : '—'}</td>
-                        <td className="px-4 py-2">{t.gender || '—'}</td>
-                        <td className="px-4 py-2">{t.nationality || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table caption="Travelers" head={['#', 'Full name', 'Type', 'Birth date', 'Sex', 'Nationality']}>
+                {b.travelers?.map((t, i) => (
+                  <tr key={t.id}>
+                    <td className="rt-check px-4 py-2 text-slate-500">{i + 1}</td>
+                    <td className="rt-title px-4 py-2 font-medium text-slate-800">
+                      {t.fullName} {t.isLead && <Badge tone="brand">Lead</Badge>}
+                    </td>
+                    <td className="px-4 py-2">{GUEST_TYPES.find((g) => g.value === t.guestType)?.label ?? t.guestType}</td>
+                    <td className="px-4 py-2">{t.birthDate ? formatDate(t.birthDate) : '—'}</td>
+                    <td className="px-4 py-2">{t.gender || '—'}</td>
+                    <td className="px-4 py-2">{t.nationality || '—'}</td>
+                  </tr>
+                ))}
+              </Table>
             </Panel>
           )}
 
@@ -399,11 +386,11 @@ export default function ReservationDetailPage() {
                       </p>
                     ) : (
                       <div className="mt-1 flex gap-3 text-xs font-semibold">
-                        <button type="button" onClick={() => setPayDialog({ mode: 'edit', payment: p })} className="inline-flex items-center gap-1 text-sea-700 hover:underline" aria-label={`Edit ${p.type === 'REFUND' ? 'refund' : 'payment'} of ${peso(p.amount)}`}>
+                        <button type="button" onClick={() => setPayDialog({ mode: 'edit', payment: p })} className="inline-flex items-center gap-1 text-sea-700 hover:underline max-sm:min-h-9 max-sm:pr-2" aria-label={`Edit ${p.type === 'REFUND' ? 'refund' : 'payment'} of ${peso(p.amount)}`}>
                           <Pencil size={12} aria-hidden /> Edit
                         </button>
                         {isAdmin && (
-                          <button type="button" onClick={() => setPayDialog({ mode: 'void', payment: p })} className="inline-flex items-center gap-1 text-rose-700 hover:underline" aria-label={`Void ${p.type === 'REFUND' ? 'refund' : 'payment'} of ${peso(p.amount)}`}>
+                          <button type="button" onClick={() => setPayDialog({ mode: 'void', payment: p })} className="inline-flex items-center gap-1 text-rose-700 hover:underline max-sm:min-h-9 max-sm:px-2" aria-label={`Void ${p.type === 'REFUND' ? 'refund' : 'payment'} of ${peso(p.amount)}`}>
                             <Ban size={12} aria-hidden /> Void
                           </button>
                         )}
@@ -440,7 +427,7 @@ export default function ReservationDetailPage() {
               <>
               <p className="font-medium text-slate-800">{b.contactName}</p>
               {b.contactEmail ? (
-                <a href={`mailto:${b.contactEmail}?subject=${encodeURIComponent(`Your reservation ${b.referenceNo}`)}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline">
+                <a href={`mailto:${b.contactEmail}?subject=${encodeURIComponent(`Your reservation ${b.referenceNo}`)}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline max-sm:mt-0 max-sm:py-2">
                   <Mail size={14} aria-hidden /> {b.contactEmail}
                 </a>
               ) : (
@@ -449,7 +436,7 @@ export default function ReservationDetailPage() {
                 </p>
               )}
               {b.contactPhone ? (
-                <a href={`tel:${b.contactPhone.replace(/[^\d+]/g, '')}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline">
+                <a href={`tel:${b.contactPhone.replace(/[^\d+]/g, '')}`} className="mt-1 flex items-center gap-2 text-sm text-sea-700 hover:underline max-sm:mt-0 max-sm:py-2">
                   <Phone size={14} aria-hidden /> {b.contactPhone}
                 </a>
               ) : (

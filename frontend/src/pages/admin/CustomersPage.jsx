@@ -33,11 +33,11 @@ export default function CustomersPage() {
                     <span className="group-hover:underline">{c.name}</span>
                   </Link>
                 </td>
-                <td className="px-4 py-3 text-slate-700">{c.email}</td>
-                <td className="px-4 py-3 text-slate-700">{c.phone}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{c.bookingCount}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{peso(c.totalPaid)}</td>
-                <td className="px-4 py-3 text-slate-600">{formatDate(c.lastBookingAt?.slice(0, 10))}</td>
+                <td className="rt-wide rt-bare px-4 py-3 text-slate-700">{c.email}</td>
+                <td className="rt-wide rt-bare px-4 py-3 text-slate-700">{c.phone}</td>
+                <td className="rt-third px-4 py-3 text-right tabular-nums">{c.bookingCount}</td>
+                <td className="rt-third px-4 py-3 text-right tabular-nums">{peso(c.totalPaid)}</td>
+                <td className="rt-third px-4 py-3 text-slate-600">{formatDate(c.lastBookingAt?.slice(0, 10))}</td>
               </tr>
             ))}
           </Table>

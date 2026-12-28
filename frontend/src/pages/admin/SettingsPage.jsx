@@ -8,6 +8,7 @@ import useUrlFilters from '../../hooks/useUrlFilters'
 import { useToast } from '../../context/toast'
 import { useSettings } from '../../context/settings'
 import { AdminHeader, Btn, Panel } from '../../components/admin/ui'
+import { SectionSelect } from '../../components/admin/FilterSelect'
 import { Field, FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
 import { ErrorState, Loading } from '../../components/ui/States'
@@ -475,13 +476,16 @@ export default function SettingsPage() {
     <>
       <AdminHeader title="Website settings" subtitle="Text and details shown on the public website."
         toolbar={
-          <div className="no-scrollbar flex gap-1 overflow-x-auto admin-card p-1.5" role="tablist" aria-label="Settings sections">
+          <>
+          <SectionSelect label="Settings section" value={tab} onChange={(k) => setFilters({ tab: k })} options={TABS} />
+          <div className="no-scrollbar hidden gap-1 overflow-x-auto admin-card p-1.5 lg:flex" role="tablist" aria-label="Settings sections">
             {TABS.map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setFilters({ tab: k })} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm transition ${tab === k ? 'font-semibold bg-brand-700 text-white' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
                 {label}
               </button>
             ))}
           </div>
+          </>
         }
       />
       {loading && !data ? (

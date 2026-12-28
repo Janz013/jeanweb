@@ -192,32 +192,36 @@
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Admin tables: on phones, each row is a card with "COLUMN  value" lines. */
+/* Admin tables on tablets and small laptops: tighter cells, so every column fits without scrolling sideways. */
+@media (min-width: 640px) and (max-width: 1215px) {
+  .rtable { font-size: 13px; }
+  .rtable th, .rtable td { padding-inline: 0.3rem; }
+  .rtable :is(th, td):first-child { padding-left: 1rem; }
+  .rtable :is(th, td):last-child { padding-right: 1rem; }
+}
+
+/* Admin tables: on phones each row is a compact card. The first cell (or .rt-title) is the card's
+ * title; the others are small "label over value" blocks, two to a line unless a class says otherwise:
+ *   rt-corner  beside the title, no label (status)      rt-wide  a whole line
+ *   rt-third / rt-two  a third / two thirds of a line   rt-bare  no label
+ *   rt-actions  buttons, at the end on the right        rt-check a tick box before the title */
 @media (max-width: 639px) {
   .rtable thead { display: none; }
-  .rtable, .rtable tbody, .rtable tr, .rtable td { display: block; width: 100%; }
-  .rtable tbody > tr { padding: 0.75rem 1rem; }
-  .rtable tbody > tr > td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.3rem 0 !important; text-align: right; }
-  .rtable tbody > tr > td > * { min-width: 0; }
-  .rtable tbody > tr > td::before {
-    content: attr(data-label);
-    flex-shrink: 0;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--color-slate-500);
-    text-align: left;
-  }
-  .rtable tbody > tr > td[data-label='']::before { content: none; }
-  /* Several pieces in one cell (name and phone, date and time) stack on the right, beside the label,
-     instead of squeezing side by side. */
-  .rtable tbody > tr > td:not(:first-child) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1rem; justify-items: end; overflow-wrap: anywhere; }
-  .rtable tbody > tr > td:not(:first-child)::before { grid-column: 1; grid-row: 1 / span 12; align-self: center; justify-self: start; }
-  .rtable tbody > tr > td:not(:first-child) > * { grid-column: 2; }
-  .rtable tbody > tr > td:empty { display: none; }
-  /* A cell whose only content is an empty box (e.g. no actions for this row): no label row either. */
-  .rtable tbody > tr > td:has(> :only-child:empty) { display: none; }
-  /* The first cell (reference, name or tour) is the card's title: no column label, left-aligned. */
-  .rtable tbody > tr > td:first-child { justify-content: flex-start; flex-wrap: wrap; gap: 0.125rem 0.75rem; text-align: left; padding-bottom: 0.5rem !important; }
-  .rtable tbody > tr > td:first-child::before { content: none; }
-  .rtable tbody > tr > td:first-child { padding-top: 0 !important; }
+  .rtable, .rtable tbody { display: block; width: 100%; }
+  .rtable tbody > tr { display: flex; flex-wrap: wrap; align-items: flex-start; row-gap: 0.5rem; padding: 0.875rem 1rem; border-color: var(--color-slate-200); }
+  .rtable tbody > tr > td { order: 2; flex: 0 0 50%; min-width: 0; padding: 0 0.5rem 0 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .rtable tbody > tr > td::before { content: attr(data-label); display: block; font-family: var(--font-sans); font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--color-slate-500); }
+  .rtable tbody > tr > td.rt-third { flex-basis: 33.333%; }
+  .rtable tbody > tr > td.rt-two { flex-basis: 66.666%; }
+  .rtable tbody > tr > td.rt-wide { flex-basis: 100%; padding-right: 0; }
+  .rtable tbody > tr > td.rt-title, .rtable tbody > tr:not(:has(> .rt-title)) > td:first-child { order: 0; flex: 1 1 55%; }
+  .rtable tbody > tr > td.rt-check { order: -1; flex: 0 0 2rem; }
+  .rtable tbody > tr > td.rt-corner { order: 1; flex: 0 1 auto; padding: 0 0 0 0.25rem; text-align: right; }
+  .rtable tbody > tr > td.rt-actions { order: 3; flex: 1 1 auto; align-self: flex-end; padding: 0; text-align: right; }
+  .rtable tbody > tr:not(:has(> .rt-title)) > td:first-child::before,
+  .rtable tbody > tr > td:is(.rt-title, .rt-check, .rt-corner, .rt-actions, .rt-bare, [data-label=''])::before { content: none; }
+  /* An empty cell, or one holding only an empty box (no actions for this row), takes no space. */
+  .rtable tbody > tr > td:empty, .rtable tbody > tr > td:has(> :only-child:empty) { display: none; }
+  /* Number links get a finger-sized area without making the card taller. */
+  .rtable tbody > tr > td.tabular-nums > a { display: inline-block; margin: -0.5rem 0; padding: 0.5rem 1rem 0.5rem 0; }
 }

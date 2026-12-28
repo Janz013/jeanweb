@@ -1,15 +1,17 @@
+import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWatch } from 'react-hook-form'
-import { Archive, ChevronLeft, CircleCheck, Eye, EyeOff, Star } from 'lucide-react'
+import { Archive, ChevronDown, ChevronLeft, CircleCheck, Eye, EyeOff, Star } from 'lucide-react'
+import { OPEN_SECTIONS } from '../../lib/editorSections'
 
 /* Building blocks for the "add / edit" pages (tours, destinations). */
 
 /** Dark banner at the top of an editor: icon, title, short explanation and actions. */
 export function EditorHero({ icon: Icon, eyebrow, title, subtitle, back, actions }) {
   return (
-    <div className="mb-5 rounded-lg bg-brand-800 px-5 py-5 text-white sm:px-7 sm:py-6">
+    <div className="mb-4 rounded-lg bg-brand-800 px-4 py-4 sm:mb-5 sm:px-5 text-white sm:px-7 sm:py-6">
       {back && (
-        <Link to={back.to} className="mb-3 inline-flex items-center gap-1 rounded-md text-xs font-semibold text-brand-200 transition hover:text-white">
+        <Link to={back.to} className="-ml-1 mb-1 inline-flex items-center gap-1 rounded-md py-2 pr-3 text-xs sm:mb-2 sm:py-1 font-semibold text-brand-200 transition hover:text-white">
           <ChevronLeft size={15} aria-hidden /> {back.label}
         </Link>
       )}
@@ -18,21 +20,32 @@ export function EditorHero({ icon: Icon, eyebrow, title, subtitle, back, actions
           {Icon && <Icon size={28} className="shrink-0 text-sea-300 max-sm:hidden" aria-hidden />}
           <div className="min-w-0">
             {eyebrow && <p className="text-xs font-semibold text-sea-300">{eyebrow}</p>}
-            <h1 className="truncate text-xl font-bold text-white sm:text-2xl">{title}</h1>
+            <h1 className="text-xl sm:truncate font-bold text-white sm:text-2xl">{title}</h1>
             {subtitle && <p className="mt-0.5 text-sm text-brand-200">{subtitle}</p>}
           </div>
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center max-sm:*:whitespace-nowrap max-sm:*:px-3">{actions}</div>}
       </div>
     </div>
   )
 }
 
-/** A form section: icon, title, one-line explanation. `id` lets the checklist link to it. */
-export function Section({ id, icon: Icon, title, description, actions, children }) {
+/**
+ * A form section: icon, title, one-line explanation. `id` lets the checklist link to it.
+ * On phones a section opens and closes by its title, so a long form starts as a short outline;
+ * `startOpen` marks the one open at first. Closed fields stay in the form and are saved as usual.
+ */
+export function Section({ id, icon: Icon, title, description, actions, startOpen = false, children }) {
+  const bodyId = useId()
+  const [open, setOpen] = useState(startOpen)
+  useEffect(() => {
+    const show = () => setOpen(true)
+    window.addEventListener(OPEN_SECTIONS, show)
+    return () => window.removeEventListener(OPEN_SECTIONS, show)
+  }, [])
   return (
     <section id={id} className="scroll-mt-20 overflow-hidden admin-card">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-100 bg-brand-50 px-5 py-3 sm:px-6">
+      <div className={`relative flex items-center justify-between gap-3 border-brand-100 bg-brand-50 px-4 py-3 sm:flex-wrap sm:border-b sm:px-6 ${open ? 'border-b' : ''}`}>
         <div className="flex min-w-0 items-center gap-3">
           {Icon && <Icon size={20} className="shrink-0 text-brand-500" aria-hidden />}
           <div className="min-w-0">
@@ -40,9 +53,17 @@ export function Section({ id, icon: Icon, title, description, actions, children 
             {description && <p className="text-xs text-slate-600">{description}</p>}
           </div>
         </div>
-        {actions}
+        {actions && (
+          <div className={`relative z-10 shrink-0 ${open ? '' : 'max-sm:hidden'}`}>
+            {actions}
+          </div>
+        )}
+        <ChevronDown size={20} className={`shrink-0 text-brand-500 transition-transform sm:hidden ${open ? 'rotate-180' : ''}`} aria-hidden />
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={bodyId} aria-label={`${title}: ${open ? 'close' : 'open'}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sea-500 sm:hidden" />
       </div>
-      <div className="p-5 sm:p-6">{children}</div>
+      <div id={bodyId} className={`p-4 sm:p-6 [&_:is(input,textarea,[role=combobox])]:scroll-mt-28 ${open ? '' : 'max-sm:hidden'}`}>
+        {children}
+      </div>
     </section>
   )
 }

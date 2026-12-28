@@ -17,6 +17,7 @@ import { duration, lines, peso } from '../../lib/format'
 import Photo from '../../components/ui/Photo'
 import { stagedCount, uploadStagedPhotos } from '../../lib/photoUpload'
 import { applyServerErrors } from '../../lib/formErrors'
+import { openEditorSections } from '../../lib/editorSections'
 import Select from '../../components/ui/Select'
 import { useConfirm } from '../../context/confirm'
 
@@ -355,6 +356,7 @@ function TourForm({ tour, destinations, categories, van = false }) {
       const res = editing ? await api.patch(`/admin/tours/${tour.id}`, body) : await api.post('/admin/tours', body)
       saved = res.data.data
     } catch (err) {
+      openEditorSections()
       return applyServerErrors(err, setError, FIELDS)
     }
     // Saving closes the form and goes back to the list.
@@ -411,10 +413,10 @@ function TourForm({ tour, destinations, categories, van = false }) {
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-3 sm:space-y-6">
           <FormAlert>{e.root?.message}</FormAlert>
 
-          <Section id="basics" icon={FileText} title="Basics" description={van ? 'The name and the route. Shown everywhere the van transfer appears.' : 'The name and where it goes. Shown everywhere the tour appears.'}>
+          <Section id="basics" startOpen icon={FileText} title="Basics" description={van ? 'The name and the route. Shown everywhere the van transfer appears.' : 'The name and where it goes. Shown everywhere the tour appears.'}>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
                 <Field label="Title" htmlFor="t-title" error={e.title?.message}>
@@ -693,17 +695,17 @@ function TourForm({ tour, destinations, categories, van = false }) {
 
           {/* The save bar is the form itself: the fields above belong to it through react-hook-form,
               and the photo captions (which save on their own) can never submit it by pressing Enter. */}
-          <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
+          <form id={formId} onSubmit={handleSubmit(onSubmit, openEditorSections)} noValidate className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-brand-200 bg-white px-4 py-3 sm:mx-0 sm:flex-wrap sm:rounded-lg sm:border sm:px-5">
             {editing && current.bookingCount === 0 ? (
               <Btn variant="danger" onClick={onDelete}>
-                <Trash2 size={16} aria-hidden /> Delete tour
+                <Trash2 size={16} aria-hidden /> Delete<span className="max-sm:sr-only"> tour</span>
               </Btn>
             ) : (
-              <span className="text-xs text-slate-500">{editing ? 'Tours with reservations can be archived but not deleted.' : ''}</span>
+              <span className="text-xs text-slate-500 max-sm:hidden">{editing ? 'Tours with reservations can be archived but not deleted.' : ''}</span>
             )}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 max-sm:flex-1 max-sm:justify-end">
               {formState.isDirty && (
-                <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700 max-sm:hidden">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden /> Unsaved changes
                 </span>
               )}

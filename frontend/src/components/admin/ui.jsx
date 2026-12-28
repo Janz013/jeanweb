@@ -33,8 +33,9 @@ export function AdminHeader({ title, subtitle, back, actions, toolbar }) {
   )
   const bar = (toolbar || actions) && (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0 max-w-full">{toolbar}</div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {toolbar && <div className="min-w-0 max-w-full max-sm:w-full">{toolbar}</div>}
+      {/* On phones the buttons share the full width, easy to reach with a thumb. */}
+      {actions && <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:grow max-sm:*:whitespace-nowrap max-sm:*:px-3 sm:ml-auto">{actions}</div>}
     </div>
   )
   if (slot) return <>{createPortal(heading, slot)}{bar}</>
@@ -81,12 +82,12 @@ export function StatStrip({ className = '', children }) {
 export function Stat({ label, value, hint, to, alert = false }) {
   const body = (
     <>
-      <p className={`text-sm font-medium text-slate-600 ${to ? 'group-hover:text-sea-700 group-hover:underline' : ''}`}>{label}</p>
-      <p className={`mt-1 font-display text-xl font-bold leading-tight tabular-nums sm:text-2xl ${alert ? 'text-rose-700' : 'text-brand-800'}`}>{value}</p>
+      <p className={`text-[13px] font-medium text-slate-600 sm:text-sm ${to ? 'group-hover:text-sea-700 group-hover:underline' : ''}`}>{label}</p>
+      <p className={`mt-1 font-display text-lg font-bold leading-tight tabular-nums sm:text-2xl ${alert ? 'text-rose-700' : 'text-brand-800'}`}>{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
     </>
   )
-  const cls = 'block bg-white p-4 sm:px-5'
+  const cls = 'block min-w-0 bg-white px-3 py-3.5 sm:p-4 sm:px-5'
   return to ? (
     <Link to={to} className={`group ${cls} transition hover:bg-sea-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sea-500`}>
       {body}
@@ -138,16 +139,16 @@ export function Modal({ title, onClose, children, footer, size = 'md' }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-brand-950/60" onClick={onClose} aria-hidden />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`relative max-h-[92vh] w-full ${width} overflow-y-auto rounded-t-xl bg-white shadow-xl outline-none sm:rounded-xl`}>
-        <div className="flex items-center justify-between border-b border-brand-100 bg-brand-50 px-5 py-3.5">
+        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-brand-100 bg-brand-50 px-5 py-3.5">
           <h2 id={titleId} className="text-base font-bold text-brand-800">
             {title}
           </h2>
-          <button type="button" data-close onClick={onClose} className="rounded p-1 text-slate-500 hover:text-brand-700" aria-label="Close">
+          <button type="button" data-close onClick={onClose} className="-m-2 rounded p-3 text-slate-500 hover:text-brand-700" aria-label="Close">
             <X size={20} aria-hidden />
           </button>
         </div>
         <div className="px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3.5 max-sm:*:flex-1">{footer}</div>}
       </div>
     </div>
   )
@@ -162,7 +163,7 @@ export function Btn({ variant = 'primary', size = 'md', className = '', type = '
     dangerSolid: 'bg-rose-600 text-white hover:bg-rose-700',
     ghost: 'text-brand-700 hover:bg-slate-100',
   }[variant]
-  const s = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm' }[size]
+  const s = { sm: 'px-3 py-1.5 text-xs max-sm:min-h-9 max-sm:min-w-9', md: 'px-4 py-2 text-sm' }[size]
   return <button type={type} className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${v} ${s} ${className}`} {...props} />
 }
 
@@ -210,11 +211,11 @@ function openRow(e) {
   target.click()
 }
 
-/** Table wrapper that scrolls sideways on small screens. */
+/** Admin table. On phones every row is a compact card; the `rt-…` classes on a cell place it there (index.css). */
 export function Table({ head, children, empty, caption }) {
   const ref = useRef(null)
   const labels = head.map((h) => (typeof h === 'string' ? h : typeof h?.label === 'string' ? h.label : ''))
-  // On phones each row becomes a card; every cell shows its column name (see .rtable in index.css).
+  // Each cell carries its column name, which the phone cards show above the value.
   useLayoutEffect(() => {
     ref.current?.querySelectorAll('tbody > tr').forEach((tr) => {
       ;[...tr.children].forEach((td, i) => td.setAttribute('data-label', labels[i] ?? ''))

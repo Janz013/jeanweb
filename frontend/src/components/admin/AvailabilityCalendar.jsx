@@ -140,9 +140,9 @@ export default function AvailabilityCalendar({ tours }) {
   return (
     <div className="grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
       {/* Small month grid */}
-      <div className="border-b border-slate-100 p-4 lg:border-b-0 lg:border-r">
+      <div className="border-b border-slate-100 p-3 sm:p-4 lg:border-b-0 lg:border-r">
         <div className="mb-3 flex items-center justify-between">
-          <button type="button" onClick={() => changeView(() => setMonth((m) => shiftMonth(m, -1)))} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700" aria-label="Previous month">
+          <button type="button" onClick={() => changeView(() => setMonth((m) => shiftMonth(m, -1)))} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700 max-sm:p-2.5" aria-label="Previous month">
             <ChevronLeft size={18} aria-hidden />
           </button>
           <div className="text-center">
@@ -155,7 +155,7 @@ export default function AvailabilityCalendar({ tours }) {
               </button>
             )}
           </div>
-          <button type="button" onClick={() => changeView(() => setMonth((m) => shiftMonth(m, 1)))} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700" aria-label="Next month">
+          <button type="button" onClick={() => changeView(() => setMonth((m) => shiftMonth(m, 1)))} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700 max-sm:p-2.5" aria-label="Next month">
             <ChevronRight size={18} aria-hidden />
           </button>
         </div>
@@ -200,13 +200,13 @@ export default function AvailabilityCalendar({ tours }) {
       </div>
 
       {/* Side panel: tour, selection and actions, legend, totals */}
-      <div className="space-y-5 p-4 sm:p-5">
+      <div className="space-y-4 p-4 sm:space-y-5 sm:p-5">
         <FilterSelect label="Tour" allLabel="All tours" value={tourId} onChange={(v) => changeView(() => setTourId(v))} options={activeTours.map((t) => ({ value: String(t.id), label: t.title }))} />
 
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
           {selected.length === 0 ? (
             <p className="text-sm text-slate-500">
-              Click days on the calendar to select them (Shift+click for a range), then mark them available or unavailable {tourId ? 'for this tour' : 'for all tours'}.
+              Tap or click days on the calendar to select them<span className="max-sm:hidden"> (Shift+click for a range)</span>, then mark them available or unavailable {tourId ? 'for this tour' : 'for all tours'}.
             </p>
           ) : (
             <>
@@ -234,7 +234,7 @@ export default function AvailabilityCalendar({ tours }) {
                   See {single.reservations} reservation(s)
                 </Link>
               )}
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-2 gap-2 max-sm:*:px-2">
                 <Btn variant="outline" onClick={() => apply(false)} disabled={busy}>
                   <CalendarX size={16} aria-hidden /> Mark unavailable
                 </Btn>
@@ -246,7 +246,7 @@ export default function AvailabilityCalendar({ tours }) {
           )}
         </div>
 
-        <div className="grid gap-x-6 gap-y-2 text-xs text-slate-600 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-slate-600 sm:gap-x-6">
           <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-accent-500" aria-hidden /> Open for booking</span>
           {!tourId && <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden /> Some tours closed</span>}
           <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-slate-400" aria-hidden /> Closed</span>

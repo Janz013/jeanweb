@@ -21,13 +21,13 @@ export default function FilterBar({ search, children, more, activeCount = 0, mor
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls={more ? panelId : undefined}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition sm:hidden ${open || activeCount ? 'border-sea-300 bg-sea-50 text-sea-800' : 'border-slate-300 bg-white text-slate-700'}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-semibold transition sm:hidden ${open || activeCount ? 'border-sea-300 bg-sea-50 text-sea-800' : 'border-slate-300 bg-white text-slate-700'}`}
           >
             <SlidersHorizontal size={15} aria-hidden /> Filters
             {shownCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1 text-[11px] text-white">{shownCount}</span>}
           </button>
         </div>
-        <div className={`${open ? 'flex' : 'hidden'} w-full flex-wrap items-center gap-3 sm:flex sm:w-auto`}>{children}</div>
+        <div className={`${open ? 'grid' : 'hidden'} w-full grid-cols-2 items-end gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center`}>{children}</div>
         {more && (
           <button
             type="button"
@@ -48,7 +48,7 @@ export default function FilterBar({ search, children, more, activeCount = 0, mor
         {extra}
       </div>
       {more && (
-        <div id={panelId} className={`${open ? 'flex' : 'hidden'} mt-3 flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-3`}>
+        <div id={panelId} className={`${open ? 'grid sm:flex' : 'hidden'} mt-3 grid-cols-2 items-end gap-3 max-sm:border-t max-sm:border-slate-100 max-sm:pt-3 sm:flex-wrap sm:items-center sm:rounded-lg sm:bg-slate-50 sm:p-3`}>
           {more}
         </div>
       )}

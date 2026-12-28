@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Save, ShieldCheck } from 'lucide-react'
-import Button from '../../components/ui/Button'
+import { Save } from 'lucide-react'
+import { AdminHeader, Btn, Panel } from '../../components/admin/ui'
 import { Field, FormAlert, PasswordInput } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
 import { useAuth } from '../../context/auth'
@@ -33,13 +33,12 @@ function ProfileForm() {
   }
 
   return (
-    <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
-      <h2 className="text-lg font-bold">Personal details</h2>
-      <p className="mb-6 mt-1 text-sm text-slate-600">Shown to other staff, e.g. on reservation history.</p>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5" aria-label="Personal details">
+    <Panel title="Personal details">
+      <p className="mb-4 text-sm text-slate-600">Shown to other staff, e.g. on reservation history.</p>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4" aria-label="Personal details">
         <FormAlert>{errors.root?.message}</FormAlert>
         <FormAlert tone="success">{saved && !isDirty ? saved : ''}</FormAlert>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" htmlFor="p-first" error={errors.firstName?.message}>
             <input id="p-first" autoComplete="given-name" className={inputCls(errors.firstName)} aria-invalid={!!errors.firstName} {...register('firstName', { required: 'Please enter your first name', validate: (v) => v.trim() !== '' || 'Please enter your first name', maxLength: { value: 100, message: 'Too long' } })} />
           </Field>
@@ -53,11 +52,11 @@ function ProfileForm() {
         <Field label="Mobile number" htmlFor="p-phone" optional error={errors.phone?.message}>
           <input id="p-phone" type="tel" autoComplete="tel" className={inputCls(errors.phone)} aria-invalid={!!errors.phone} {...register('phone', { pattern: PHONE_PATTERN })} />
         </Field>
-        <Button type="submit" disabled={isSubmitting || !isDirty}>
+        <Btn type="submit" className="max-sm:w-full" disabled={isSubmitting || !isDirty}>
           <Save size={16} aria-hidden /> {isSubmitting ? 'Saving…' : 'Save changes'}
-        </Button>
+        </Btn>
       </form>
-    </section>
+    </Panel>
   )
 }
 
@@ -86,18 +85,15 @@ function PasswordForm() {
   }
 
   return (
-    <section className="rounded-2xl bg-white p-6 ring-1 ring-slate-200 sm:p-8">
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        <ShieldCheck size={20} className="text-sea-600" aria-hidden /> Change password
-      </h2>
-      <p className="mb-6 mt-1 text-sm text-slate-600">Changing your password logs you out everywhere else.</p>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5" aria-label="Change password">
+    <Panel title="Change password">
+      <p className="mb-4 text-sm text-slate-600">Changing your password logs you out everywhere else.</p>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4" aria-label="Change password">
         <FormAlert>{errors.root?.message}</FormAlert>
         <FormAlert tone="success">{done}</FormAlert>
         <Field label="Current password" htmlFor="pw-current" error={errors.currentPassword?.message}>
           <PasswordInput id="pw-current" autoComplete="current-password" invalid={!!errors.currentPassword} {...register('currentPassword', { required: 'Please enter your current password' })} />
         </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="New password" htmlFor="pw-new" error={errors.newPassword?.message} hint="At least 10 characters, with a letter and a number">
             <PasswordInput
               id="pw-new"
@@ -110,22 +106,19 @@ function PasswordForm() {
             <PasswordInput id="pw-confirm" autoComplete="new-password" invalid={!!errors.confirmPassword} {...register('confirmPassword', { required: 'Please confirm your new password', validate: (v) => v === getValues('newPassword') || 'Passwords do not match' })} />
           </Field>
         </div>
-        <Button type="submit" variant="navy" disabled={isSubmitting}>
+        <Btn type="submit" className="max-sm:w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Updating…' : 'Update password'}
-        </Button>
+        </Btn>
       </form>
-    </section>
+    </Panel>
   )
 }
 
 export default function ProfilePage() {
   usePageTitle('Profile & security')
   return (
-    <div className="max-w-3xl space-y-6">
-      <div>
-        <p className="text-sm font-semibold text-sea-600">Staff account</p>
-        <h1 className="text-2xl font-extrabold sm:text-3xl">Profile & security</h1>
-      </div>
+    <div className="max-w-3xl space-y-4 sm:space-y-6">
+      <AdminHeader title="Profile & security" subtitle="Your own name, phone and password." />
       <ProfileForm />
       <PasswordForm />
     </div>

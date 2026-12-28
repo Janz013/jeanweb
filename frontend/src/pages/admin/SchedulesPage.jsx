@@ -8,7 +8,7 @@ import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
 import { useToast } from '../../context/toast'
 import { AdminHeader, Badge, Btn, Modal, Panel, Table, NoResults } from '../../components/admin/ui'
-import FilterSelect from '../../components/admin/FilterSelect'
+import FilterSelect, { FilterDate } from '../../components/admin/FilterSelect'
 import FilterBar from '../../components/admin/FilterBar'
 import Pagination from '../../components/ui/Pagination'
 import { Field, FormAlert } from '../../components/ui/Form'
@@ -250,7 +250,7 @@ function RowMenu({ s, onEdit, onCancel, onComplete, onDelete }) {
   if (!items.length) return null
   return (
     <div className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`Actions for ${formatDate(s.departureDate)}`} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`Actions for ${formatDate(s.departureDate)}`} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-700 max-sm:-my-2 max-sm:p-2.5">
         <MoreHorizontal size={18} aria-hidden />
       </button>
       {open && (
@@ -302,7 +302,6 @@ export default function SchedulesPage() {
       notify(err.message, 'error')
     }
   }
-  const dateInput = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sea-400 focus:ring-2 focus:ring-sea-100'
 
   return (
     <>
@@ -320,7 +319,7 @@ export default function SchedulesPage() {
           </>
         }
         toolbar={
-          <div className="admin-card inline-flex gap-1 p-1.5" role="tablist" aria-label="Schedules view">
+          <div className="admin-card flex gap-1 p-1 sm:inline-flex sm:p-1.5" role="tablist" aria-label="Schedules view">
             {[
               ['', 'Departure list', List],
               ['calendar', 'Calendar', CalendarDays],
@@ -331,7 +330,7 @@ export default function SchedulesPage() {
                 role="tab"
                 aria-selected={(listView ? '' : 'calendar') === v}
                 onClick={() => setFilters({ view: v })}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${(listView ? '' : 'calendar') === v ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold transition sm:px-4 ${(listView ? '' : 'calendar') === v ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
               >
                 <Icon size={16} aria-hidden /> {label}
               </button>
@@ -352,18 +351,12 @@ export default function SchedulesPage() {
           onClear={() => setFilters({ tourPackageId: '', status: '', from: '', to: '', past: '', all: '' })}
           more={
             <>
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-xs font-medium text-slate-500">From</span>
-            <DateInput className={dateInput} value={filters.from ?? ''} onChange={(e) => setFilters({ from: e.target.value })} />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-xs font-medium text-slate-500">to</span>
-            <DateInput className={dateInput} value={filters.to ?? ''} onChange={(e) => setFilters({ to: e.target.value })} />
-          </label>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+          <FilterDate label="From" value={filters.from} onChange={(from) => setFilters({ from })} />
+          <FilterDate label="to" value={filters.to} onChange={(to) => setFilters({ to })} />
+          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 max-sm:py-1.5">
             <input type="checkbox" className="accent-sea-600" checked={Boolean(filters.past)} onChange={(e) => setFilters({ past: e.target.checked ? '1' : '' })} /> Include past dates
           </label>
-          <label className="flex items-center gap-2 text-sm text-slate-600" title="Normally only departures with reservations are listed. The calendar shows which days are open.">
+          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 max-sm:py-1.5" title="Normally only departures with reservations are listed. The calendar shows which days are open.">
             <input type="checkbox" className="accent-sea-600" checked={Boolean(filters.all)} onChange={(e) => setFilters({ all: e.target.checked ? '1' : '' })} /> Also show dates with no reservations
           </label>
             </>
@@ -389,7 +382,7 @@ export default function SchedulesPage() {
                     <span className="block font-medium text-slate-800">{formatDate(s.departureDate, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
                     <span className="block text-xs text-slate-500">{s.departureTime ? formatTime(s.departureTime) : 'No time set'}</span>
                   </td>
-                  <td className="px-4 py-3 text-slate-700">
+                  <td className="rt-wide rt-bare px-4 py-3 text-slate-700">
                     {s.tourPackage?.title}
                     {s.notes && <span className="block text-xs text-slate-500">{s.notes}</span>}
                   </td>
@@ -399,10 +392,10 @@ export default function SchedulesPage() {
                     </Link>
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">{s.priceOverride ? peso(s.priceOverride) : <span className="text-slate-400">Tour price</span>}</td>
-                  <td className="px-4 py-3">
+                  <td className="rt-corner px-4 py-3">
                     <Badge tone={STATUS_TONE[s.status]}>{titleCase(s.status)}</Badge>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="rt-corner px-4 py-3 text-right">
                     <RowMenu
                       s={s}
                       onEdit={(x) => setModal({ type: 'edit', schedule: x })}

@@ -7,7 +7,7 @@ import useUrlFilters from '../../hooks/useUrlFilters'
 import { useAuth } from '../../context/auth'
 import { useToast } from '../../context/toast'
 import { AdminHeader, Badge, Panel, Table, NoResults } from '../../components/admin/ui'
-import FilterSelect from '../../components/admin/FilterSelect'
+import FilterSelect, { FilterDate } from '../../components/admin/FilterSelect'
 import SearchBox from '../../components/admin/SearchBox'
 import FilterBar from '../../components/admin/FilterBar'
 import { VoidDialog } from '../../components/admin/PaymentDialogs'
@@ -16,10 +16,8 @@ import Pagination from '../../components/ui/Pagination'
 import { ErrorState, Loading } from '../../components/ui/States'
 import { PAYMENT_METHOD } from '../../lib/bookingStatus'
 import { formatDate, peso } from '../../lib/format'
-import DateInput from '../../components/ui/DateInput'
 
 const KEYS = ['tab', 'reference', 'method', 'type', 'from', 'to', 'includeVoided', 'tourPackageId']
-const dateInput = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sea-400 focus:ring-2 focus:ring-sea-100'
 const TYPES = [
   { value: 'PAYMENT', label: 'Payments' },
   { value: 'REFUND', label: 'Refunds' },
@@ -28,14 +26,8 @@ const TYPES = [
 function DateRange({ filters, setFilters, label }) {
   return (
     <>
-      <label className="flex items-center gap-2 text-sm">
-        <span className="text-xs font-medium text-slate-500">{label} from</span>
-        <DateInput className={dateInput} value={filters.from ?? ''} onChange={(e) => setFilters({ from: e.target.value })} />
-      </label>
-      <label className="flex items-center gap-2 text-sm">
-        <span className="text-xs font-medium text-slate-500">to</span>
-        <DateInput className={dateInput} value={filters.to ?? ''} onChange={(e) => setFilters({ to: e.target.value })} />
-      </label>
+      <FilterDate label={`${label} from`} value={filters.from} onChange={(from) => setFilters({ from })} />
+      <FilterDate label="to" value={filters.to} onChange={(to) => setFilters({ to })} />
     </>
   )
 }
@@ -60,7 +52,7 @@ function Received({ filters, setFilters }) {
           more={
             <>
               <DateRange filters={filters} setFilters={setFilters} label="Paid" />
-              <label className="flex items-center gap-2 text-sm text-slate-600">
+              <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 max-sm:py-1.5">
                 <input type="checkbox" className="h-4 w-4 accent-sea-600" checked={filters.includeVoided === 'true'} onChange={(e) => setFilters({ includeVoided: e.target.checked ? 'true' : '' })} />
                 Show voided
               </label>
@@ -72,15 +64,15 @@ function Received({ filters, setFilters }) {
         </FilterBar>
         {totals && (
           <dl className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 text-center">
-            <div className="p-4">
+            <div className="px-2 py-3 sm:p-4">
               <dt className="text-xs text-slate-500">Received</dt>
               <dd className="font-display text-lg font-bold tabular-nums text-brand-700">{peso(totals.payments)}</dd>
             </div>
-            <div className="p-4">
+            <div className="px-2 py-3 sm:p-4">
               <dt className="text-xs text-slate-500">Refunded</dt>
               <dd className="font-display text-lg font-bold tabular-nums text-brand-700">{peso(totals.refunds)}</dd>
             </div>
-            <div className="p-4">
+            <div className="px-2 py-3 sm:p-4">
               <dt className="text-xs text-slate-500">Net</dt>
               <dd className="font-display text-lg font-bold tabular-nums text-brand-700">{peso(totals.net)}</dd>
             </div>
@@ -98,30 +90,30 @@ function Received({ filters, setFilters }) {
           >
             {data?.map((p) => (
               <tr key={p.id} className={p.isVoided ? 'bg-slate-50 text-slate-400' : 'hover:bg-slate-50'}>
-                <td className="whitespace-nowrap px-4 py-3">{formatDate(p.paymentDate)}</td>
-                <td className="px-4 py-3">
+                <td className="rt-third whitespace-nowrap px-4 py-3">{formatDate(p.paymentDate)}</td>
+                <td className="rt-title px-4 py-3">
                   <Link to={`/admin/reservations/${p.booking?.id}`} className="whitespace-nowrap font-mono text-[13px] font-semibold text-brand-700 hover:underline">
                     {p.booking?.referenceNo}
                   </Link>
                   <span className="block text-xs text-slate-500">{p.booking?.contactName}</span>
                 </td>
-                <td className="px-4 py-3">
+                <td className="rt-corner px-4 py-3">
                   {p.isVoided ? <Badge tone="slate">Voided</Badge> : p.type === 'REFUND' ? <Badge tone="red">Refund</Badge> : <Badge tone="sea">Payment</Badge>}
                 </td>
-                <td className="px-4 py-3">{PAYMENT_METHOD[p.method] ?? p.method}</td>
-                <td className={`px-4 py-3 text-right font-medium tabular-nums ${p.isVoided ? 'line-through' : ''}`}>
+                <td className="rt-third px-4 py-3">{PAYMENT_METHOD[p.method] ?? p.method}</td>
+                <td className={`rt-third px-4 py-3 text-right font-medium tabular-nums ${p.isVoided ? 'line-through' : ''}`}>
                   {p.type === 'REFUND' ? '−' : ''}
                   {peso(p.amount)}
                 </td>
-                <td className="px-4 py-3 font-mono text-xs">{p.transactionReference || '—'}</td>
-                <td className="px-4 py-3 text-xs">
+                <td className="rt-third px-4 py-3 font-mono text-xs">{p.transactionReference || '—'}</td>
+                <td className="rt-third px-4 py-3 text-xs">
                   {p.recordedBy?.name ?? '—'}
                   {p.isVoided && p.voidReason && <span className="block text-rose-700">Voided: {p.voidReason}</span>}
                 </td>
                 {isAdmin && (
-                  <td className="px-4 py-3 text-right">
+                  <td className="rt-actions px-4 py-3 text-right">
                     {!p.isVoided && (
-                      <button type="button" onClick={() => setVoiding(p)} className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline" aria-label={`Void ${p.type === 'REFUND' ? 'refund' : 'payment'} for ${p.booking?.referenceNo}`}>
+                      <button type="button" onClick={() => setVoiding(p)} className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline max-sm:min-h-9 max-sm:px-2" aria-label={`Void ${p.type === 'REFUND' ? 'refund' : 'payment'} for ${p.booking?.referenceNo}`}>
                         <Ban size={12} aria-hidden /> Void
                       </button>
                     )}
@@ -157,10 +149,10 @@ function Outstanding({ filters, setFilters }) {
   return (
     <>
       <Panel padded={false}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
+        <FilterBar activeCount={['tourPackageId', 'from', 'to'].filter((k) => filters[k]).length} onClear={() => setFilters({ tourPackageId: '', from: '', to: '' })}>
           <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />
           <DateRange filters={filters} setFilters={setFilters} label="Travel" />
-        </div>
+        </FilterBar>
         {loading ? (
           <Loading />
         ) : error ? (
@@ -173,8 +165,8 @@ function Outstanding({ filters, setFilters }) {
           >
             {data?.map((b) => (
               <tr key={b.id} className="hover:bg-slate-50">
-                <td className="whitespace-nowrap px-4 py-3">{formatDate(b.travelDate)}</td>
-                <td className="px-4 py-3">
+                <td className="rt-third whitespace-nowrap px-4 py-3">{formatDate(b.travelDate)}</td>
+                <td className="rt-title px-4 py-3">
                   <Link to={`/admin/reservations/${b.id}`} className="whitespace-nowrap font-mono text-[13px] font-semibold text-brand-700 hover:underline">
                     {b.referenceNo}
                   </Link>
@@ -182,13 +174,13 @@ function Outstanding({ filters, setFilters }) {
                     {b.contactName} · {b.contactPhone}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-slate-700">{b.tourPackage?.title}</td>
-                <td className="px-4 py-3">
+                <td className="rt-two px-4 py-3 text-slate-700">{b.tourPackage?.title}</td>
+                <td className="rt-corner px-4 py-3">
                   <StatusBadge status={b.status} />
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums">{peso(b.totalAmount)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{peso(b.amountPaid)}</td>
-                <td className="px-4 py-3 text-right font-semibold tabular-nums text-rose-700">{peso(b.balance)}</td>
+                <td className="rt-third px-4 py-3 text-right tabular-nums">{peso(b.totalAmount)}</td>
+                <td className="rt-third px-4 py-3 text-right tabular-nums">{peso(b.amountPaid)}</td>
+                <td className="rt-third px-4 py-3 text-right font-semibold tabular-nums text-rose-700">{peso(b.balance)}</td>
               </tr>
             ))}
           </Table>
@@ -214,7 +206,7 @@ export default function PaymentsPage() {
     <>
       <AdminHeader title="Payments" subtitle="Money received outside the website (cash, GCash, Maya, bank). To record a payment, open the reservation."
         toolbar={
-          <div role="tablist" aria-label="Payments view" className="admin-card flex gap-1 p-1.5 sm:inline-flex">
+          <div role="tablist" aria-label="Payments view" className="admin-card flex gap-1 p-1 sm:inline-flex sm:p-1.5">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -222,7 +214,7 @@ export default function PaymentsPage() {
                 role="tab"
                 aria-selected={tab === t.id}
                 onClick={() => tab !== t.id && switchTo(t.id)}
-                className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === t.id ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-brand-700'}`}
+                className={`flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold transition sm:px-4 ${tab === t.id ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-50 hover:text-brand-700'}`}
               >
                 {t.label}
               </button>

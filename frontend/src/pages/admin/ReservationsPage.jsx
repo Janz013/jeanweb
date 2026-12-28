@@ -13,14 +13,13 @@ import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
 import { AdminHeader, Btn, Modal, Panel, Table, TourThumb, NoResults } from '../../components/admin/ui'
 import SearchBox from '../../components/admin/SearchBox'
-import FilterSelect from '../../components/admin/FilterSelect'
+import FilterSelect, { FilterDate } from '../../components/admin/FilterSelect'
 import FilterBar from '../../components/admin/FilterBar'
 import StatusBadge from '../../components/booking/StatusBadge'
 import Pagination from '../../components/ui/Pagination'
 import { ErrorState, Loading } from '../../components/ui/States'
 import { BOOKING_STATUS, PAYMENT_STATUS } from '../../lib/bookingStatus'
 import { formatDate, peso } from '../../lib/format'
-import DateInput from '../../components/ui/DateInput'
 import PartnerGuestDialog from '../../components/admin/PartnerGuestDialog'
 
 const KEYS = ['q', 'status', 'paymentStatus', 'tourPackageId', 'scheduleId', 'travelFrom', 'travelTo', 'sort', 'flag']
@@ -133,24 +132,24 @@ function BookingRow({ b, onDone, line = false }) {
           </span>
         )}
       </td>
-      <td className="px-4 py-3 text-slate-700">
+      <td className={`px-4 py-3 text-slate-700 ${line ? 'rt-wide rt-bare' : ''}`}>
         <span className="flex items-center gap-2">
-          <TourThumb tour={b.tourPackage} className={line ? 'hidden h-7 w-7 sm:block' : 'hidden h-8 w-8 sm:block'} />
+          <TourThumb tour={b.tourPackage} className={line ? 'hidden h-7 w-7 xl:block' : 'hidden h-8 w-8 xl:block'} />
           <span className="min-w-0">{b.tourPackage?.title}</span>
         </span>
       </td>
-      <td className="whitespace-nowrap px-4 py-3">{formatDate(b.travelDate)}</td>
-      <td className="px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
-      <td className="px-4 py-3 text-right">
+      <td className="rt-third px-4 py-3 sm:min-w-[3.9rem] xl:whitespace-nowrap">{formatDate(b.travelDate)}</td>
+      <td className="rt-third px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
+      <td className="rt-third px-4 py-3 text-right">
         {b.partnerAgency ? <span className="whitespace-nowrap text-xs text-slate-500">Not tracked</span> : <Amount total={b.totalAmount} balance={b.balance} />}
       </td>
-      <td className="px-4 py-3">
+      <td className="rt-corner px-4 py-3">
         <span className="flex flex-col items-end gap-1 sm:items-start">
           <StatusBadge status={b.status} />
           {!b.partnerAgency && <StatusBadge status={b.paymentStatus} kind="payment" />}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td className="rt-actions px-4 py-3">
         {!line && <QuickActions booking={b} onDone={onDone} />}
       </td>
     </tr>
@@ -174,7 +173,7 @@ const sum = (rows, key) => rows.reduce((n, b) => n + Number(b[key] ?? 0), 0)
 function Amount({ total, balance, strong = false }) {
   const owed = Number(balance) > 0
   return (
-    <span className="inline-block whitespace-nowrap text-right tabular-nums">
+    <span className="inline-block whitespace-nowrap tabular-nums sm:text-right">
       <span className={`block ${strong ? 'font-semibold' : ''} text-slate-800`}>{peso(total)}</span>
       <span className={`block text-xs ${owed ? 'font-semibold text-rose-700' : 'text-slate-500'}`}>{owed ? `${peso(balance)} due` : 'Paid in full'}</span>
     </span>
@@ -222,23 +221,23 @@ function TripRows({ trip, rows, onDone }) {
           {trip.tours ?? rows.length} tours
           {(trip.tours ?? rows.length) > rows.length && <span className="block text-xs font-normal text-slate-500">{rows.length} shown here</span>}
         </td>
-        <td className="whitespace-nowrap px-4 py-3">
+        <td className="rt-third px-4 py-3 sm:min-w-[3.9rem] xl:whitespace-nowrap">
           <span className="block">
             {formatDate(dates[0])}
             {dates.at(-1) !== dates[0] && <span className="block text-xs text-slate-500">to {formatDate(dates.at(-1))}</span>}
           </span>
         </td>
-        <td className="px-4 py-3 text-right tabular-nums">{sum(active, 'numTravelers')}</td>
-        <td className="px-4 py-3 text-right">
+        <td className="rt-third px-4 py-3 text-right tabular-nums">{sum(active, 'numTravelers')}</td>
+        <td className="rt-third px-4 py-3 text-right">
           <Amount total={sum(active, 'totalAmount')} balance={sum(active, 'balance')} strong />
         </td>
-        <td className="px-4 py-3">
+        <td className="rt-corner px-4 py-3">
           <span className="flex flex-col items-end gap-1 sm:items-start">
             {statuses.length === 1 ? <StatusBadge status={statuses[0]} /> : <span className="text-xs text-slate-500">Mixed statuses</span>}
             {pays.length === 1 ? <StatusBadge status={pays[0]} kind="payment" /> : <span className="text-xs text-slate-500">Mixed payments</span>}
           </span>
         </td>
-        <td className="px-4 py-3">
+        <td className="rt-actions px-4 py-3">
           <div className="flex justify-end gap-1.5">
             {canConfirm && (
               <Btn size="sm" className="whitespace-nowrap" onClick={confirmAll} disabled={busy} aria-label={`Confirm all of ${trip.referenceNo}`}>
@@ -268,7 +267,6 @@ export default function ReservationsPage() {
   const [filters, setFilters] = useUrlFilters(KEYS)
   const { data: tours } = useApi('/admin/tours', { limit: 100 })
   const { data, meta, loading, error, reload } = useApi('/admin/bookings', { limit: 20, sort: 'newest', ...filters })
-  const dateInput = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sea-400 focus:ring-2 focus:ring-sea-100'
   const moreActive = ['paymentStatus', 'tourPackageId', 'travelFrom', 'travelTo'].filter((k) => filters[k]).length + (filters.sort && filters.sort !== 'newest' ? 1 : 0)
   const activeCount = moreActive + ['status', 'flag'].filter((k) => filters[k]).length
   const clearAll = () => setFilters(Object.fromEntries(KEYS.filter((k) => k !== 'q' && k !== 'scheduleId').map((k) => [k, ''])))
@@ -296,14 +294,8 @@ export default function ReservationsPage() {
             <>
               <FilterSelect label="Payment" value={filters.paymentStatus} onChange={(paymentStatus) => setFilters({ paymentStatus })} options={toOptions(PAYMENT_STATUS)} />
               <FilterSelect label="Tour" value={filters.tourPackageId} onChange={(tourPackageId) => setFilters({ tourPackageId })} options={(tours ?? []).map((t) => ({ value: String(t.id), label: t.title }))} />
-              <label className="flex items-center gap-2 text-sm">
-                <span className="text-xs font-medium text-slate-500">Travel from</span>
-                <DateInput className={dateInput} value={filters.travelFrom ?? ''} onChange={(e) => setFilters({ travelFrom: e.target.value })} />
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <span className="text-xs font-medium text-slate-500">to</span>
-                <DateInput className={dateInput} value={filters.travelTo ?? ''} onChange={(e) => setFilters({ travelTo: e.target.value })} />
-              </label>
+              <FilterDate label="Travel from" value={filters.travelFrom} onChange={(travelFrom) => setFilters({ travelFrom })} />
+              <FilterDate label="to" value={filters.travelTo} onChange={(travelTo) => setFilters({ travelTo })} />
               <FilterSelect label="Sort" value={filters.sort ?? 'newest'} onChange={(sort) => setFilters({ sort })} options={SORTS} allLabel="Newest first" />
             </>
           }

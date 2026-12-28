@@ -16,6 +16,7 @@ import { inputCls } from '../../components/ui/inputCls'
 import { ErrorState, Loading } from '../../components/ui/States'
 import AdminNotFound from './AdminNotFound'
 import { applyServerErrors } from '../../lib/formErrors'
+import { openEditorSections } from '../../lib/editorSections'
 import { useConfirm } from '../../context/confirm'
 
 const toForm = (d) => ({
@@ -107,6 +108,7 @@ function DestinationForm({ destination }) {
       const res = editing ? await api.patch(`/admin/destinations/${destination.id}`, body) : await api.post('/admin/destinations', body)
       saved = res.data.data
     } catch (err) {
+      openEditorSections()
       return applyServerErrors(err, setError, FIELDS)
     }
     // Saving closes the form and goes back to the list.
@@ -154,9 +156,9 @@ function DestinationForm({ destination }) {
         }
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-3 sm:space-y-6">
           <FormAlert>{e.root?.message}</FormAlert>
-          <Section id="details" icon={FileText} title="Details" description="The name and location shown on the website.">
+          <Section id="details" startOpen icon={FileText} title="Details" description="The name and location shown on the website.">
             <div className="grid gap-4 md:grid-cols-3">
               <div className="md:col-span-3">
                 <Field label="Name" htmlFor="d-name" error={e.name?.message}>
@@ -209,17 +211,17 @@ function DestinationForm({ destination }) {
           </Section>
 
           {/* The save bar is the form itself (see TourEditorPage). */}
-          <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
+          <form id={formId} onSubmit={handleSubmit(onSubmit, openEditorSections)} noValidate className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-brand-200 bg-white px-4 py-3 sm:mx-0 sm:flex-wrap sm:rounded-lg sm:border sm:px-5">
             {editing && !current.packageCount ? (
               <Btn variant="danger" onClick={onDelete}>
-                <Trash2 size={16} aria-hidden /> Delete destination
+                <Trash2 size={16} aria-hidden /> Delete<span className="max-sm:sr-only"> destination</span>
               </Btn>
             ) : (
-              <span className="text-xs text-slate-500">{editing ? 'Destinations with tours cannot be deleted.' : ''}</span>
+              <span className="text-xs text-slate-500 max-sm:hidden">{editing ? 'Destinations with tours cannot be deleted.' : ''}</span>
             )}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 max-sm:flex-1 max-sm:justify-end">
               {formState.isDirty && (
-                <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-amber-700 max-sm:hidden">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden /> Unsaved changes
                 </span>
               )}

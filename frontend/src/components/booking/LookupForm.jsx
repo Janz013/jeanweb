@@ -62,7 +62,7 @@ export default function LookupForm({ defaultReference = '' }) {
       <Field label="Email used for the reservation" htmlFor="lookup-email" error={errors.email?.message}>
         <input id="lookup-email" type="email" autoComplete="email" className={inputCls(errors.email)} aria-invalid={errors.email ? true : undefined} {...register('email', EMAIL_RULES)} />
       </Field>
-      <Button type="submit" variant="navy" size="lg" disabled={isSubmitting} className="w-full">
+      <Button type="submit" variant="plum" size="lg" disabled={isSubmitting} className="w-full">
         {isSubmitting ? 'Sending…' : 'Email me a link'}
       </Button>
     </form>

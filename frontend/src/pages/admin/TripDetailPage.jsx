@@ -201,7 +201,7 @@ export default function TripDetailPage() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-500">Paid</dt>
-                <dd className="font-medium tabular-nums text-sea-700">{peso(t.amountPaid)}</dd>
+                <dd className="font-medium tabular-nums text-emerald-700">{peso(t.amountPaid)}</dd>
               </div>
               <div className="flex justify-between border-t border-slate-100 pt-2">
                 <dt className="font-semibold">Balance</dt>

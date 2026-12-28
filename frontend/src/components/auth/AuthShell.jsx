@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import Scenery from '../ui/Scenery'
 
-/** Two-panel layout for staff login and password reset: form on the left, brand art on the right (desktop). */
+/** Two-panel layout for staff login and password reset: brand art on the left, form on the right (desktop). */
 export default function AuthShell({ title, subtitle, children, footer }) {
   return (
     <div className="grid min-h-[calc(100vh-5rem)] lg:grid-cols-2">
@@ -13,7 +13,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
           {footer && <div className="mt-6 text-center text-sm text-slate-600">{footer}</div>}
         </div>
       </div>
-      <div className="relative hidden overflow-hidden bg-brand-900 lg:block">
+      <div className="relative hidden overflow-hidden rounded-r-[4rem] bg-brand-900 lg:order-first lg:block">
         <Scenery className="absolute inset-0 h-full w-full" variant={1} />
         <div className="absolute inset-0 bg-gradient-to-t from-brand-950/80 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">

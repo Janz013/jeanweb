@@ -7,8 +7,9 @@ export default function DestinationCard({ destination, index = 0 }) {
   return (
     <Link
       to={`/destinations/${destination.slug}`}
-      className="group relative block aspect-[16/10] overflow-hidden sm:aspect-[4/3] rounded-2xl shadow-sm ring-1 ring-slate-200"
+      className="group block text-center"
     >
+      <div className="relative aspect-[4/5] overflow-hidden [border-radius:50%_50%_1.75rem_1.75rem/40%_40%_1.75rem_1.75rem] bg-brand-200 shadow-md shadow-brand-900/10 ring-4 ring-white transition group-hover:shadow-xl">
       {/* The cover, then this destination's own photos and its tours' photos, slowly changing (cards take turns) */}
       <PhotoCycle
         photos={[destination.coverImageUrl, ...(destination.images ?? []).map((im) => im.url), ...(destination.tourPhotos ?? [])]}
@@ -17,12 +18,12 @@ export default function DestinationCard({ destination, index = 0 }) {
         offset={index * 1700}
         className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-105"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-brand-950/90 via-brand-900/30 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-sea-300">{destination.city || destination.region}</p>
-        <h3 className="mt-0.5 text-xl font-bold text-white">{destination.name}</h3>
-        {destination.shortDescription && <p className="mt-1 line-clamp-2 text-sm text-brand-100">{destination.shortDescription}</p>}
-        <p className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-white">
+      </div>
+      <div className="px-2 pt-4">
+        <p className="text-sm font-medium text-sea-600">{destination.city || destination.region}</p>
+        <h3 className="mt-0.5 text-2xl font-bold group-hover:text-sea-600">{destination.name}</h3>
+        {destination.shortDescription && <p className="mt-1.5 line-clamp-2 text-sm text-slate-600">{destination.shortDescription}</p>}
+        <p className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-accent-700">
           {count} {count === 1 ? 'tour' : 'tours'} <ArrowRight size={16} className="transition group-hover:translate-x-1" aria-hidden />
         </p>
       </div>

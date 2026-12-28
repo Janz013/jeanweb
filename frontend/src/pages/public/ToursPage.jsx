@@ -182,7 +182,7 @@ export default function ToursPage({ kind = 'TOUR' }) {
                 Clear all filters
               </button>
             )}
-            <Button variant="navy" onClick={() => setShowFilters(false)} className="mt-6 w-full lg:hidden">
+            <Button variant="plum" onClick={() => setShowFilters(false)} className="mt-6 w-full lg:hidden">
               Show results
             </Button>
           </aside>

@@ -95,7 +95,7 @@ export default function PaymentClaim({ booking, token, onChanged }) {
       ) : !open ? (
         <>
           <p className="text-sm text-slate-600">If you paid by Wise, GCash, Maya or bank transfer, send us the payment reference or a screenshot of the payment so we can match it quickly.</p>
-          <Button variant="navy" onClick={start} className="mt-4">
+          <Button variant="plum" onClick={start} className="mt-4">
             I’ve paid
           </Button>
         </>
@@ -143,7 +143,7 @@ export default function PaymentClaim({ booking, token, onChanged }) {
             <input id="pc-note" className={inputCls(e.note)} placeholder="e.g. Paid in EUR from Germany" {...register('note', { maxLength: { value: 500, message: 'Use 500 characters or fewer' } })} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="navy" disabled={formState.isSubmitting}>
+            <Button type="submit" variant="plum" disabled={formState.isSubmitting}>
               {formState.isSubmitting ? 'Sending…' : 'Send to our team'}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>

@@ -129,7 +129,7 @@ function slipHeading(doc, { referenceNo, status, paymentStatus, createdAt, eyebr
   const width = doc.page.width - x - doc.page.margins.right;
   const top = doc.y;
   doc.font('Helvetica-Bold').fontSize(8).fillColor(pdf.MUTED).text(eyebrow, x, top, { characterSpacing: 1 });
-  doc.font('Helvetica-Bold').fontSize(20).fillColor(pdf.NAVY).text(referenceNo, x, top + 12);
+  doc.font('Helvetica-Bold').fontSize(20).fillColor(pdf.PLUM).text(referenceNo, x, top + 12);
   const [sLabel, sFill, sColor] = SLIP_STATUS[status] ?? [titleCase(status), '#e2e8f0', '#334155'];
   const [pLabel, pFill, pColor] = SLIP_PAYMENT[paymentStatus] ?? [titleCase(paymentStatus), '#e2e8f0', '#334155'];
   doc.font('Helvetica-Bold').fontSize(8);
@@ -149,9 +149,9 @@ function slipClosing(doc, note, colW, gap) {
   const boxH = Math.max(86, doc.heightOfString(note, { width: colW - 24 }) + 18);
   if (doc.y + 18 + boxH > doc.page.height - doc.page.margins.bottom) doc.addPage();
   const ny = doc.y + 18;
-  doc.roundedRect(x, ny, colW, boxH, 6).fill('#f0f9ff');
-  doc.rect(x, ny, 3, boxH).fill(pdf.SKY);
-  doc.font('Helvetica').fontSize(8.5).fillColor('#075985').text(note, x + 14, ny + 10, { width: colW - 24 });
+  doc.roundedRect(x, ny, colW, boxH, 6).fill('#fff5f9');
+  doc.rect(x, ny, 3, boxH).fill(pdf.PINK);
+  doc.font('Helvetica').fontSize(8.5).fillColor('#851343').text(note, x + 14, ny + 10, { width: colW - 24 });
   pdf.signatureBox(doc, x + colW + gap, ny, colW, boxH, { title: 'Verified by' });
 }
 

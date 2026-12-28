@@ -134,7 +134,7 @@ export default function StaffPage() {
                   <Badge tone={m.role === 'ADMIN' ? 'brand' : 'slate'}>{m.role === 'ADMIN' ? 'Admin' : 'Staff'}</Badge>
                 </td>
                 <td className="rt-corner px-4 py-3">
-                  <Badge tone={m.status === 'ACTIVE' ? 'sea' : 'amber'}>{m.status === 'ACTIVE' ? 'Active' : 'Inactive'}</Badge>
+                  <Badge tone={m.status === 'ACTIVE' ? 'green' : 'amber'}>{m.status === 'ACTIVE' ? 'Active' : 'Inactive'}</Badge>
                 </td>
                 <td className="rt-two px-4 py-3 text-slate-600">{m.lastLoginAt ? new Date(m.lastLoginAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }) : 'Never'}</td>
                 <td className="rt-corner px-4 py-3 text-right">

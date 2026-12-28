@@ -4,7 +4,6 @@ import Navbar from './Navbar'
 import Footer from './Footer'
 import AmbientBackground from './AmbientBackground'
 import ChatButton from './ChatButton'
-import { hasPhotoTop } from '../../lib/navigation'
 
 /** Scroll to the top on page change, or to #anchor when the URL has one. */
 function ScrollManager() {
@@ -23,14 +22,12 @@ function ScrollManager() {
 }
 
 export default function SiteLayout() {
-  // On pages that open with a photo banner, the content slides up under the see-through top bar.
-  const photoTop = hasPhotoTop(useLocation().pathname)
   return (
     <div className="relative isolate flex min-h-screen flex-col">
       <AmbientBackground />
       <ScrollManager />
-      <Navbar photoTop={photoTop} />
-      <main id="main" className={`flex-1 ${photoTop ? '-mt-16 [--bar:4rem] lg:-mt-20 lg:[--bar:5rem]' : ''}`}>
+      <Navbar />
+      <main id="main" className="flex-1">
         <Outlet />
       </main>
       <Footer />

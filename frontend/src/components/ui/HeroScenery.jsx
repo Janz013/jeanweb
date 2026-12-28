@@ -24,7 +24,7 @@ function karst(x, top, w) {
 function Cloud({ x, y, s = 1, className, opacity = 0.5 }) {
   return (
     <g className={className} opacity={opacity}>
-      <g transform={`translate(${x} ${y}) scale(${s})`} fill="#e8f1f7">
+      <g transform={`translate(${x} ${y}) scale(${s})`} fill="#fdeaf1">
         <ellipse cx="0" cy="0" rx="9" ry="2.6" />
         <ellipse cx="-3" cy="-1.8" rx="4.5" ry="2.6" />
         <ellipse cx="3" cy="-2.2" rx="5" ry="3" />
@@ -34,7 +34,7 @@ function Cloud({ x, y, s = 1, className, opacity = 0.5 }) {
 }
 
 function Bird({ x, y, s = 1 }) {
-  return <path d={`M${x - 1.6 * s} ${y} q${0.8 * s} ${-0.9 * s} ${1.6 * s} 0 q${0.8 * s} ${-0.9 * s} ${1.6 * s} 0`} stroke="#eef5f9" strokeWidth="0.32" fill="none" strokeLinecap="round" />
+  return <path d={`M${x - 1.6 * s} ${y} q${0.8 * s} ${-0.9 * s} ${1.6 * s} 0 q${0.8 * s} ${-0.9 * s} ${1.6 * s} 0`} stroke="#fdf4f7" strokeWidth="0.32" fill="none" strokeLinecap="round" />
 }
 
 /**
@@ -62,9 +62,9 @@ export default function HeroScenery({ className = '' }) {
     <svg viewBox={`0 0 ${W} 90`} preserveAspectRatio="xMidYMid slice" className={`scenery ${className}`} aria-hidden="true">
       <defs>
         <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#082437" />
-          <stop offset="0.5" stopColor="#1a4e73" />
-          <stop offset="1" stopColor="#7dd3fc" />
+          <stop offset="0" stopColor="#380e24" />
+          <stop offset="0.5" stopColor="#96426a" />
+          <stop offset="1" stopColor="#ffc2d8" />
         </linearGradient>
         <radialGradient id="hs-sun">
           <stop offset="0" stopColor="#fde68a" />
@@ -86,22 +86,22 @@ export default function HeroScenery({ className = '' }) {
       {/* Clouds and birds: see HeroSky, a separate layer pinned to the top so they are never cropped */}
 
       {/* Far karsts (hazy), then near ones */}
-      <g fill="#2c6189" opacity="0.55">
+      <g fill="#b76488" opacity="0.55">
         {[[18, 44, 16], [48, 50, 14], [100, 46, 18], [146, 52, 14]].map(([x, t, w]) => (
           <path key={x} d={karst(x, t, w)} />
         ))}
       </g>
       {[[6, 42, 22], [30, 50, 16], [74, 46, 20], [136, 44, 24]].map(([x, t, w], i) => (
-        <path key={x} d={karst(x, t, w)} fill={i % 2 ? '#0e3d5c' : '#0b3049'} />
+        <path key={x} d={karst(x, t, w)} fill={i % 2 ? '#5c1a3b' : '#491430'} />
       ))}
 
       {/* Sea */}
-      <rect y={SEA} width={W} height={90 - SEA} fill="#0ea5e9" />
+      <rect y={SEA} width={W} height={90 - SEA} fill="#e23d82" />
       {/* Sun's reflection: soft streaks that shimmer */}
       {[[122, 0.8, 9], [121, 2.4, 7], [123, 4.2, 5], [122, 6.4, 3.5]].map(([x, dy, rx], i) => (
         <ellipse key={dy} className="sc-shimmer" style={{ animationDelay: `${i * 0.6}s` }} cx={x} cy={SEA + dy} rx={rx} ry="0.45" fill="#fde68a" opacity={0.7 - i * 0.12} />
       ))}
-      <path className="sc-wave sc-wave-1" d={wave(SEA + 1, 0.8, 20)} fill="#38bdf8" opacity="0.7" />
+      <path className="sc-wave sc-wave-1" d={wave(SEA + 1, 0.8, 20)} fill="#f26fa5" opacity="0.7" />
 
       {/* Bangka (outrigger boat) bobbing between the wave bands */}
       <g className="sc-boat">
@@ -109,13 +109,13 @@ export default function HeroScenery({ className = '' }) {
           <path d="M-7 0 Q0 2.6 7 0 L5.5 1.6 Q0 3.2 -5.5 1.6 Z" fill="#f8fafc" />
           <path d="M-5.5 1.6 Q0 3.2 5.5 1.6" stroke="#fbbf24" strokeWidth="0.5" fill="none" />
           <path d="M-1.5 0.4 L-1.5 -6 L3.5 0.2 Z" fill="#fcd34d" opacity="0.95" />
-          <path d="M-9 2.6 L9 2.6 M-6 0.8 L-7.5 2.6 M6 0.8 L7.5 2.6" stroke="#0b3049" strokeWidth="0.35" />
+          <path d="M-9 2.6 L9 2.6 M-6 0.8 L-7.5 2.6 M6 0.8 L7.5 2.6" stroke="#491430" strokeWidth="0.35" />
         </g>
       </g>
 
-      <path className="sc-wave sc-wave-2" d={wave(SEA + 6, 1.1, 32)} fill="#0ea5e9" opacity="0.85" />
-      <path className="sc-wave sc-wave-3" d={wave(SEA + 12, 1.3, 40)} fill="#0277b6" opacity="0.9" />
-      <path className="sc-wave sc-wave-4" d={wave(SEA + 18, 1.5, 53.333)} fill="#0369a1" />
+      <path className="sc-wave sc-wave-2" d={wave(SEA + 6, 1.1, 32)} fill="#e23d82" opacity="0.85" />
+      <path className="sc-wave sc-wave-3" d={wave(SEA + 12, 1.3, 40)} fill="#be185d" opacity="0.9" />
+      <path className="sc-wave sc-wave-4" d={wave(SEA + 18, 1.5, 53.333)} fill="#a3134f" />
 
       {/* Sparkles on the water */}
       {[[30, 70], [58, 74], [110, 72], [140, 77], [80, 80]].map(([x, y], i) => (

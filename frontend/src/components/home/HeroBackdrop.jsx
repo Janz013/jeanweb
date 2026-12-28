@@ -9,7 +9,7 @@ function reducedMotion() {
 }
 
 /**
- * Full-bleed photo slideshow behind the home hero: each photo slowly zooms (a "Ken Burns" drift) and
+ * Photo slideshow for the home hero: each photo slowly zooms (a "Ken Burns" drift) and
  * cross-fades into the next. A photo is only fetched shortly before it is shown, so the first visit stays
  * light. Holds on the first photo for visitors who ask for reduced motion. Purely decorative.
  */
@@ -41,7 +41,7 @@ export default function HeroBackdrop({ photos, className = '' }) {
   }, [count])
 
   return (
-    <div className={`overflow-hidden bg-brand-900 ${className}`} aria-hidden="true">
+    <div className={`overflow-hidden bg-brand-200 ${className}`} aria-hidden="true">
       {slides.slice(0, Math.min(count, loaded)).map((src, i) => (
         <img
           key={src}

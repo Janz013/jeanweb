@@ -81,7 +81,7 @@ export default function AboutPage() {
                   <ul className="space-y-2 max-sm:text-sm sm:space-y-3">
                     {about.whyChooseUs.map((s) => (
                       <li key={s} className="flex items-start gap-3 rounded-xl bg-white p-3 ring-1 sm:p-4 ring-slate-200">
-                        <CheckCircle2 className="mt-0.5 shrink-0 text-sea-600" size={20} aria-hidden /> <span className="font-medium text-brand-700">{s}</span>
+                        <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-600" size={20} aria-hidden /> <span className="font-medium text-brand-700">{s}</span>
                       </li>
                     ))}
                   </ul>

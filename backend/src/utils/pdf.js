@@ -2,11 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
 
-const NAVY = '#0e3d5c';
+const PLUM = '#5c1a3b';
 const MUTED = '#64748b';
 const LINE = '#e2e8f0';
-const SKY = '#0ea5e9';
-/** The agency's wide logo (navy lettering on a clear background), bundled with the server. */
+const PINK = '#e23d82';
+/** The agency's wide logo (plum lettering on a clear background), bundled with the server. */
 const LOGO = path.join(__dirname, '..', '..', 'assets', 'brand', 'logo-wide.png');
 let logoBytes;
 /** The logo as bytes (read once). pdfkit's bundled build cannot open a file path, but takes a Buffer anywhere. */
@@ -61,12 +61,12 @@ function fitWidths(doc, columns, rows, usable, fontSize) {
 }
 
 /**
- * Table with a navy header row, light row lines, page breaks and a repeated header.
+ * Table with a plum header row, light row lines, page breaks and a repeated header.
  * Column options: `align`, `width` (relative), `type: 'check'` (an empty tick box for pen and paper),
  * `color(row)` (text colour per cell). `{ total: true }` styles the last row as a totals row and keeps it on
  * the same page as the row before it. `{ fit: true }` sizes the columns to their content.
  */
-function table(doc, columns, rows, { headerFill = NAVY, headerColor = '#ffffff', fontSize = 8.5, total = false, fit = false } = {}) {
+function table(doc, columns, rows, { headerFill = PLUM, headerColor = '#ffffff', fontSize = 8.5, total = false, fit = false } = {}) {
   const left = doc.page.margins.left;
   const usable = doc.page.width - left - doc.page.margins.right;
   const totalWeight = columns.reduce((sum, c) => sum + (c.width ?? 1), 0);
@@ -102,12 +102,12 @@ function table(doc, columns, rows, { headerFill = NAVY, headerColor = '#ffffff',
     const isTotal = total && idx === rows.length - 1;
     // The row just before the totals row brings the totals row's height along, so totals never sit alone.
     const keepWith = total && idx === rows.length - 2 ? rowHeight(columns.map((c) => rows[idx + 1][c.key]), 'Helvetica-Bold') : 0;
-    drawRow(columns.map((c) => r[c.key]), isTotal ? { bold: true, fill: '#e0f2fe', color: NAVY, source: r } : { fill: idx % 2 ? '#f8fafc' : undefined, source: r, keepWith });
+    drawRow(columns.map((c) => r[c.key]), isTotal ? { bold: true, fill: '#ffe4ef', color: PLUM, source: r } : { fill: idx % 2 ? '#f8fafc' : undefined, source: r, keepWith });
   });
 }
 
 /**
- * Title block under the letterhead: a small spaced-out label, the title in navy, and a muted line under it.
+ * Title block under the letterhead: a small spaced-out label, the title in plum, and a muted line under it.
  * `aside` is a short right-aligned note (e.g. when the document was made for).
  */
 function titleBlock(doc, { eyebrow, title, subtitle, aside }) {
@@ -117,7 +117,7 @@ function titleBlock(doc, { eyebrow, title, subtitle, aside }) {
   const titleW = aside ? width - 230 : width;
   if (aside) doc.font('Helvetica').fontSize(8).fillColor(MUTED).text(aside, x + width - 220, top + 2, { width: 220, align: 'right' });
   doc.font('Helvetica-Bold').fontSize(8).fillColor(MUTED).text(eyebrow.toUpperCase(), x, top, { characterSpacing: 1, width: titleW });
-  doc.font('Helvetica-Bold').fontSize(18).fillColor(NAVY).text(title, x, top + 12, { width: titleW });
+  doc.font('Helvetica-Bold').fontSize(18).fillColor(PLUM).text(title, x, top + 12, { width: titleW });
   if (subtitle) doc.moveDown(0.15).font('Helvetica').fontSize(9).fillColor(MUTED).text(subtitle, x, doc.y, { width: titleW });
   doc.x = x;
   doc.y += 14;
@@ -135,7 +135,7 @@ function stats(doc, items) {
     const bx = x + i * (w + gap);
     doc.lineWidth(0.8).roundedRect(bx, y, w, 44, 6).fillAndStroke('#f8fafc', LINE);
     doc.font('Helvetica-Bold').fontSize(7).fillColor(MUTED).text(String(it.label).toUpperCase(), bx + 12, y + 9, { width: w - 24, characterSpacing: 0.6, lineBreak: false, ellipsis: true });
-    doc.font('Helvetica-Bold').fontSize(13).fillColor(it.color ?? NAVY).text(String(it.value), bx + 12, y + 21, { width: w - 24, lineBreak: false, ellipsis: true });
+    doc.font('Helvetica-Bold').fontSize(13).fillColor(it.color ?? PLUM).text(String(it.value), bx + 12, y + 21, { width: w - 24, lineBreak: false, ellipsis: true });
   });
   doc.x = x;
   doc.y = y + 44 + 16;
@@ -173,22 +173,22 @@ function footer(doc, note) {
 }
 
 /**
- * Letterhead: the logo on the left, the business name and contact lines on the right, and a thin sky-blue rule.
- * Falls back to the name in navy when the logo file is missing.
+ * Letterhead: the logo on the left, the business name and contact lines on the right, and a thin pink rule.
+ * Falls back to the name in plum when the logo file is missing.
  */
 function letterhead(doc, company) {
   const x = doc.page.margins.left;
   const right = doc.page.width - doc.page.margins.right;
   const top = doc.page.margins.top;
   if (logo()) doc.image(logo(), x, top, { height: 46 });
-  else doc.font('Helvetica-Bold').fontSize(14).fillColor(NAVY).text(company.name, x, top + 14, { width: 260 });
+  else doc.font('Helvetica-Bold').fontSize(14).fillColor(PLUM).text(company.name, x, top + 14, { width: 260 });
   const place = company.address && company.city && company.address.includes(company.city) ? company.address : [company.address, company.city].filter(Boolean).join(', ');
   const lines = [company.phone, company.email, place].filter(Boolean);
-  doc.font('Helvetica-Bold').fontSize(10).fillColor(NAVY).text(company.name ?? '', x + 200, top + 2, { width: right - x - 200, align: 'right' });
+  doc.font('Helvetica-Bold').fontSize(10).fillColor(PLUM).text(company.name ?? '', x + 200, top + 2, { width: right - x - 200, align: 'right' });
   doc.font('Helvetica').fontSize(8).fillColor(MUTED);
   for (const l of lines) doc.text(l, x + 200, doc.y + 1, { width: right - x - 200, align: 'right' });
   const y = Math.max(top + 54, doc.y + 8);
-  doc.strokeColor(SKY).lineWidth(1.5).moveTo(x, y).lineTo(right, y).stroke();
+  doc.strokeColor(PINK).lineWidth(1.5).moveTo(x, y).lineTo(right, y).stroke();
   doc.x = x;
   doc.y = y + 16;
 }
@@ -202,11 +202,11 @@ function pill(doc, text, x, y, { fill, color }) {
   return w;
 }
 
-/** Section title with a short sky-blue underline. */
+/** Section title with a short pink underline. */
 function sectionTitle(doc, text) {
   const x = doc.page.margins.left;
-  doc.font('Helvetica-Bold').fontSize(10.5).fillColor(NAVY).text(text, x, doc.y);
-  doc.strokeColor(SKY).lineWidth(1.5).moveTo(x, doc.y + 2).lineTo(x + 24, doc.y + 2).stroke();
+  doc.font('Helvetica-Bold').fontSize(10.5).fillColor(PLUM).text(text, x, doc.y);
+  doc.strokeColor(PINK).lineWidth(1.5).moveTo(x, doc.y + 2).lineTo(x + 24, doc.y + 2).stroke();
   doc.y += 9;
 }
 
@@ -239,7 +239,7 @@ function card(doc, title, rows, x, y, width, { minHeight = 0 } = {}) {
   const { pad, labelW, lines, height } = cardLayout(doc, rows, width);
   const h = Math.max(height, minHeight);
   doc.lineWidth(1).roundedRect(x, y, width, h, 6).fillAndStroke('#f8fafc', LINE);
-  doc.font('Helvetica-Bold').fontSize(9).fillColor(NAVY).text(title.toUpperCase(), x + pad, y + pad, { width: width - pad * 2, characterSpacing: 0.6 });
+  doc.font('Helvetica-Bold').fontSize(9).fillColor(PLUM).text(title.toUpperCase(), x + pad, y + pad, { width: width - pad * 2, characterSpacing: 0.6 });
   let cy = y + pad + 16;
   rows.forEach((r, i) => {
     if (r.divider) {
@@ -263,7 +263,7 @@ function card(doc, title, rows, x, y, width, { minHeight = 0 } = {}) {
 function signatureBox(doc, x, y, width, height, { title = 'Verified by', name } = {}) {
   const pad = 12;
   doc.lineWidth(1).roundedRect(x, y, width, height, 6).fillAndStroke('#ffffff', LINE);
-  doc.font('Helvetica-Bold').fontSize(9).fillColor(NAVY).text(title.toUpperCase(), x + pad, y + pad, { characterSpacing: 0.6, lineBreak: false });
+  doc.font('Helvetica-Bold').fontSize(9).fillColor(PLUM).text(title.toUpperCase(), x + pad, y + pad, { characterSpacing: 0.6, lineBreak: false });
   const lineY = y + height - 24;
   const dateW = 78;
   const sigW = width - pad * 3 - dateW;
@@ -276,4 +276,4 @@ function signatureBox(doc, x, y, width, height, { title = 'Verified by', name } 
   doc.text('Date', x + width - pad - dateW, lineY + 4, { width: dateW, align: 'center', lineBreak: false });
 }
 
-module.exports = { startPdf, table, humanize, footer, php, letterhead, titleBlock, stats, emptyNote, pill, sectionTitle, card, cardHeight, signatureBox, NAVY, MUTED, SKY };
+module.exports = { startPdf, table, humanize, footer, php, letterhead, titleBlock, stats, emptyNote, pill, sectionTitle, card, cardHeight, signatureBox, PLUM, MUTED, PINK };

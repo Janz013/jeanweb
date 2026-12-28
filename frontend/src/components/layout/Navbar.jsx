@@ -10,26 +10,11 @@ import UserMenu, { Avatar } from './UserMenu'
 import useTripCart from '../../hooks/useTripCart'
 
 const linkCls = ({ isActive }) =>
-  `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-600' : 'text-brand-700 hover:text-sea-600'}`
-/** The same links in white, for the see-through bar over a photo. */
-const clearLinkCls = ({ isActive }) =>
-  `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? 'text-accent-300' : 'text-white/90 hover:text-sea-200'}`
+  `whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition ${isActive ? 'bg-accent-100 text-accent-700' : 'text-brand-700 hover:bg-brand-50 hover:text-sea-600'}`
+const plain = 'text-brand-700 hover:text-sea-600'
 
-/** True once the page has scrolled away from the very top. */
-function useScrolled() {
-  const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 8)
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  return scrolled
-}
-
-export default function Navbar({ photoTop = false }) {
+export default function Navbar() {
   const [open, setOpen] = useState(false)
-  const scrolled = useScrolled()
   const { pathname } = useLocation()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -53,29 +38,20 @@ export default function Navbar({ photoTop = false }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
-  // See-through over the photo at the top of the page; solid white once scrolled or with the menu open.
-  const clear = photoTop && !scrolled && !open
-  const deskLink = clear ? clearLinkCls : linkCls
-  const plain = clear ? 'text-white/90 hover:text-sea-200' : 'text-brand-700 hover:text-sea-600'
-
   return (
-    <header
-      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 ${
-        clear ? 'border-transparent bg-gradient-to-b from-brand-950/55 to-transparent bg-origin-border' : 'border-slate-200/70 bg-white/95 shadow-sm backdrop-blur'
-      }`}
-    >
+    <header className="sticky top-0 z-40 bg-white/95 shadow-sm shadow-brand-900/5 backdrop-blur">
+      <div className="h-1 bg-gradient-to-r from-accent-300 via-accent-600 to-brand-700" aria-hidden />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         Skip to content
       </a>
       <Container className="flex h-16 items-center justify-between gap-4 lg:h-20">
         <Link to="/" className="flex shrink-0 items-center" aria-label={`${AGENCY_NAME} home`}>
-          {/* Transparent-background logos (no white box): white lettering over the photo, navy on the white bar */}
-          <img src={clear ? '/brand/logo-wide-light.png' : '/brand/logo-wide-clear.png'} alt={AGENCY_NAME} className="h-10 w-auto lg:h-14" />
+          <img src="/brand/logo-wide-clear.png" alt={AGENCY_NAME} className="h-10 w-auto lg:h-14" />
         </Link>
 
         <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">
           {NAV_LINKS.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.end} className={deskLink}>
+            <NavLink key={l.to} to={l.to} end={l.end} className={linkCls}>
               {l.label}
             </NavLink>
           ))}
@@ -92,13 +68,13 @@ export default function Navbar({ photoTop = false }) {
             Track booking
           </Link>
           {/* Travelers never log in; this menu only appears for staff browsing the site. */}
-          {user && <UserMenu clear={clear} />}
+          {user && <UserMenu />}
           <Button to="/tours">Book a tour</Button>
         </div>
 
         <button
           type="button"
-          className={`rounded-lg p-2 xl:hidden ${clear ? 'text-white hover:bg-white/10' : 'text-brand-700 hover:bg-brand-50'}`}
+          className="rounded-full p-2 text-brand-700 hover:bg-brand-50 xl:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'Close menu' : 'Open menu'}

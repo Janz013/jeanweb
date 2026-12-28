@@ -37,7 +37,7 @@ export default function MeetingPlace({ value, editable, onSave, tourMeetingPoint
           <input id={`${idPrefix}-input`} autoFocus className={inputCls(e.meetingPlace)} placeholder="e.g. Hotel name, street, Puerto Princesa" {...register('meetingPlace', MEETING_PLACE_RULES)} />
         </Field>
         <div className="flex gap-2">
-          <Button type="submit" variant="navy" disabled={formState.isSubmitting}>
+          <Button type="submit" variant="plum" disabled={formState.isSubmitting}>
             {formState.isSubmitting ? 'Saving…' : 'Save pick-up location'}
           </Button>
           <Button variant="ghost" onClick={() => setOpen(false)}>

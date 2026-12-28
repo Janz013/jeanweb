@@ -12,7 +12,7 @@ const MAX_MB = 5
 const MAX_PHOTOS = 8
 
 /**
- * The photos that slowly zoom and fade behind the home page heading. Until staff add their own, the
+ * The photos that slowly zoom and fade beside the home page heading. Until staff add their own, the
  * built-in Palawan photos are shown (and previewed here). Changes save straight away.
  */
 export default function HeroPhotosPanel({ value, onSaved }) {
@@ -72,7 +72,7 @@ export default function HeroPhotosPanel({ value, onSaved }) {
   const shown = photos.length ? photos : DEFAULT_HERO_PHOTOS
   return (
     <Panel
-      title="Background photos"
+      title="Website photos"
       className="mt-6"
       actions={
         <>
@@ -84,7 +84,7 @@ export default function HeroPhotosPanel({ value, onSaved }) {
       }
     >
       <p className="mb-4 text-sm text-slate-600">
-        These photos slowly zoom and fade, one after another, behind the heading on the home page. They also appear in the banners at the top of the other pages (Tours, Destinations, About and so on). Use wide (landscape) photos, at least 1600 pixels across. Up to {MAX_PHOTOS}.
+        These photos slowly zoom and fade, one after another, in the arched frame beside the heading on the home page. They also appear in the banners at the top of the other pages (Tours, Destinations, About and so on). Use photos at least 1600 pixels across with the subject near the middle: the home page shows a tall crop. Up to {MAX_PHOTOS}.
         {!photos.length && ' You have not added any yet, so the built-in Palawan photos below are shown.'}
       </p>
       <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

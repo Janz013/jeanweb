@@ -218,7 +218,7 @@ function ReviewPanel({ booking, token, onChanged }) {
         <Field label="Name to show" htmlFor="rv-name" optional error={formState.errors.reviewerName?.message}>
           <input id="rv-name" className={inputCls(formState.errors.reviewerName)} {...register('reviewerName', { maxLength: { value: 150, message: 'Use 150 characters or fewer' } })} />
         </Field>
-        <Button type="submit" variant="navy" disabled={formState.isSubmitting}>
+        <Button type="submit" variant="plum" disabled={formState.isSubmitting}>
           {formState.isSubmitting ? 'Sending…' : 'Send review'}
         </Button>
       </form>
@@ -431,7 +431,7 @@ export default function TrackReservationPage() {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-slate-500">Paid</dt>
-                  <dd className="font-medium text-sea-700">{peso(b.amountPaid)}</dd>
+                  <dd className="font-medium text-emerald-700">{peso(b.amountPaid)}</dd>
                 </div>
                 <div className="flex justify-between border-t border-slate-100 pt-2">
                   <dt className="font-semibold">Balance</dt>

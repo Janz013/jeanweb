@@ -2,7 +2,7 @@ import { addDaysYmd, todayYmd } from './dates'
 
 export const BOOKING_STATUS = {
   PENDING: { label: 'Pending review', tone: 'amber', help: 'We received your reservation and are checking your date. Once we accept it, you pay a 50% deposit to confirm it. Your spot is saved meanwhile.' },
-  CONFIRMED: { label: 'Confirmed', tone: 'sea', help: 'Your reservation is confirmed. The rest of the price is paid in person on the tour day.' },
+  CONFIRMED: { label: 'Confirmed', tone: 'green', help: 'Your reservation is confirmed. The rest of the price is paid in person on the tour day.' },
   REJECTED: { label: 'Not accepted', tone: 'red', help: 'We could not accept this reservation.' },
   CANCELLED: { label: 'Cancelled', tone: 'slate', help: 'This reservation was cancelled.' },
   COMPLETED: { label: 'Completed', tone: 'brand', help: 'Thank you for travelling with us!' },
@@ -25,7 +25,7 @@ export const historyLabel = (h) => (h.fromStatus === 'PENDING' && h.toStatus ===
 export const PAYMENT_STATUS = {
   UNPAID: { label: 'Unpaid', tone: 'slate' },
   PARTIALLY_PAID: { label: 'Partially paid', tone: 'amber' },
-  PAID: { label: 'Paid', tone: 'sea' },
+  PAID: { label: 'Paid', tone: 'green' },
   REFUNDED: { label: 'Refunded', tone: 'brand' },
 }
 

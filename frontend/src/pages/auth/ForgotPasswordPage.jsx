@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
     >
       {sentTo ? (
         <div className="text-center" role="status">
-          <MailCheck className="mx-auto mb-3 text-sea-600" size={40} aria-hidden />
+          <MailCheck className="mx-auto mb-3 text-emerald-600" size={40} aria-hidden />
           <p className="font-medium text-brand-700">{message}</p>
           <p className="mt-3 text-sm text-slate-600">
             Check the inbox (and spam folder) for <strong className="break-all">{sentTo}</strong>. The link only works for a short time, so use it soon.

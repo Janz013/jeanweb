@@ -13,20 +13,20 @@ export default function TourCard({ tour, index = 0 }) {
   // Private with several vehicles: the cheapest, "from".
   const prices = offeredTypes(tour).map((type) => ({ type, amount: priceFor(tour, null, type), unit: priceUnit(tour, type), from: type === 'PRIVATE' && vehiclesOf(tour).length > 1 }))
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
-      <Link to={href} className="relative block aspect-[16/9] overflow-hidden" tabIndex={-1} aria-hidden>
+    <article className="group flex flex-col rounded-[1.75rem] bg-white p-2.5 shadow-md shadow-brand-900/5 ring-1 ring-brand-100 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-900/10">
+      <Link to={href} className="relative block aspect-[4/3] overflow-hidden rounded-[1.25rem]" tabIndex={-1} aria-hidden>
         <Photo src={tour.coverImageUrl} alt="" variant={index} width={640} className="h-full w-full transition duration-500 group-hover:scale-105" />
         {tour.isFeatured && (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-accent-600 px-2.5 py-0.5 text-xs font-semibold text-white shadow">Featured</span>
+          <span className="absolute right-2.5 top-2.5 rounded-full bg-accent-600 px-2.5 py-0.5 text-xs font-semibold text-white shadow">Featured</span>
         )}
       </Link>
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
+      <div className="flex flex-1 flex-col px-2 pb-1.5 pt-3 sm:px-2.5 sm:pt-4">
         {tour.destination && (
           <p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-sea-600">
             <MapPin size={12} aria-hidden /> {van && tour.routeFrom ? `${tour.routeFrom} → ${tour.destination.name}` : tour.destination.name}
           </p>
         )}
-        <h3 className="text-[15px] font-bold leading-snug sm:text-base">
+        <h3 className="text-lg font-bold leading-snug sm:text-xl">
           <Link to={href} className="hover:text-sea-600 focus-visible:underline">
             {tour.title}
           </Link>
@@ -72,7 +72,7 @@ export default function TourCard({ tour, index = 0 }) {
           </dl>
           <Link
             to={href}
-            className="ml-auto shrink-0 rounded-lg bg-brand-700 px-2.5 py-1.5 text-[13px] font-semibold text-white transition hover:bg-brand-800 sm:px-3 sm:text-sm"
+            className="ml-auto shrink-0 rounded-full bg-accent-600 px-3 py-1.5 text-[13px] font-semibold text-white transition hover:bg-accent-700 sm:px-4 sm:text-sm"
             aria-label={`View ${tour.title}`}
           >
             {van ? 'View trip' : 'View tour'}

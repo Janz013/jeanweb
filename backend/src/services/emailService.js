@@ -9,7 +9,7 @@ const prisma = require('../config/prisma');
 const { ymdOf } = require('../utils/dates');
 const { depositOf, depositDue } = require('../utils/deposit');
 
-const BRAND = { navy: '#0e3d5c', sea: '#38bdf8' };
+const BRAND = { plum: '#5c1a3b', pink: '#f26fa5' };
 const FALLBACK_COMPANY = { name: AGENCY_NAME, email: null, phone: null };
 
 const esc = (v) =>
@@ -68,14 +68,14 @@ function publicImageUrl(url) {
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-const PAGE_BG = '#e6f4fb';
+const PAGE_BG = '#fdeef4';
 
 /**
- * The frame every email shares: the logo centred on a light sea-blue page, a white card with the title,
+ * The frame every email shares: the logo centred on a light pink page, a white card with the title,
  * an optional "Questions?" strip (customer emails), and the agency's details underneath.
  */
 function layout(company, title, bodyHtml, { preheader = '', help = true } = {}) {
-  // The bundled logos (/brand/…) have a white background; emails use the transparent version on the blue page.
+  // The bundled logos (/brand/…) have a white background; emails use the transparent version on the pink page.
   // The logo loads from the website, so Gmail never lists it as an attachment (it did in threads of similar
   // emails). Only without a public https address (local testing) does it travel inside the email instead.
   const builtIn = !company.logoUrl || company.logoUrl.startsWith('/brand/');
@@ -84,11 +84,11 @@ function layout(company, title, bodyHtml, { preheader = '', help = true } = {}) 
   const contactLine = [company.phone, company.email].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
   const brand = logo
     ? `<img src="${esc(logo)}" alt="${esc(company.name)}" height="64" style="display:block;margin:0 auto;height:64px;width:auto;border:0">`
-    : `<div style="font-size:24px;font-weight:800;color:${BRAND.navy};letter-spacing:-0.3px">${esc(company.shortName || company.name)}</div>`;
+    : `<div style="font-size:24px;font-weight:800;color:${BRAND.plum};letter-spacing:-0.3px">${esc(company.shortName || company.name)}</div>`;
   const helpStrip = help
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;background:#eef7fc;border-radius:10px">
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;background:#fff1f6;border-radius:10px">
         <tr><td style="padding:14px 18px;font-size:14px;color:#334155">Questions about your trip?</td>
-        <td align="right" style="padding:14px 18px;font-size:14px;font-weight:700;white-space:nowrap"><a href="${esc(site)}/contact" style="color:#0369a1;text-decoration:none">Message us</a></td></tr>
+        <td align="right" style="padding:14px 18px;font-size:14px;font-weight:700;white-space:nowrap"><a href="${esc(site)}/contact" style="color:#a3134f;text-decoration:none">Message us</a></td></tr>
       </table>`
     : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(title)}</title></head>
@@ -98,15 +98,15 @@ function layout(company, title, bodyHtml, { preheader = '', help = true } = {}) 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
       <tr><td align="center" style="padding:0 0 26px">${brand}</td></tr>
       <tr><td style="background:#ffffff;border-radius:12px;padding:34px 32px 30px">
-        <h1 style="margin:0 0 22px;font-size:22px;line-height:1.3;font-weight:700;color:${BRAND.navy};text-align:center">${esc(title)}</h1>
+        <h1 style="margin:0 0 22px;font-size:22px;line-height:1.3;font-weight:700;color:${BRAND.plum};text-align:center">${esc(title)}</h1>
         <div style="font-size:15px;line-height:1.6;color:#334155">${bodyHtml}</div>
         ${helpStrip}
       </td></tr>
       <tr><td style="padding:28px 12px 6px;font-size:12px;line-height:1.7;color:#64748b;text-align:center">
-        <strong style="color:${BRAND.navy}">${esc(company.name)}</strong><br>
+        <strong style="color:${BRAND.plum}">${esc(company.name)}</strong><br>
         ${company.address ? `${esc(company.address)}<br>` : ''}
         ${contactLine ? `${contactLine}<br>` : ''}
-        <a href="${esc(site)}" style="color:#0369a1;text-decoration:none">${esc(site.replace(/^https?:\/\//, ''))}</a>${company.facebook ? ` &nbsp;·&nbsp; <a href="${esc(company.facebook)}" style="color:#0369a1;text-decoration:none">Facebook</a>` : ''}
+        <a href="${esc(site)}" style="color:#a3134f;text-decoration:none">${esc(site.replace(/^https?:\/\//, ''))}</a>${company.facebook ? ` &nbsp;·&nbsp; <a href="${esc(company.facebook)}" style="color:#a3134f;text-decoration:none">Facebook</a>` : ''}
         <br><br><span style="color:#94a3b8">You received this email because of a reservation or message made with this email address on our website. You can reply to this email.<br>© ${new Date().getFullYear()} ${esc(company.name)}</span>
       </td></tr>
     </table>
@@ -114,9 +114,9 @@ function layout(company, title, bodyHtml, { preheader = '', help = true } = {}) 
 </body></html>`;
 }
 
-/** A centred, rounded navy button. */
+/** A centred, rounded plum button. */
 const button = (url, label) =>
-  `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:26px auto 8px"><tr><td align="center" style="border-radius:999px;background:${BRAND.navy}">
+  `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:26px auto 8px"><tr><td align="center" style="border-radius:999px;background:${BRAND.plum}">
     <a href="${esc(url)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px">${esc(label)}</a>
   </td></tr></table>`;
 
@@ -125,10 +125,10 @@ const note = (html) => `<p style="margin:14px 0 0;font-size:13px;line-height:1.5
 
 /** Numbered "what happens next" list. */
 const steps = (items) =>
-  `<h2 style="margin:28px 0 10px;font-size:16px;color:${BRAND.navy}">What happens next</h2>
+  `<h2 style="margin:28px 0 10px;font-size:16px;color:${BRAND.plum}">What happens next</h2>
   <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%">${items
     .map(
-      (t, i) => `<tr><td valign="top" style="width:30px;padding:0 0 10px"><div style="width:22px;height:22px;border-radius:11px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:700;text-align:center;line-height:22px">${i + 1}</div></td>
+      (t, i) => `<tr><td valign="top" style="width:30px;padding:0 0 10px"><div style="width:22px;height:22px;border-radius:11px;background:#ffe4ef;color:#a3134f;font-size:12px;font-weight:700;text-align:center;line-height:22px">${i + 1}</div></td>
       <td style="padding:1px 0 10px;font-size:14px;line-height:1.5;color:#334155">${t}</td></tr>`
     )
     .join('')}</table>`;
@@ -161,10 +161,10 @@ function bookingSummary(b) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:20px 0 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
     <tr><td colspan="2" style="padding:14px 18px;border-bottom:1px solid #e2e8f0">
       <span style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:#64748b">Reference number</span><br>
-      <span style="font-size:18px;font-weight:700;letter-spacing:0.5px;color:${BRAND.navy}">${esc(b.referenceNo)}</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:0.5px;color:${BRAND.plum}">${esc(b.referenceNo)}</span>
     </td></tr>
     ${rows.map(([k, v]) => `<tr><td valign="top" style="padding:9px 18px;width:34%;font-size:13px;color:#64748b">${k}</td><td style="padding:9px 18px 9px 0;font-size:14px;color:#1e293b">${v}</td></tr>`).join('')}
-    ${b.partnerAgency ? '' : `<tr><td style="padding:12px 18px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">Total</td><td style="padding:12px 18px 12px 0;border-top:1px solid #e2e8f0;font-size:17px;font-weight:700;color:${BRAND.navy}">${esc(peso(b.totalAmount))}</td></tr>`}
+    ${b.partnerAgency ? '' : `<tr><td style="padding:12px 18px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">Total</td><td style="padding:12px 18px 12px 0;border-top:1px solid #e2e8f0;font-size:17px;font-weight:700;color:${BRAND.plum}">${esc(peso(b.totalAmount))}</td></tr>`}
   </table>`;
 }
 
@@ -348,10 +348,10 @@ function tripSummary(t, bookings = t.bookings) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:20px 0 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
     <tr><td colspan="2" style="padding:14px 18px">
       <span style="font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:#64748b">Reference number</span><br>
-      <span style="font-size:18px;font-weight:700;letter-spacing:0.5px;color:${BRAND.navy}">${esc(t.referenceNo)}</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:0.5px;color:${BRAND.plum}">${esc(t.referenceNo)}</span>
     </td></tr>
     ${lines}
-    <tr><td style="padding:12px 18px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">Total</td><td align="right" style="padding:12px 18px 12px 0;border-top:1px solid #e2e8f0;font-size:17px;font-weight:700;color:${BRAND.navy};white-space:nowrap">${esc(peso(total))}</td></tr>
+    <tr><td style="padding:12px 18px;border-top:1px solid #e2e8f0;font-size:13px;color:#64748b">Total</td><td align="right" style="padding:12px 18px 12px 0;border-top:1px solid #e2e8f0;font-size:17px;font-weight:700;color:${BRAND.plum};white-space:nowrap">${esc(peso(total))}</td></tr>
   </table>`;
 }
 

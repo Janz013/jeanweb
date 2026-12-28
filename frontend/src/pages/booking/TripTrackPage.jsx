@@ -83,7 +83,7 @@ export default function TripTrackPage() {
     <Container className="max-w-4xl py-6 sm:py-14">
       {location.state?.justBooked && (
         <div className="mb-6 flex items-start gap-3 rounded-2xl bg-sea-50 p-4 text-sea-900 ring-1 ring-sea-200 sm:p-5" role="status">
-          <CheckCircle2 size={24} className="shrink-0 text-sea-600" aria-hidden />
+          <CheckCircle2 size={24} className="shrink-0 text-emerald-600" aria-hidden />
           <div>
             <p className="font-semibold">Your reservation was sent: {t.bookings.length} tours.</p>
             <p className="mt-1 text-sm">We emailed the details and your private link to {t.contactEmail}. Our team checks your dates and emails you once it is accepted; then you pay a 50% deposit to confirm it. The rest is paid in person on the tour day.</p>

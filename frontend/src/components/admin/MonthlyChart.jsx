@@ -83,7 +83,7 @@ export default function MonthlyChart({ data, valueKey, format = (v) => v, label,
           const v = (max / 4) * k
           return (
             <g key={k}>
-              <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke={k === 0 ? '#cbd5e1' : '#eef2f6'} strokeWidth="1" />
+              <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke={k === 0 ? '#d6c8cf' : '#f5eef1'} strokeWidth="1" />
               <text x={pad.l - 8} y={y(v)} dy="0.32em" textAnchor="end" className="fill-slate-500 text-[11px] tabular-nums">
                 {format(v)}
               </text>
@@ -100,7 +100,7 @@ export default function MonthlyChart({ data, valueKey, format = (v) => v, label,
           const path = h > 0 ? `M${x0},${H - pad.b} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + barW - r} Q${x0 + barW},${top} ${x0 + barW},${top + r} V${H - pad.b} Z` : null
           return (
             <g key={d.month}>
-              {path && <path d={path} fill={d.month === current ? (active === i ? '#4ba3d4' : '#8cc4e6') : active === i ? '#075985' : '#0277b6'} />}
+              {path && <path d={path} fill={d.month === current ? (active === i ? '#ec3a78' : '#ff94b8') : active === i ? '#851343' : '#be185d'} />}
               {i === peak && v > 0 && active === null && (
                 <text x={cx} y={top - 6} textAnchor="middle" className="fill-slate-700 text-[11px] font-semibold tabular-nums">
                   {format(v)}

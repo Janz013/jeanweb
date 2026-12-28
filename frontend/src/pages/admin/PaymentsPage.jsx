@@ -98,7 +98,7 @@ function Received({ filters, setFilters }) {
                   <span className="block text-xs text-slate-500">{p.booking?.contactName}</span>
                 </td>
                 <td className="rt-corner px-4 py-3">
-                  {p.isVoided ? <Badge tone="slate">Voided</Badge> : p.type === 'REFUND' ? <Badge tone="red">Refund</Badge> : <Badge tone="sea">Payment</Badge>}
+                  {p.isVoided ? <Badge tone="slate">Voided</Badge> : p.type === 'REFUND' ? <Badge tone="red">Refund</Badge> : <Badge tone="green">Payment</Badge>}
                 </td>
                 <td className="rt-third px-4 py-3">{PAYMENT_METHOD[p.method] ?? p.method}</td>
                 <td className={`rt-third px-4 py-3 text-right font-medium tabular-nums ${p.isVoided ? 'line-through' : ''}`}>

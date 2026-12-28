@@ -31,7 +31,7 @@ function Attention({ attention }) {
   if (!items.length)
     return (
       <p className="flex items-center gap-2 text-sm text-slate-500">
-        <CheckCircle2 size={18} className="text-sea-600" aria-hidden /> Nothing needs your attention right now.
+        <CheckCircle2 size={18} className="text-emerald-600" aria-hidden /> Nothing needs your attention right now.
       </p>
     )
   return (

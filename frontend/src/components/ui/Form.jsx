@@ -45,7 +45,7 @@ export function PasswordInput({ id, invalid, ...props }) {
 
 export function FormAlert({ children, tone = 'error' }) {
   if (!children) return null
-  const cls = tone === 'success' ? 'bg-sea-50 text-sea-900 ring-sea-200' : 'bg-rose-50 text-rose-800 ring-rose-200'
+  const cls = tone === 'success' ? 'bg-emerald-50 text-emerald-900 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-rose-200'
   return (
     <p className={`rounded-lg p-3 text-sm ring-1 ${cls}`} role={tone === 'success' ? 'status' : 'alert'}>
       {children}

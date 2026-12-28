@@ -41,7 +41,7 @@ const BRANDING = {
   // Served by the frontend from /public/brand. Can be replaced via Website Settings (Phase 3e).
   logoUrl: '/brand/logo-wide.jpg',
   logoSquareUrl: '/brand/logo.jpg',
-  colors: { primary: '#0e3d5c', accent: '#fd735c', sea: '#0acabd' },
+  colors: { primary: '#5c1a3b', accent: '#d61f69', sea: '#ff94b8' },
 };
 
 const CANCELLATION_POLICY = {

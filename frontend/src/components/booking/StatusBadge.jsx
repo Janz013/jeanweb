@@ -2,7 +2,7 @@ import { ACCEPTED_STATUS, BOOKING_STATUS, PAYMENT_STATUS } from '../../lib/booki
 
 const TONES = {
   amber: 'bg-amber-100 text-amber-900',
-  sea: 'bg-sea-100 text-sea-900',
+  green: 'bg-emerald-100 text-emerald-900',
   red: 'bg-rose-100 text-rose-900',
   slate: 'bg-slate-200/70 text-slate-700',
   brand: 'bg-brand-100 text-brand-800',

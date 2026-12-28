@@ -55,7 +55,7 @@ export default function ContactForm({ idPrefix = 'c', rows = 6 }) {
   if (sent) {
     return (
       <div className="rounded-2xl bg-sea-50 p-8 text-center ring-1 ring-sea-200" role="status">
-        <CheckCircle2 className="mx-auto mb-3 text-sea-600" size={40} aria-hidden />
+        <CheckCircle2 className="mx-auto mb-3 text-emerald-600" size={40} aria-hidden />
         <p className="font-display text-lg font-semibold text-brand-700">{sent}</p>
         <button type="button" onClick={() => setSent(null)} className="mt-4 text-sm font-semibold text-brand-700 underline">
           Send another message

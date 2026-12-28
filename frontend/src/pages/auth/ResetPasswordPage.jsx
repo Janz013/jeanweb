@@ -60,7 +60,7 @@ export default function ResetPasswordPage() {
     <AuthShell title="Choose a new password" subtitle="For your security, you will be logged out of all devices." footer={footer}>
       {done ? (
         <div className="text-center" role="status">
-          <CheckCircle2 className="mx-auto mb-3 text-sea-600" size={40} aria-hidden />
+          <CheckCircle2 className="mx-auto mb-3 text-emerald-600" size={40} aria-hidden />
           <p className="font-medium text-brand-700">{done}</p>
           <Button to="/admin/login" className="mt-5 w-full">
             Log in

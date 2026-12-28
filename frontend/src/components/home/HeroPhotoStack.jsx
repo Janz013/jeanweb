@@ -1,40 +1,27 @@
-import Photo from '../ui/Photo'
-
-const CARDS = 5
+import PhotoCycle from '../ui/PhotoCycle'
+import HeroBackdrop from './HeroBackdrop'
+import { DEFAULT_HERO_PHOTOS } from '../../lib/heroPhotos'
 
 /**
- * A fanned stack of photo cards for the home hero: the middle card in front, the others tilted behind it.
- * Uses the photos given (hero images, then tour and destination photos) and fills any gap with the illustrated
- * scenery, so it looks complete before photos are uploaded. Purely decorative.
+ * The home hero's picture: an arched window with the photo slideshow, and two small frames beside it that cycle
+ * through the hero images, tour and destination photos (the built-in photos until there are any).
+ * `backdrop` is null while the page is loading. Purely decorative.
  */
-export default function HeroPhotoStack({ photos = [], className = '' }) {
-  const unique = [...new Set(photos.filter(Boolean))].slice(0, CARDS)
-  // Put real photos in the middle first (the front card), then outwards.
-  const order = [2, 1, 3, 0, 4]
-  const slots = Array.from({ length: CARDS }, () => null)
-  unique.forEach((src, i) => {
-    slots[order[i]] = src
-  })
+export default function HeroPhotoStack({ backdrop, photos = [], className = '' }) {
+  const unique = [...new Set(photos.filter(Boolean))]
+  const list = backdrop === null ? [] : unique.length ? unique : DEFAULT_HERO_PHOTOS.slice(2)
+  const [left, right] = [0, 1].map((side) => list.filter((_, i) => i % 2 === side))
 
   return (
-    <div className={`group relative h-[22rem] w-[32rem] [--spread:3.9rem] hover:[--spread:4.6rem] ${className}`} aria-hidden>
-      {slots.map((src, i) => {
-        const off = i - 2
-        const depth = Math.abs(off)
-        return (
-          <div
-            key={i}
-            className="absolute left-1/2 top-1/2 h-[17.5rem] w-48 overflow-hidden rounded-2xl bg-brand-800 shadow-2xl ring-4 ring-white/90 transition-transform duration-500 ease-out motion-reduce:transition-none"
-            style={{
-              zIndex: 10 - depth,
-              transform: `translate(-50%, -50%) translateX(calc(${off} * var(--spread))) translateY(${depth * 0.6}rem) rotate(${off * 7}deg) scale(${1 - depth * 0.09})`,
-            }}
-          >
-            <Photo src={src} alt="" width={480} variant={i} className="h-full w-full" />
-            {depth > 0 && <div className="absolute inset-0 bg-brand-950/15" />}
-          </div>
-        )
-      })}
+    <div className={`relative mx-auto w-full max-w-[19rem] sm:max-w-md ${className}`} aria-hidden>
+      <div className="absolute -inset-x-6 bottom-0 top-1/4 rounded-full bg-accent-200/60 blur-2xl" />
+      <HeroBackdrop photos={backdrop} className="relative mx-auto aspect-[4/5] w-[78%] [border-radius:50%_50%_1.75rem_1.75rem/40%_40%_1.75rem_1.75rem] shadow-2xl shadow-brand-900/25 ring-8 ring-white" />
+      <div className="absolute -left-1 bottom-8 aspect-square w-[34%] overflow-hidden rounded-full bg-brand-200 shadow-xl ring-[6px] ring-white">
+        <PhotoCycle photos={left} width={480} variant={1} interval={6000} className="absolute inset-0 h-full w-full" />
+      </div>
+      <div className="absolute -right-1 top-[30%] aspect-[3/4] w-[29%] overflow-hidden rounded-full bg-brand-200 shadow-xl ring-[6px] ring-white">
+        <PhotoCycle photos={right.length ? right : left} width={480} variant={2} interval={6000} offset={2500} className="absolute inset-0 h-full w-full" />
+      </div>
     </div>
   )
 }

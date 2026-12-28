@@ -63,7 +63,7 @@ export function Panel({ title, actions, children, className = '', padded = true 
 
 const TONES = {
   slate: 'bg-slate-200/70 text-slate-700',
-  sea: 'bg-sea-100 text-sea-900',
+  green: 'bg-emerald-100 text-emerald-900',
   amber: 'bg-amber-100 text-amber-900',
   red: 'bg-rose-100 text-rose-900',
   brand: 'bg-brand-100 text-brand-800',
@@ -155,7 +155,7 @@ export function Modal({ title, onClose, children, footer, size = 'md' }) {
 }
 
 export function Btn({ variant = 'primary', size = 'md', className = '', type = 'button', ...props }) {
-  // One meaning per colour: navy = the main action, red = destructive, outline/ghost = secondary.
+  // One meaning per colour: plum = the main action, red = destructive, outline/ghost = secondary.
   const v = {
     primary: 'bg-brand-700 text-white hover:bg-brand-800',
     outline: 'border border-slate-300 bg-white text-brand-700 hover:border-brand-400 hover:bg-brand-50',

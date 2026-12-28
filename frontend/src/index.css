@@ -2,51 +2,80 @@
 
 /*
  * Theme colours:
- *   brand  navy      #0e3d5c (logo wordmark) → headings, navbar text, dark sections
- *   sea    sky blue  #0ea5e9                 → highlights, icons, links, success states
- *   accent lime      #4d7c0f (600)           → buttons, "Featured" badges, active menu item
- * Errors, warnings, cancellations and delete actions use Tailwind's built-in red (`rose-*`), never accent.
+ *   brand  plum      #5c1a3b (logo wordmark) → headings, navbar text, dark sections
+ *   sea    raspberry #be185d (600)           → highlights, icons, links
+ *   accent hot pink  #d61f69 (600)           → main buttons, "Featured" badges
+ *   slate  warm grey                          → body text and borders, tinted to sit with the pinks
+ * Status colours stay apart from the theme: errors, cancellations and delete actions use `rose-*`, which is set
+ * to a true red here so it is never mistaken for pink; success states (confirmed, paid, saved) use `emerald-*`.
  *
- * Contrast on white: accent-600 4.99:1 and sea-600 4.86:1, so white text on accent-600+ buttons and
- * sea-600+ text both pass. accent-500 and lighter are for backgrounds, rings and dark surfaces only.
+ * White text passes 4.5:1 on accent-600, sea-600 and brand-500 or darker. Lighter steps are for backgrounds,
+ * rings and dark surfaces only.
  */
 @theme {
-  --color-brand-50: #eef5f9;
-  --color-brand-100: #d6e6f0;
-  --color-brand-200: #aecbe0;
-  --color-brand-300: #7aa7c6;
-  --color-brand-400: #4a80a6;
-  --color-brand-500: #2c6189;
-  --color-brand-600: #1a4e73;
-  --color-brand-700: #0e3d5c;
-  --color-brand-800: #0b3049;
-  --color-brand-900: #082437;
-  --color-brand-950: #051826;
+  --color-brand-50: #fdf4f7;
+  --color-brand-100: #f8e1ea;
+  --color-brand-200: #ebc0d0;
+  --color-brand-300: #d694ae;
+  --color-brand-400: #b76488;
+  --color-brand-500: #96426a;
+  --color-brand-600: #78294f;
+  --color-brand-700: #5c1a3b;
+  --color-brand-800: #491430;
+  --color-brand-900: #380e24;
+  --color-brand-950: #240816;
 
-  --color-accent-50: #f7fee7;
-  --color-accent-100: #ecfccb;
-  --color-accent-200: #d9f99d;
-  --color-accent-300: #bef264;
-  --color-accent-400: #a3e635;
-  --color-accent-500: #65a30d;
-  --color-accent-600: #4d7c0f;
-  --color-accent-700: #3f6212;
-  --color-accent-800: #365314;
-  --color-accent-900: #1a2e05;
+  --color-accent-50: #fff1f6;
+  --color-accent-100: #ffe0ec;
+  --color-accent-200: #ffc2d8;
+  --color-accent-300: #ff94b8;
+  --color-accent-400: #fa5c92;
+  --color-accent-500: #ec3a78;
+  --color-accent-600: #d61f69;
+  --color-accent-700: #b01454;
+  --color-accent-800: #8e1246;
+  --color-accent-900: #70113a;
 
-  --color-sea-50: #f0f9ff;
-  --color-sea-100: #e0f2fe;
-  --color-sea-200: #bae6fd;
-  --color-sea-300: #7dd3fc;
-  --color-sea-400: #38bdf8;
-  --color-sea-500: #0ea5e9;
-  --color-sea-600: #0277b6;
-  --color-sea-700: #0369a1;
-  --color-sea-800: #075985;
-  --color-sea-900: #0c4a6e;
+  --color-sea-50: #fff5f9;
+  --color-sea-100: #ffe4ef;
+  --color-sea-200: #fdc9de;
+  --color-sea-300: #f9a3c6;
+  --color-sea-400: #f26fa5;
+  --color-sea-500: #d62e74;
+  --color-sea-600: #be185d;
+  --color-sea-700: #a3134f;
+  --color-sea-800: #851343;
+  --color-sea-900: #6b1238;
 
-  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Montserrat', 'Inter', system-ui, sans-serif;
+  --color-slate-50: #fbf7f9;
+  --color-slate-100: #f5eef1;
+  --color-slate-200: #e9dfe4;
+  --color-slate-300: #d6c8cf;
+  --color-slate-400: #a8969f;
+  --color-slate-500: #75636c;
+  --color-slate-600: #5a4a52;
+  --color-slate-700: #443740;
+  --color-slate-800: #2f252b;
+  --color-slate-900: #1f171c;
+
+  --color-rose-50: #fef2f2;
+  --color-rose-100: #fee2e2;
+  --color-rose-200: #fecaca;
+  --color-rose-300: #fca5a5;
+  --color-rose-400: #f87171;
+  --color-rose-500: #ef4444;
+  --color-rose-600: #dc2626;
+  --color-rose-700: #b91c1c;
+  --color-rose-800: #991b1b;
+  --color-rose-900: #7f1d1d;
+
+  /* Softer, rounder shapes across the site */
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+
+  --font-sans: 'DM Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
@@ -55,7 +84,7 @@
     -webkit-font-smoothing: antialiased;
   }
   body {
-    @apply bg-slate-50 font-sans text-slate-700;
+    @apply bg-brand-50 font-sans text-slate-700;
   }
   h1,
   h2,
@@ -63,15 +92,27 @@
   h4 {
     @apply font-display text-brand-700;
   }
+  /* Playfair's default figures sit at uneven heights: use level ones for prices, dates and references. */
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-variant-numeric: lining-nums;
+  }
+  /* The staff dashboard is dense: it keeps the plain typeface for headings and figures. */
+  .admin-shell {
+    --font-display: var(--font-sans);
+  }
 }
 
-/* Admin cards: white with a crisp navy-tinted edge and no shadow. In the
+/* Admin cards: white with a crisp plum-tinted edge and no shadow. In the
  * components layer so a page can still add its own utilities. */
 @layer components {
   .admin-card {
-    border-radius: 0.5rem;
+    border-radius: 1rem;
     background-color: #fff;
-    box-shadow: 0 0 0 1px rgb(14 61 92 / 0.16);
+    box-shadow: 0 0 0 1px rgb(92 26 59 / 0.14);
   }
 }
 

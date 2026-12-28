@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { act, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Navbar from './Navbar'
-import { fakeAuth, renderAt, Route } from '../../test/renderWithRouter'
-import { adminUser } from '../../test/fixtures'
+import { renderAt, Route } from '../../test/renderWithRouter'
 
 describe('Navbar', () => {
   it('opens and closes the mobile menu, and closes it after navigating', async () => {
@@ -56,32 +55,10 @@ describe('Navbar and accounts', () => {
   })
 })
 
-describe('Navbar over a photo banner', () => {
-  it('is see-through with the white logo at the top, and solid white once scrolled', async () => {
-    const { container } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />)
-    const header = container.querySelector('header')
-    expect(header.className).toContain('to-transparent')
-    expect(screen.getByRole('img', { name: 'Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-light.png')
-
-    window.scrollY = 200
-    await act(async () => window.dispatchEvent(new Event('scroll')))
-    expect(header.className).toContain('bg-white/95')
-    expect(screen.getByRole('img', { name: 'Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-clear.png')
-    window.scrollY = 0
-  })
-
-  it('stays solid white on pages without a photo banner', () => {
-    const { container } = renderAt('/bookings/track', <Route path="*" element={<Navbar />} />)
+describe('Navbar bar and logo', () => {
+  it('is solid white with the dark logo on every page', () => {
+    const { container } = renderAt('/', <Route path="*" element={<Navbar />} />)
     expect(container.querySelector('header').className).toContain('bg-white/95')
-  })
-})
-
-describe('Staff account button on the see-through bar', () => {
-  it('is white over the photo and navy on the white bar', () => {
-    const { unmount } = renderAt('/', <Route path="*" element={<Navbar photoTop />} />, { auth: fakeAuth(adminUser) })
-    expect(screen.getByRole('button', { name: /Site/ }).className).toContain('text-white')
-    unmount()
-    renderAt('/bookings/track', <Route path="*" element={<Navbar />} />, { auth: fakeAuth(adminUser) })
-    expect(screen.getByRole('button', { name: /Site/ }).className).toContain('text-brand-700')
+    expect(screen.getByRole('img', { name: 'Travel and Tours' })).toHaveAttribute('src', '/brand/logo-wide-clear.png')
   })
 })

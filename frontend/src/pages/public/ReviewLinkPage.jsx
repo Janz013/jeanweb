@@ -98,7 +98,7 @@ export default function ReviewLinkPage() {
 
         {thanks ? (
           <div className="mt-6 rounded-2xl bg-white px-4 py-6 text-center ring-1 ring-slate-200 sm:p-8" role="status">
-            <CheckCircle2 size={36} className="mx-auto text-sea-700" aria-hidden />
+            <CheckCircle2 size={36} className="mx-auto text-emerald-600" aria-hidden />
             <p className="mt-3 font-semibold text-slate-800">{thanks}</p>
             {!full && (
               <button type="button" onClick={() => setThanks(null)} className="mt-5 rounded-lg px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-slate-300 hover:bg-slate-50">
@@ -108,7 +108,7 @@ export default function ReviewLinkPage() {
           </div>
         ) : full ? (
           <div className="mt-6 rounded-2xl bg-white px-4 py-6 text-center ring-1 ring-slate-200 sm:p-8" role="status">
-            <CheckCircle2 size={36} className="mx-auto text-sea-700" aria-hidden />
+            <CheckCircle2 size={36} className="mx-auto text-emerald-600" aria-hidden />
             <p className="mt-3 font-semibold text-slate-800">Everyone in your group has left a review. Thank you!</p>
           </div>
         ) : (
@@ -158,7 +158,7 @@ export default function ReviewLinkPage() {
               <label htmlFor="rl-website">Website</label>
               <input id="rl-website" tabIndex={-1} autoComplete="off" {...register('website')} />
             </div>
-            <Button type="submit" variant="navy" disabled={formState.isSubmitting} className="w-full sm:w-auto">
+            <Button type="submit" variant="plum" disabled={formState.isSubmitting} className="w-full sm:w-auto">
               {formState.isSubmitting ? 'Sending…' : 'Send review'}
             </Button>
             <p className="text-xs text-slate-500">Your review shows on our website after we check it.</p>

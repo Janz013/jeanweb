@@ -123,7 +123,7 @@ export default function ProfilePage() {
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <p className="text-sm font-semibold uppercase tracking-wider text-sea-600">Staff account</p>
+        <p className="text-sm font-semibold text-sea-600">Staff account</p>
         <h1 className="text-2xl font-extrabold sm:text-3xl">Profile & security</h1>
       </div>
       <ProfileForm />

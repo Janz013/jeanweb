@@ -4,35 +4,21 @@ import { Archive, ChevronLeft, CircleCheck, Eye, EyeOff, Star } from 'lucide-rea
 
 /* Building blocks for the "add / edit" pages (tours, destinations). */
 
-const TONE = {
-  brand: 'from-brand-500 to-brand-700 shadow-brand-700/25',
-  sea: 'from-sea-400 to-sea-600 shadow-sea-600/25',
-  accent: 'from-accent-400 to-accent-600 shadow-accent-600/25',
-  amber: 'from-amber-400 to-orange-500 shadow-orange-500/25',
-  slate: 'from-slate-400 to-slate-600 shadow-slate-600/25',
-}
-
 /** Dark banner at the top of an editor: icon, title, short explanation and actions. */
 export function EditorHero({ icon: Icon, eyebrow, title, subtitle, back, actions }) {
   return (
-    <div className="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-brand-950 px-5 py-6 text-white shadow-lg shadow-brand-900/20 sm:px-7 sm:py-7">
-      <span className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-sea-400/20 blur-2xl" aria-hidden />
-      <span className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-accent-400/10 blur-2xl" aria-hidden />
+    <div className="mb-5 rounded-lg bg-brand-800 px-5 py-5 text-white sm:px-7 sm:py-6">
       {back && (
-        <Link to={back.to} className="relative mb-4 inline-flex items-center gap-1 rounded-md text-xs font-semibold text-brand-200 transition hover:text-white">
+        <Link to={back.to} className="mb-3 inline-flex items-center gap-1 rounded-md text-xs font-semibold text-brand-200 transition hover:text-white">
           <ChevronLeft size={15} aria-hidden /> {back.label}
         </Link>
       )}
-      <div className="relative flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          {Icon && (
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/10 text-sea-300 ring-1 ring-white/20 backdrop-blur">
-              <Icon size={24} aria-hidden />
-            </span>
-          )}
+          {Icon && <Icon size={28} className="shrink-0 text-sea-300 max-sm:hidden" aria-hidden />}
           <div className="min-w-0">
-            {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-sea-300">{eyebrow}</p>}
-            <h1 className="truncate text-xl font-bold tracking-tight text-white sm:text-2xl">{title}</h1>
+            {eyebrow && <p className="text-xs font-semibold text-sea-300">{eyebrow}</p>}
+            <h1 className="truncate text-xl font-bold text-white sm:text-2xl">{title}</h1>
             {subtitle && <p className="mt-0.5 text-sm text-brand-200">{subtitle}</p>}
           </div>
         </div>
@@ -42,20 +28,16 @@ export function EditorHero({ icon: Icon, eyebrow, title, subtitle, back, actions
   )
 }
 
-/** A form section: coloured icon, title, one-line explanation. `id` lets the checklist link to it. */
-export function Section({ id, icon: Icon, tone = 'brand', title, description, actions, children }) {
+/** A form section: icon, title, one-line explanation. `id` lets the checklist link to it. */
+export function Section({ id, icon: Icon, title, description, actions, children }) {
   return (
     <section id={id} className="scroll-mt-20 overflow-hidden admin-card">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-100 bg-brand-50 px-5 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
-          {Icon && (
-            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-md ${TONE[tone]}`}>
-              <Icon size={18} aria-hidden />
-            </span>
-          )}
+          {Icon && <Icon size={20} className="shrink-0 text-brand-500" aria-hidden />}
           <div className="min-w-0">
-            <h2 className="font-sans text-[15px] font-semibold text-slate-900">{title}</h2>
-            {description && <p className="text-xs text-slate-500">{description}</p>}
+            <h2 className="text-[15px] font-bold text-brand-800">{title}</h2>
+            {description && <p className="text-xs text-slate-600">{description}</p>}
           </div>
         </div>
         {actions}
@@ -88,13 +70,13 @@ export function EditorChecklist({ items }) {
   return (
     <div className="admin-card p-5">
       <div className="flex items-baseline justify-between">
-        <p className="text-sm font-semibold text-slate-900">Checklist</p>
+        <p className="font-display text-[15px] font-bold text-brand-800">Checklist</p>
         <p className="text-xs font-semibold tabular-nums text-slate-500">
           {done}/{items.length}
         </p>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Checklist progress">
-        <div className="h-full rounded-full bg-gradient-to-r from-sea-400 to-accent-500 transition-all duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-accent-600 transition-all duration-500" style={{ width: `${pct}%` }} />
       </div>
       <ul className="mt-4 space-y-1">
         {items.map((i) => (

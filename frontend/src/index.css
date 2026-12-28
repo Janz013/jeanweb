@@ -65,13 +65,13 @@
   }
 }
 
-/* Admin cards: white, with a hairline edge and a faint shadow. In the
+/* Admin cards: white with a crisp navy-tinted edge and no shadow. In the
  * components layer so a page can still add its own utilities. */
 @layer components {
   .admin-card {
-    border-radius: 0.75rem;
-    background: #fff;
-    box-shadow: 0 0 0 1px rgb(15 23 42 / 0.07), 0 1px 2px rgb(15 23 42 / 0.04);
+    border-radius: 0.5rem;
+    background-color: #fff;
+    box-shadow: 0 0 0 1px rgb(14 61 92 / 0.16);
   }
 }
 
@@ -202,11 +202,9 @@
   .rtable tbody > tr > td::before {
     content: attr(data-label);
     flex-shrink: 0;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--color-slate-400);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-slate-500);
     text-align: left;
   }
   .rtable tbody > tr > td[data-label='']::before { content: none; }

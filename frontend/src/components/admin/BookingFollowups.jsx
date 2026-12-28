@@ -30,8 +30,8 @@ export function PaymentClaimBanner({ booking, onRecord, onChanged }) {
     }
   }
   return (
-    <div className="flex flex-wrap items-start gap-4 rounded-xl bg-gradient-to-r from-sea-50 to-white p-4 ring-1 ring-sea-200" role="status">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-sea-600 text-white shadow-sm">
+    <div className="flex flex-wrap items-start gap-4 rounded-lg bg-sea-50 p-4 ring-1 ring-sea-200" role="status">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-sea-600 text-white">
         <BadgeCheck size={20} aria-hidden />
       </span>
       <div className="min-w-0 flex-1 text-sm">
@@ -90,7 +90,7 @@ function ProofImage({ bookingId, referenceNo, version }) {
   if (ready && state.failed) return <p className="mt-2 text-sm text-rose-700">The screenshot could not be loaded. Reload the page to try again.</p>
   return (
     <div className="mt-2">
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Screenshot of the payment</p>
+      <p className="mb-1 text-xs font-semibold text-slate-500">Screenshot of the payment</p>
       {ready && state.url ? (
         <button type="button" onClick={() => setBig(true)} className="block overflow-hidden rounded-lg ring-1 ring-slate-200 hover:ring-sea-400" aria-label="See the payment screenshot full size">
           <img src={state.url} alt={`Payment screenshot for ${referenceNo}`} className="h-32 w-auto max-w-full bg-white object-contain" />
@@ -139,8 +139,8 @@ export function CancelRequestBanner({ booking, onChanged }) {
   }
   return (
     <>
-      <div className="flex flex-wrap items-start gap-4 rounded-xl bg-gradient-to-r from-amber-50 to-white p-4 ring-1 ring-amber-200" role="status">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-500 text-white shadow-sm">
+      <div className="flex flex-wrap items-start gap-4 rounded-lg bg-amber-50 p-4 ring-1 ring-amber-200" role="status">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-500 text-white">
           <MessageSquareWarning size={20} aria-hidden />
         </span>
         <div className="min-w-0 flex-1 text-sm">

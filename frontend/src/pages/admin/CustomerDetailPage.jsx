@@ -6,7 +6,7 @@ import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import { useAuth } from '../../context/auth'
 import { useToast } from '../../context/toast'
-import { AdminHeader, Btn, Modal, Panel, Stat, Table } from '../../components/admin/ui'
+import { AdminHeader, Btn, Modal, Panel, Stat, StatStrip, Table } from '../../components/admin/ui'
 import { FormAlert } from '../../components/ui/Form'
 import { inputCls } from '../../components/ui/inputCls'
 import StatusBadge from '../../components/booking/StatusBadge'
@@ -111,11 +111,11 @@ export default function CustomerDetailPage() {
           </a>
         )}
       </div>
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <StatStrip className="mb-5 sm:grid-cols-3">
         <Stat label="Reservations" value={c.bookingCount} />
         <Stat label="Travelers (not cancelled)" value={travelers} />
         <Stat label="Total paid" value={peso(c.totalPaid)} />
-      </div>
+      </StatStrip>
       <Panel title="Reservations" padded={false}>
         <Table caption="Reservations from this customer" head={['Reference', 'Tour', 'Travel date', { label: 'Pax', className: 'text-right' }, { label: 'Total', className: 'text-right' }, { label: 'Balance', className: 'text-right' }, 'Status', 'Payment']}>
           {c.bookings.map((b) => (

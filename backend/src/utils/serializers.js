@@ -54,7 +54,7 @@ function schedule(s, { includeInternal = false } = {}) {
     status: s.status,
     notes: s.notes,
     ...(includeInternal && { auto: Boolean(s.auto), createdAt: s.createdAt, updatedAt: s.updatedAt }),
-    ...(s.tourPackage && { tourPackage: { id: s.tourPackage.id, title: s.tourPackage.title, slug: s.tourPackage.slug } }),
+    ...(s.tourPackage && { tourPackage: { id: s.tourPackage.id, title: s.tourPackage.title, slug: s.tourPackage.slug, ...(s.tourPackage.coverImageUrl && { coverImageUrl: s.tourPackage.coverImageUrl }) } }),
     ...(s._count && { bookingCount: s._count.bookings }),
   };
 }

@@ -40,7 +40,7 @@ const FIELDS = ['name', 'country', 'region', 'city', 'shortDescription', 'descri
 function DestinationPreview({ v, cover, stagedCover, variant, count }) {
   return (
     <div className="overflow-hidden admin-card">
-      <p className="flex items-center gap-1.5 border-b border-slate-100 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <p className="flex items-center gap-1.5 border-b border-slate-100 px-5 py-3 text-xs font-semibold text-slate-600">
         <Eye size={14} aria-hidden /> Card preview
       </p>
       <div className="p-4">
@@ -48,7 +48,7 @@ function DestinationPreview({ v, cover, stagedCover, variant, count }) {
           {stagedCover ? <img src={stagedCover.url} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <Photo src={cover} alt="" width={480} variant={variant} className="absolute inset-0 h-full w-full" />}
           <div className="absolute inset-0 bg-gradient-to-t from-brand-950/90 via-brand-900/30 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-            {(v.city?.trim() || v.region?.trim()) && <p className="text-[11px] font-semibold uppercase tracking-wider text-sea-300">{v.city?.trim() || v.region?.trim()}</p>}
+            {(v.city?.trim() || v.region?.trim()) && <p className="text-[11px] font-semibold text-sea-300">{v.city?.trim() || v.region?.trim()}</p>}
             <p className="mt-1 font-display text-xl font-bold">{v.name?.trim() || 'Destination name'}</p>
             {v.shortDescription?.trim() && <p className="mt-1 line-clamp-2 text-sm text-brand-100">{v.shortDescription}</p>}
             <p className="mt-2 inline-flex items-center gap-1 text-sm font-semibold">
@@ -201,7 +201,7 @@ function DestinationForm({ destination }) {
             <ImageManager type="destination" staged={staged} onStagedChange={setStaged} />
           )}
 
-          <Section id="visibility" icon={Eye} tone="accent" title="Visibility" description="Whether guests can see this destination.">
+          <Section id="visibility" icon={Eye} title="Visibility" description="Whether guests can see this destination.">
             <div className="space-y-4">
               <StatusPicker name="status" register={register} options={STATUS_OPTIONS} />
               <FeatureToggle register={register} text="Show it in the Where we go section of the home page." />

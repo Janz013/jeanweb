@@ -52,7 +52,7 @@ async function list(q) {
   const [rows, total, counts] = await Promise.all([
     prisma.booking.findMany({
       where,
-      include: { tourPackage: { select: { id: true, title: true, slug: true } }, schedule: true, trip: { select: { id: true, referenceNo: true, _count: { select: { bookings: true } } } } },
+      include: { tourPackage: { select: { id: true, title: true, slug: true, coverImageUrl: true } }, schedule: true, trip: { select: { id: true, referenceNo: true, _count: { select: { bookings: true } } } } },
       orderBy: SORTS[q.sort] ?? SORTS.newest,
       skip: pg.skip,
       take: pg.take,

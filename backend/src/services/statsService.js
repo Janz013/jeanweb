@@ -31,11 +31,11 @@ async function overview() {
     netRevenue(),
     netRevenue({ paymentDate: { gte: monthStart } }),
     prisma.booking.findMany({ where: { status: { in: ACTIVE }, amountPaid: { lt: prisma.booking.fields.totalAmount } }, select: { totalAmount: true, amountPaid: true } }),
-    prisma.booking.findMany({ include: { tourPackage: { select: { id: true, title: true, slug: true } }, schedule: true }, orderBy: { createdAt: 'desc' }, take: 8 }),
+    prisma.booking.findMany({ include: { tourPackage: { select: { id: true, title: true, slug: true, coverImageUrl: true } }, schedule: true }, orderBy: { createdAt: 'desc' }, take: 8 }),
     prisma.booking.groupBy({ by: ['tourPackageId'], where: { status: { in: ACTIVE } }, _count: { _all: true }, _sum: { numTravelers: true, totalAmount: true }, orderBy: { _count: { tourPackageId: 'desc' } }, take: 5 }),
     prisma.tourSchedule.findMany({
       where: { status: 'OPEN', departureDate: { gte: t, lte: addDays(t, 7) } },
-      include: { tourPackage: { select: { id: true, title: true, slug: true } } },
+      include: { tourPackage: { select: { id: true, title: true, slug: true, coverImageUrl: true } } },
       orderBy: [{ departureDate: 'asc' }, { departureTime: 'asc' }],
       take: 10,
     }),
@@ -57,7 +57,7 @@ async function overview() {
   const byStatus = Object.fromEntries(statusCounts.map((c) => [c.status, c._count._all]));
   const countOf = (groups) => ({ total: groups.reduce((n, g) => n + g._count._all, 0), active: groups.find((g) => g.status === 'ACTIVE')?._count._all ?? 0 });
   const pkgTitles = new Map(
-    (await prisma.tourPackage.findMany({ where: { id: { in: popular.map((p) => p.tourPackageId) } }, select: { id: true, title: true, slug: true } })).map((p) => [p.id, p])
+    (await prisma.tourPackage.findMany({ where: { id: { in: popular.map((p) => p.tourPackageId) } }, select: { id: true, title: true, slug: true, coverImageUrl: true } })).map((p) => [p.id, p])
   );
 
   // 12-month series with zero-filled gaps.

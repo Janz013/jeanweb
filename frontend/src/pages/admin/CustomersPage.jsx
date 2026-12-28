@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
-import { AdminHeader, Panel, Table } from '../../components/admin/ui'
+import { AdminHeader, Initials, Panel, Table } from '../../components/admin/ui'
 import SearchBox from '../../components/admin/SearchBox'
 import Pagination from '../../components/ui/Pagination'
 import { ErrorState, Loading } from '../../components/ui/States'
@@ -26,10 +26,11 @@ export default function CustomersPage() {
         ) : (
           <Table caption="Customers" head={['Name', 'Email', 'Phone', { label: 'Reservations', className: 'text-right' }, { label: 'Total paid', className: 'text-right' }, 'Last reservation']} empty={data?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">{filters.q ? 'No customers match this search.' : 'No reservations yet.'}</p>}>
             {data?.map((c) => (
-              <tr key={c.email} className="hover:bg-slate-50">
+              <tr key={c.email}>
                 <td className="px-4 py-3">
-                  <Link to={`/admin/customers/detail?email=${encodeURIComponent(c.email)}`} className="font-semibold text-brand-700 hover:underline">
-                    {c.name}
+                  <Link to={`/admin/customers/detail?email=${encodeURIComponent(c.email)}`} className="group inline-flex items-center gap-3 font-semibold text-brand-700">
+                    <Initials name={c.name} />
+                    <span className="group-hover:underline">{c.name}</span>
                   </Link>
                 </td>
                 <td className="px-4 py-3 text-slate-700">{c.email}</td>

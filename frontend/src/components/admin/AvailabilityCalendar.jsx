@@ -164,7 +164,7 @@ export default function AvailabilityCalendar({ tours }) {
         ) : (
           <div className={`grid grid-cols-7 gap-1 transition-opacity ${loading ? 'opacity-50' : ''}`} role="grid" aria-label={`Departures in ${monthLabel(month)}`}>
             {WEEKDAYS.map((w) => (
-              <p key={w} className="pb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <p key={w} className="pb-1 text-center text-[10px] font-semibold text-slate-400">
                 {w.slice(0, 2)}
               </p>
             ))}
@@ -256,15 +256,15 @@ export default function AvailabilityCalendar({ tours }) {
 
         <dl className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center">
           <div>
-            <dt className="text-[11px] uppercase tracking-wide text-slate-500">Open days</dt>
+            <dt className="text-[11px] text-slate-500">Open days</dt>
             <dd className="text-lg font-bold tabular-nums text-accent-700">{(totals.open ?? 0) + (totals.mixed ?? 0)}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-wide text-slate-500">Closed</dt>
+            <dt className="text-[11px] text-slate-500">Closed</dt>
             <dd className="text-lg font-bold tabular-nums text-slate-600">{totals.closed ?? 0}</dd>
           </div>
           <div>
-            <dt className="text-[11px] uppercase tracking-wide text-slate-500">Travelers</dt>
+            <dt className="text-[11px] text-slate-500">Travelers</dt>
             <dd className="flex items-center justify-center gap-1 text-lg font-bold tabular-nums text-brand-700">
               <Users size={15} aria-hidden /> {totals.travelers}
             </dd>

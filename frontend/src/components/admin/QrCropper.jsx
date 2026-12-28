@@ -150,7 +150,7 @@ export default function QrCropper({ src, label, onCancel, onDone }) {
               </div>
             </div>
             <div className="mx-auto w-40 shrink-0 text-center sm:mx-0">
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Customers see</p>
+              <p className="mb-1.5 text-xs font-semibold text-slate-500">Customers see</p>
               <canvas ref={preview} width={160} height={160} className="size-40 rounded-lg bg-white ring-1 ring-slate-200" aria-label="Preview of the cropped QR code" />
               <p className="mt-2 flex items-start justify-center gap-1 text-xs" role="status">
                 {check === 'ok' && (

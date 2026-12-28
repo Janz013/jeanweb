@@ -190,7 +190,7 @@ function TourPreview({ v, destinations, cover, stagedCover, variant, van }) {
   const days = Number(v.durationDays) || 1
   return (
     <div className="overflow-hidden admin-card">
-      <p className="flex items-center gap-1.5 border-b border-slate-100 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <p className="flex items-center gap-1.5 border-b border-slate-100 px-5 py-3 text-xs font-semibold text-slate-600">
         <Eye size={14} aria-hidden /> Card preview
       </p>
       <div className="p-4">
@@ -200,7 +200,7 @@ function TourPreview({ v, destinations, cover, stagedCover, variant, van }) {
             {v.isFeatured && <span className="absolute left-3 top-3 rounded-full bg-accent-600 px-2.5 py-0.5 text-xs font-semibold text-white">Featured</span>}
           </div>
           <div className="p-4">
-            <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-sea-700">
+            <p className="flex items-center gap-1 text-[11px] font-semibold text-sea-700">
               <MapPin size={12} aria-hidden /> {van ? `${v.routeFrom?.trim() || 'From'} → ${dest?.name ?? 'To'}` : dest?.name ?? 'Destination'}
             </p>
             <p className={`mt-1 line-clamp-2 font-display text-lg font-bold ${v.title?.trim() ? 'text-brand-700' : 'text-slate-300'}`}>{v.title?.trim() || (van ? 'Van transfer title' : 'Tour title')}</p>
@@ -477,7 +477,7 @@ function TourForm({ tour, destinations, categories, van = false }) {
           <Section
             id="pricing"
             icon={Wallet}
-            tone="accent"
+           
             title={van ? 'Price, travel time and passengers' : 'Price, length and group size'}
             description={van ? 'What guests pay, how long the trip takes and how many fit in the van.' : 'What guests pay, how long it takes and how many can book at once.'}
           >
@@ -514,7 +514,7 @@ function TourForm({ tour, destinations, categories, van = false }) {
             </div>
           </Section>
 
-          <Section id="departures" icon={CalendarDays} tone="sea" title={van ? 'Departure days and times' : 'Departure days'} description={van ? 'Which days and at what times the van leaves.' : 'Which days guests can book this tour.'}>
+          <Section id="departures" icon={CalendarDays} title={van ? 'Departure days and times' : 'Departure days'} description={van ? 'Which days and at what times the van leaves.' : 'Which days guests can book this tour.'}>
             <div className="space-y-4">
               <FeatureToggle
                 register={register}
@@ -528,7 +528,7 @@ function TourForm({ tour, destinations, categories, van = false }) {
             </div>
           </Section>
 
-          <Section id="included" icon={ListChecks} tone="sea" title="What's included" description="Lists shown on the tour page. Write one item per line.">
+          <Section id="included" icon={ListChecks} title="What's included" description="Lists shown on the tour page. Write one item per line.">
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Inclusions" htmlFor="t-inc" optional hint="One per line.">
                 <textarea id="t-inc" rows={7} placeholder={'Hotel pick-up and drop-off\nEnvironmental and entrance fees\nLunch'} className={inputCls(false)} {...register('inclusions')} />
@@ -549,7 +549,7 @@ function TourForm({ tour, destinations, categories, van = false }) {
           <Section
             id="itinerary"
             icon={Route}
-            tone="amber"
+           
             title="Itinerary"
             description={byTime ? 'The plan for the day, hour by hour (this is a day tour).' : 'The plan, day by day.'}
             actions={
@@ -635,7 +635,7 @@ function TourForm({ tour, destinations, categories, van = false }) {
           <Section
             id="faqs"
             icon={CircleHelp}
-            tone="slate"
+           
             title="Frequently asked questions"
             description="Answers to what guests usually ask."
             actions={
@@ -684,7 +684,7 @@ function TourForm({ tour, destinations, categories, van = false }) {
             )}
           </Section>
 
-          <Section id="visibility" icon={Eye} tone="accent" title="Visibility" description="Whether guests can see and book this tour.">
+          <Section id="visibility" icon={Eye} title="Visibility" description="Whether guests can see and book this tour.">
             <div className="space-y-4">
               <StatusPicker name="status" register={register} options={STATUS_OPTIONS} />
               <FeatureToggle register={register} text="Popular tours on the home page are the most-booked ones. Featured tours come first among tours booked equally often (for example before any reservations)." />

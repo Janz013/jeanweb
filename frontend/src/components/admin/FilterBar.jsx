@@ -21,7 +21,7 @@ export default function FilterBar({ search, children, more, activeCount = 0, mor
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls={more ? panelId : undefined}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold shadow-sm transition sm:hidden ${open || activeCount ? 'border-sea-300 bg-sea-50 text-sea-800' : 'border-slate-200 bg-white text-slate-700'}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition sm:hidden ${open || activeCount ? 'border-sea-300 bg-sea-50 text-sea-800' : 'border-slate-300 bg-white text-slate-700'}`}
           >
             <SlidersHorizontal size={15} aria-hidden /> Filters
             {shownCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1 text-[11px] text-white">{shownCount}</span>}
@@ -34,7 +34,7 @@ export default function FilterBar({ search, children, more, activeCount = 0, mor
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls={panelId}
-            className={`hidden items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold shadow-sm transition sm:inline-flex ${open || moreActive ? 'border-sea-300 bg-sea-50 text-sea-800' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
+            className={`hidden items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition sm:inline-flex ${open || moreActive ? 'border-sea-300 bg-sea-50 text-sea-800' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-300'}`}
           >
             <SlidersHorizontal size={15} aria-hidden /> {open ? 'Fewer filters' : 'More filters'}
             {!open && moreActive > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1 text-[11px] text-white">{moreActive}</span>}

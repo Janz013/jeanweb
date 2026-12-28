@@ -11,7 +11,7 @@ import { inputCls } from '../../components/ui/inputCls'
 import useApi from '../../hooks/useApi'
 import usePageTitle from '../../hooks/usePageTitle'
 import useUrlFilters from '../../hooks/useUrlFilters'
-import { AdminHeader, Btn, Modal, Panel, Table, NoResults } from '../../components/admin/ui'
+import { AdminHeader, Btn, Modal, Panel, Table, TourThumb, NoResults } from '../../components/admin/ui'
 import SearchBox from '../../components/admin/SearchBox'
 import FilterSelect from '../../components/admin/FilterSelect'
 import FilterBar from '../../components/admin/FilterBar'
@@ -100,7 +100,7 @@ function QuickActions({ booking, onDone }) {
 /** One reservation row. Inside a cart reservation (`line`), it is indented and links to that tour. */
 function BookingRow({ b, onDone, line = false }) {
   return (
-    <tr className={line ? 'bg-sea-50/20 text-[13px] hover:bg-slate-50' : 'hover:bg-slate-50'}>
+    <tr className={line ? 'bg-sea-50/20 text-[13px]' : ''}>
       <td className={line ? 'py-2 pl-8 pr-4' : 'px-4 py-3'}>
         <Link to={`/admin/reservations/${b.id}`} className="whitespace-nowrap font-mono text-[13px] font-semibold text-brand-700 hover:underline">
           {line && b.trip && b.referenceNo.startsWith(`${b.trip.referenceNo}-`) ? `└ ${b.referenceNo.slice(b.trip.referenceNo.length)}` : b.referenceNo}
@@ -133,7 +133,12 @@ function BookingRow({ b, onDone, line = false }) {
           </span>
         )}
       </td>
-      <td className="px-4 py-3 text-slate-700">{b.tourPackage?.title}</td>
+      <td className="px-4 py-3 text-slate-700">
+        <span className="flex items-center gap-2">
+          <TourThumb tour={b.tourPackage} className={line ? 'hidden h-7 w-7 sm:block' : 'hidden h-8 w-8 sm:block'} />
+          <span className="min-w-0">{b.tourPackage?.title}</span>
+        </span>
+      </td>
       <td className="whitespace-nowrap px-4 py-3">{formatDate(b.travelDate)}</td>
       <td className="px-4 py-3 text-right tabular-nums">{b.numTravelers}</td>
       <td className="px-4 py-3 text-right">

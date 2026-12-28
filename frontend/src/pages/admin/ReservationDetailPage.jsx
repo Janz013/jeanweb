@@ -317,7 +317,7 @@ export default function ReservationDetailPage() {
             <Panel title={`Travelers (${b.travelers?.length ?? 0})`} padded={false}>
               <div className="max-h-[max(22rem,calc(100dvh-15rem))] overflow-auto">
                 <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500 shadow-[inset_0_-1px_0_#e2e8f0]">
+                  <thead className="sticky top-0 z-10 bg-white text-xs text-brand-700 shadow-[inset_0_-2px_0_var(--color-brand-200)]">
                     <tr>
                       {['#', 'Full name', 'Type', 'Birth date', 'Sex', 'Nationality'].map((h) => (
                         <th key={h} scope="col" className="px-4 py-2 font-semibold">
